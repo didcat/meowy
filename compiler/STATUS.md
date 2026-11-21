@@ -1,6 +1,6 @@
 # Compiler handoff and work tracker
 
-Updated: 2026-10-26. Immutable record primary histories are qualified; all 14 gate checks pass.
+Updated: 2026-11-21. Projected coercion continuation is in progress; prior gates pass.
 Proof evaluation remains unimplemented. Full v0.0.1 is incomplete.
 [../STATUS.md](../STATUS.md) tracks the project; [../COMPILER.md](../COMPILER.md)
 records the plan. Keep this handoff current; Git holds history. Do not recreate STEP logs.
@@ -5901,6 +5901,53 @@ ran outside sandbox ptrace supervision with sanitizers enabled. Summary:
 All four final handoff documentation/tooling checks pass (`/tmp/meowy-block-values-docs.log`).
 No known failures remain. Nothing was pushed.
 
+### Projected scalar coercion results
+
+Current investigation: qualified Projection facts already retain saved record-primary
+domains and origins, but projected coercions stop before publishing scalar results.
+Resume from `04e54fc4`; the tracked tree is clean and user-owned `docs/programs/hey/`
+is excluded. Reference contracts, source expectations and capability pins stay unchanged.
+
+Dependency-ordered commit plan:
+
+0. Qualify the user-authorized LLVM 23.1.5 pin on the unchanged compiler baseline,
+   including the runtime/sanitizer checks; record host Rust 1.100.0 separately.
+   First commit the three test-only Rust 1.100 Clippy loop fixes and the separately
+   reviewed stale coverage metadata; keep both independent from the pin change.
+1. Qualify projected Forward result edges and publish their saved Projection facts,
+   with focused source/storage regressions. The observation marker and its consumer
+   ship together so every intermediate commit remains executable.
+2. Add independent sparse-stage, stale-history, missing, bottom, stopped and exact
+   budget regressions for projected Forward publication.
+3. Capture and qualify compatible projected nullable conversions with exact checked
+   source/target types and independent projection/operation/result stages.
+4. Publish converted projected values without widening saved domains, with focused
+   history and boundary regressions.
+5. Refresh foundation documentation and structural coverage, run the compiler gate,
+   verify protected files and record the next bounded milestone.
+
+Steps 3-4 remain conditional on the existing checked descriptors supporting this bounded
+extension without opening broader record layouts or numeric/library conversions.
+Existing qualifiers validate the original projection source and complete record layout.
+The existing Forward descriptor can name a Projection port without a new map. Its new
+consumer must validate projection/result snapshots, control and the declared scalar domain.
+The first focused test attempt stopped before compiling because the host LLVM is 23.1.5
+and the repository pins 23.1.3. The user authorized updating the LLVM toolchain. Step 1
+implementation is present but unvalidated; first qualify the pin on an isolated baseline.
+Proof outcomes, broader transfers and release qualification remain gated.
+
+The isolated baseline passes 3787 library and 925 native tests on LLVM 23.1.5.
+Three existing test loops needed iterator-only fixes for Rust 1.100's
+`needless_range_loop`. All-target Clippy and all six affected focused tests now pass
+on the isolated baseline (`/tmp/meowy-llvm235-clippy.log`, `/tmp/meowy-rust1100-tests.log`).
+Six reference hashes and the generated report were already stale
+at `04e54fc4`: a byte/normalized-table comparison confirms only table spacing changed,
+with all source expectations, evidence links, gaps and proof obligations preserved.
+The runtime debug/release/sanitizer checks pass outside ptrace, including 100 regular
+cases per profile and subprocess probes (`/tmp/meowy-llvm235-runtime.log`). Baseline
+conformance passes 501 required cases with 19 unchanged gaps and zero failures in both
+profiles. Projected Forward implementation remains uncommitted and under focused testing.
+
 ### Immutable record primary histories
 
 Immutable record Bind descriptors now validate canonical versions, original initializer
@@ -7880,7 +7927,7 @@ LLVM/Clang/LLD/LLVM ar 22.1.8; the current host toolchain is recorded above.
 
 ## Next steps
 
-Resume the ordered actions in [Immutable record primary histories](#immutable-record-primary-histories):
+Resume the ordered actions in [Projected scalar coercion results](#projected-scalar-coercion-results):
 publish Forward coercion results before widening projected nullable conversions.
 The broader unfinished contracts below remain gated.
 

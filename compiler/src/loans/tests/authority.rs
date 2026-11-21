@@ -72,18 +72,13 @@ pub(crate) fn reborrow_chains_and_child_copies_preserve_parent_authority() {
     inspect("a:1;p:&a;q:&*p;r:&*q;s:r;v:*s", |graph, reach| {
         assert_eq!(graph.loans.len(), 3);
         assert!(graph.loans[0].parent.is_none());
-        for id in 1..3 {
-            assert!(graph.loans[id].parent.is_some());
+        for (id, loan) in graph.loans.iter().enumerate().skip(1) {
+            assert!(loan.parent.is_some());
             assert_eq!(
-                graph.loans[id]
-                    .parents
-                    .loans
-                    .keys()
-                    .copied()
-                    .collect::<Vec<_>>(),
+                loan.parents.loans.keys().copied().collect::<Vec<_>>(),
                 [LoanId(id - 1)]
             );
-            assert_eq!(graph.loans[id].parents.opaque, FALSE);
+            assert_eq!(loan.parents.opaque, FALSE);
         }
         assert_eq!(
             graph.authority[reads(graph, reach)[0]]

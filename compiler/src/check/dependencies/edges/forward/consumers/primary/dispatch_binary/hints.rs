@@ -22,7 +22,7 @@ pub(crate) fn binary_record_hints_keep_primary_sources_owners_and_order() {
             };
             assert_eq!(op.projected, [true; 2]);
             assert!(op.operation && op.result);
-            for step in 0..2 {
+            for (step, &input) in op.inputs.iter().enumerate() {
                 let port = Port::Projection { point: id, step };
                 let (owner, slot) = reports.slot_uses[&port];
                 assert_eq!((owner, slot.index), (captured.owner, 0));
@@ -34,7 +34,7 @@ pub(crate) fn binary_record_hints_keep_primary_sources_owners_and_order() {
                 assert!(slots[0].field.is_none());
                 assert_eq!(slots[1].field.as_deref(), Some("tag"));
                 assert!(captured.edges.contains(&Edge::new(
-                    Port::Normal(op.inputs[step]),
+                    Port::Normal(input),
                     port,
                     Route::Next
                 )));

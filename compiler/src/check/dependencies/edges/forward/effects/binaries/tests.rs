@@ -28,7 +28,7 @@ pub(crate) fn binary_effect_stages_preserve_scalars_projections_and_result_route
             );
             assert_eq!(stage.op, op.op);
         }
-        for step in 0..2 {
+        for (step, primary) in op.plan.primary.into_iter().enumerate() {
             assert_eq!(
                 checker
                     .binary_effect_stage(
@@ -38,7 +38,7 @@ pub(crate) fn binary_effect_stages_preserve_scalars_projections_and_result_route
                         Span::default()
                     )
                     .is_ok(),
-                op.plan.primary[step]
+                primary
             );
         }
     }
