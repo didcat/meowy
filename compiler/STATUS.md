@@ -5943,6 +5943,9 @@ on the isolated baseline (`/tmp/meowy-llvm235-clippy.log`, `/tmp/meowy-rust1100-
 Six reference hashes and the generated report were already stale
 at `04e54fc4`: a byte/normalized-table comparison confirms only table spacing changed,
 with all source expectations, evidence links, gaps and proof obligations preserved.
+Their six hashes and generated table spacing are refreshed. All 41 tooling tests,
+520 catalog records, 37 reference records and local links pass
+(`/tmp/meowy-coverage-repair.log`). The repair changes no evidence or coverage claims.
 The runtime debug/release/sanitizer checks pass outside ptrace, including 100 regular
 cases per profile and subprocess probes (`/tmp/meowy-llvm235-runtime.log`). Baseline
 conformance passes 501 required cases with 19 unchanged gaps and zero failures in both
