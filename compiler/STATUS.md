@@ -1,6 +1,6 @@
 # Compiler handoff and work tracker
 
-Updated: 2026-11-21. Projected Forward results are implemented; final verification is pending.
+Updated: 2026-11-21. Projected Forward results are qualified; all 14 verification groups pass.
 Proof evaluation remains unimplemented. Full v0.0.1 is incomplete.
 [../STATUS.md](../STATUS.md) tracks the project; [../COMPILER.md](../COMPILER.md)
 records the plan. Keep this handoff current; Git holds history. Do not recreate STEP logs.
@@ -5922,14 +5922,24 @@ duplicate publication and exact work/payload limits preserve earlier records. Th
 | `68a2bcc3` | Qualify the user-authorized LLVM 23.1.5 bootstrap pin |
 | `10e79ce8` | Qualify and publish projected Forward scalar results |
 | `df0a9d0b` | Verify saved/missing/stopped histories and atomic publication |
-| Pending commit | Verify sparse stages, original result edges and exact observation budgets |
+| `e4dfa7f8` | Verify sparse stages, original result edges and exact observation budgets |
 
-All seven projected-value tests and three observation tests pass
-(`/tmp/meowy-projected-forward-boundaries.log`, `/tmp/meowy-projected-forward-observations.log`).
-The implementation slice passed all 3789 library tests before the eight additional
-boundary/observation tests (`/tmp/meowy-projected-forward-library.log`). Foundation
-coverage now records 12 new structural links across four reference records; final
-repository verification and preservation auditing are next.
+All ten new structural regressions pass. The full
+`make test LOG_DIR=build/verification-projected-forward` gate passes all 14 groups:
+3797 library, 925 native and 86 Python tests, plus 501 required conformance cases
+with 19 unchanged gaps and zero failures in debug/release. Formatting, all-target
+Clippy, both editors, build and all documentation/schema checks pass. Runtime
+checks pass 100 regular cases in each debug/release/sanitized profile plus subprocess
+probes. The gate ran outside ptrace with sanitizers enabled. Summary:
+`/tmp/meowy-projected-forward-gate.log`; details: `build/verification-projected-forward`.
+Final link/catalog/schema checks pass (`/tmp/meowy-projected-forward-docs.log`).
+
+Foundation coverage records 12 new structural links across four reference records.
+The preservation audit passes: 610 protected files, including all ten user-owned files,
+all 520 source records, exact pins/proof obligations and all 37 reference source files
+are unchanged. Prior structural links and gaps are retained; only the six reviewed hashes,
+12 new structural links and regenerated report differ
+(`/tmp/meowy-projected-forward-preservation.log`). No known failures remain. Nothing was pushed.
 
 Toolchain prerequisite: the isolated `04e54fc4` baseline passes 3787 library, 925 native
 and 501 required conformance cases with 19 unchanged gaps and zero debug/release failures.
@@ -5948,18 +5958,17 @@ reference inventory correction. Full release qualification remains incomplete.
 
 Next steps:
 
-1. Finish the full repository gate, preservation audit and evidence/handoff commit.
-2. Capture exact projected nullable conversion pairs in `expressions/expected.rs` and
+1. Capture exact projected nullable conversion pairs in `expressions/expected.rs` and
    `dependencies/coercions/scalars.rs`. Existing capture explicitly skips primary
    projections and `valid_scalars` rejects them. Validate original source kind against
    the checked primary shape; retain width/signedness and nullability before coercion.
    This is the prerequisite for the next bounded conversion milestone.
-3. Qualify independent Projection/Operation/Normal histories in
+2. Qualify independent Projection/Operation/Normal histories in
    `facts/observations/wrappers/conversions.rs`, then publish compatible saved values
    in `state/snapshots/expressions/conversions.rs` without widening known domains.
    Add sparse-stage, stale-type, stopped, missing/control and exact-budget regressions;
    run the compiler gate. Keep wider unions and numeric/library conversions opaque.
-4. Keep dispatch/alias/composition histories, broader layouts, restart resets,
+3. Keep dispatch/alias/composition histories, broader layouts, restart resets,
    arithmetic, wider guards and per-query proof/E225 qualification separate.
 
 ### Immutable record primary histories
@@ -6019,17 +6028,9 @@ No known failures remain.
 Proof outcomes, transitive query/E225 qualification and full release qualification remain
 gated. Nothing was pushed.
 
-Next steps:
-
-1. Publish Forward coercion results from qualified Projection facts in
-   `facts/observations/wrappers/` and `state/snapshots/expressions/`. Validate original
-   Projection/result edges, owners, domains and control; preserve saved origins across
-   assignments/copies and test known, missing, bottom, stopped and exact-budget histories.
-2. Extend exact compatible nullable conversions to qualified projected sources. Retain
-   preconversion types and independent operation/result histories; nullable targets must
-   not widen known domains. Keep numeric/library conversions and wider unions opaque.
-3. Keep dispatch/alias/composition histories, broader layouts, restart resets, arithmetic,
-   wider guards and per-query proof/E225 qualification separate until validated.
+Projected Forward result publication is complete. Continue using the ordered
+[projected-coercion handoff](#projected-scalar-coercion-results) for exact projected
+nullable descriptors; broader transfers remain separate.
 
 ### Scalar primary projection histories
 
@@ -7942,7 +7943,7 @@ LLVM/Clang/LLD/LLVM ar 22.1.8; the current host toolchain is recorded above.
 ## Next steps
 
 Resume the ordered actions in [Projected scalar coercion results](#projected-scalar-coercion-results):
-finish verification, then capture exact projected nullable conversion descriptors.
+capture exact projected nullable conversion descriptors before integrating their histories.
 The broader unfinished contracts below remain gated.
 
 Explicit ascriptions, uniform type predicates and the four bit functions are

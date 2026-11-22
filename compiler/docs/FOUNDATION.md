@@ -2352,8 +2352,8 @@ Missing/ambiguous slots, incompatible domains, unknown completion/control and un
 histories remain unavailable. A wholly nonreturning entry retains its existing unknown
 control boundary. Known bottom and skipped, unobserved projections remain distinct.
 Shared work/payload limits and stale or duplicate publication preserve prior records.
-Dispatches, broader layouts, arithmetic, restarts and projected coercion results remain
-separate. Immutable stored-record histories are qualified below. This is structural
+Dispatches, broader layouts, arithmetic and restarts remain separate. Immutable
+stored-record histories and projected Forward results are qualified below. This is structural
 scalar-analysis evidence, not proof-query execution or additional language/release
 qualification.
 
@@ -2380,9 +2380,23 @@ unavailable; known bottom remains distinct from unobserved execution.
 Record observation, storage, read and projection publication share existing work/payload
 limits. Failed identity checks, short budgets and duplicate publication preserve prior
 records. Empty-map fast paths retain record-free analysis costs; the original 1000-matcher
-case passes without budget changes. This is internal structural evidence. Forward coercion
-results, projected nullable conversions, dispatch/alias/composition histories, arithmetic,
-restarts and proof-query outcomes remain separate.
+case passes without budget changes. This is internal structural evidence.
+
+Projected Forward coercions now publish saved scalar Projection facts at their original
+result ports. Qualification requires the original projection/result edge, checked producer,
+owner, complete eligible record layout and independently observed stages. Result snapshots
+must retain the projection's state and completion control. Domains must fit the declared
+primary type; result facts copy saved origins and accumulate control without carrying
+record/local versions or changing earlier histories. Typed bindings, scalar copies and
+call arguments consume these facts; call results keep their declared domains.
+
+Missing projections, unavailable storage, unknown completion and incompatible domains
+remain unavailable. Known bottom stays distinct from unobserved/stopped execution.
+Sparse stages, stale owners/edges/histories, duplicate publication and exact work/payload
+limits have structural regressions. No proof query is evaluated. Projected nullable
+conversions still need exact source/target descriptor capture and independent operation
+history validation; numeric/library conversions, wider unions, dispatch/alias/composition
+histories, arithmetic and restarts remain separate.
 
 Bind transfers initialize qualified uninitialized cells. Write transfers replace existing
 cells even when prior initialization or value facts are incomplete; a missing state or

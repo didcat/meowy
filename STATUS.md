@@ -63,24 +63,25 @@ Existing proof/scalar continuation remains next. Nothing was pushed.
 
 ## Current compiler and coverage handoff
 
-Immutable record bindings, reads and copies now preserve saved scalar-primary domains and
-origins across later writes. Each destination keeps its own storage version; record facts
-remain separate from whole-scalar expressions. Qualified Projection ports consume these
-histories with exact owner, layout, version and control checks.
+Projected Forward coercions now publish saved record-primary domains and origins as
+scalar expression facts. Typed bindings, copies and call arguments preserve those values
+across later writes. Exact projection/result edges, owners, state, control and declared
+domains are validated; whole-record values and storage versions remain separate.
 
-The [record-history handoff](compiler/STATUS.md#immutable-record-primary-histories) records
-eight validated implementation/test commits and 24 new structural regressions. All 14
-verification groups pass: 3787 library, 925 native, 86 Python and 501 required conformance
-cases, with 19 unchanged gaps and zero failures. The original 1000-matcher case passes
-with unchanged limits. Structural evidence, foundation documentation and the preservation
-audit are current. Reference contracts, source expectations, proof obligations and
-capability pins are unchanged.
+The [current compiler handoff](compiler/STATUS.md#projected-scalar-coercion-results)
+records the implementation, ten new structural regressions and dependency-ordered commits.
+Missing histories, incompatible domains, unknown control, stopped paths and exact budget
+failures remain conservative. Foundation documentation and 12 structural evidence links
+are updated. The preservation audit passes for 610 protected files, including all ten
+user-owned files, source expectations, capability pins and proof obligations.
+All 14 repository verification groups pass: 3797 library, 925 native, 86 Python and
+501 required conformance cases, with 19 unchanged gaps and zero failures in debug/release.
+Proof outcomes and full release qualification remain incomplete. The toolchain is qualified below.
 
-In progress: publish Forward coercion results from saved Projection facts, then extend
-compatible nullable conversions. The [ordered plan](compiler/STATUS.md#projected-scalar-coercion-results)
-separates observation qualification, value publication, conversion integration and evidence.
-Broader transfers, proof outcomes and the complete documented release remain gated.
-User-owned `docs/programs/hey/` stays excluded. Nothing was pushed.
+Next: capture exact source/target descriptors for projected nullable conversions, then
+qualify their independent operation/result histories without widening saved domains.
+Broader layouts, dispatch/alias/composition histories, arithmetic and restart transfers
+remain separate. User-owned `docs/programs/hey/` stays excluded. Nothing was pushed.
 
 ## Build and test commands
 
@@ -93,16 +94,17 @@ conformance pass/gap/failure counts. Failed, ignored and filtered results stay v
 missing or interrupted summaries do not invent counts. Default streaming, fail-fast and
 strict exit behavior remain unchanged. Reporting and documentation slices are complete.
 
-The latest `make test` run passes all 14 groups: 3787 library, 925 native and 86 Python tests,
+The latest `make test` run passes all 14 groups: 3797 library, 925 native and 86 Python tests,
 plus 501 required conformance cases with 19 unchanged gaps and zero debug/release failures.
 Formatting, Clippy, both editors and documentation/schema checks pass. Runtime
 debug/release/sanitized profiles each pass 100 regular cases across nine suites plus
 subprocess probes. The gate ran outside sandbox ptrace supervision with sanitizers enabled.
-Summary: `/tmp/meowy-record-histories-gate.log`; details: `build/verification-record-histories`.
-The audit preserves 609 protected files, all 520 conformance records, exact capability pins,
-all 37 reference hashes/gaps/prior evidence and all 10 user-owned files under
-`docs/programs/hey/` (`/tmp/meowy-record-histories-preservation.log`). The two intentional coverage
-metadata/report edits add 36 structural links without changing reference contracts.
+Summary: `/tmp/meowy-projected-forward-gate.log`; details: `build/verification-projected-forward`.
+The audit preserves 610 protected files, all 520 conformance records, exact capability pins,
+proof obligations, all 37 reference source files and all ten user-owned files under
+`docs/programs/hey/` (`/tmp/meowy-projected-forward-preservation.log`). Six stale table-formatting
+hashes were reviewed and corrected separately; current coverage adds 12 structural links
+without changing reference contracts, earlier evidence or gaps.
 
 `make build` produces the locked release compiler. `make install` builds first and defaults
 to `~/.local/bin/meowy`; PREFIX/DESTDIR overrides support other prefixes and staging.
