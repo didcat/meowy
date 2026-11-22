@@ -5950,6 +5950,10 @@ The runtime debug/release/sanitizer checks pass outside ptrace, including 100 re
 cases per profile and subprocess probes (`/tmp/meowy-llvm235-runtime.log`). Baseline
 conformance passes 501 required cases with 19 unchanged gaps and zero failures in both
 profiles. Projected Forward implementation remains uncommitted and under focused testing.
+The pin-only slice is qualified: the baseline gate plus focused Clippy/metadata/runtime
+reruns resolve all initial failures. LLVM/Clang/LLD/ar are exactly 23.1.5; Rust is 1.100.0
+and the Cargo floor remains 1.98.1. No host packages changed. The first two projected
+Forward regression tests now pass; full-library and boundary checks remain next.
 
 ### Immutable record primary histories
 

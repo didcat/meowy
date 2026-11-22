@@ -1,6 +1,6 @@
 # meowy project status
 
-Updated: 2026-10-26. This is the current project handoff; Git retains prior work.
+Updated: 2026-11-21. This is the current project handoff; Git retains prior work.
 [COMPILER.md](COMPILER.md) holds the implementation plan and
 [compiler/STATUS.md](compiler/STATUS.md) the detailed compiler handoff.
 Do not recreate STEP logs. The full documented v0.0.1 release remains incomplete.
@@ -76,9 +76,11 @@ with unchanged limits. Structural evidence, foundation documentation and the pre
 audit are current. Reference contracts, source expectations, proof obligations and
 capability pins are unchanged.
 
-Next: publish Forward coercion results from saved Projection facts, then extend compatible
-nullable conversions. Broader transfers, proof outcomes and the complete documented release
-remain gated. User-owned `docs/programs/hey/` stays excluded. Nothing was pushed.
+In progress: publish Forward coercion results from saved Projection facts, then extend
+compatible nullable conversions. The [ordered plan](compiler/STATUS.md#projected-scalar-coercion-results)
+separates observation qualification, value publication, conversion integration and evidence.
+Broader transfers, proof outcomes and the complete documented release remain gated.
+User-owned `docs/programs/hey/` stays excluded. Nothing was pushed.
 
 ## Build and test commands
 
@@ -112,14 +114,18 @@ did not replace `~/.local/bin/meowy`. No known failures remain; nothing was push
 
 ## Host toolchain
 
-The bootstrap pins installed LLVM/Clang/LLD/ar 23.1.3; Rust remains 1.99.0. The
-isolated `b2ef64ea` baseline passes all ten compiler checks: 3185 library, 923 native,
-62 Python and 495 required conformance tests, with 19 unchanged gaps and no failures
-(`/tmp/meowy-llvm23-patch-compiler.log`). All 15 runtime harness groups and native
-debug/release/ASan/UBSan/LSan checks pass; sanitizers required execution outside
-ptrace (`/tmp/meowy-llvm23-patch-runtime.log`). Owning diagnostic sizes are unchanged.
-Exact version checks remain enabled and no host packages changed. This is host
-qualification; the complete release and minimum OS/libc baseline remain unqualified.
+The bootstrap pins installed LLVM/Clang/LLD/ar 23.1.5 and records host Rust 1.100.0;
+Cargo's Rust 1.98.1 compatibility floor is unchanged. The user authorized the LLVM update.
+An isolated `04e54fc4` baseline passes 3787 library, 925 native and 501 required
+conformance cases, with 19 unchanged gaps and zero debug/release failures
+(`/tmp/meowy-llvm235-baseline-gate.log`). All 15 runtime harness tests and runtime
+debug/release/ASan/UBSan/LSan checks pass, with 100 regular cases per profile plus
+subprocess probes (`/tmp/meowy-llvm235-runtime.log`). Sanitizers ran outside ptrace.
+Three test-loop Clippy failures are fixed in `b2c15456`; all-target Clippy and six
+focused tests pass. The baseline's stale table-formatting coverage metadata is repaired
+in `a0e8d3bd`; all 41 tooling tests, catalog/reference validation and local links pass.
+These reruns resolve all four initial gate failures. Exact version checks stay enabled;
+no host packages changed. Complete release and minimum OS/libc qualification remain open.
 
 ## Documentation conventions
 
