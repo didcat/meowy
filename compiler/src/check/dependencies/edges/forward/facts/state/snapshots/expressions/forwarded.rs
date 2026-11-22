@@ -1,6 +1,8 @@
 use super::*;
 use observations::Forward;
 
+mod projected;
+
 impl Snapshots {
     pub(super) fn forward_expression(
         &mut self,

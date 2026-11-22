@@ -33,7 +33,11 @@ pub(crate) fn stored_primary_values_preserve_original_values_across_copies_and_t
             let Port::Projection { point, .. } = port else {
                 panic!()
             };
-            assert!(!snapshots.expressions.contains_key(&point));
+            if checker.coercions.contains_key(&point) {
+                assert_eq!(snapshots.expressions[&point], *fact);
+            } else {
+                assert!(!snapshots.expressions.contains_key(&point));
+            }
         }
     }
 }

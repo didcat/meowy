@@ -206,6 +206,25 @@ impl Checker {
             {
                 return Err(invalid(span));
             }
+            if let Effect::Coercion(op) = effect
+                && op.op == crate::check::dependencies::CoercionKind::Forward
+                && result
+            {
+                self.coercion_effect_stage(reports, *owner, Port::Normal(point), span)?
+                    .ok_or_else(|| invalid(span))?;
+                self.insert_scalar_forward(
+                    graph,
+                    observations,
+                    (Family::Coercion, Port::Normal(point)),
+                    Forward {
+                        owner: *owner,
+                        input: port,
+                        control,
+                    },
+                    span,
+                    parts,
+                )?;
+            }
         }
         Ok(())
     }

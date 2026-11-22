@@ -5949,11 +5949,18 @@ Their six hashes and generated table spacing are refreshed. All 41 tooling tests
 The runtime debug/release/sanitizer checks pass outside ptrace, including 100 regular
 cases per profile and subprocess probes (`/tmp/meowy-llvm235-runtime.log`). Baseline
 conformance passes 501 required cases with 19 unchanged gaps and zero failures in both
-profiles. Projected Forward implementation remains uncommitted and under focused testing.
+profiles. Projected Forward implementation now passes its initial regression slice.
 The pin-only slice is qualified: the baseline gate plus focused Clippy/metadata/runtime
 reruns resolve all initial failures. LLVM/Clang/LLD/ar are exactly 23.1.5; Rust is 1.100.0
-and the Cargo floor remains 1.98.1. No host packages changed. The first two projected
-Forward regression tests now pass; full-library and boundary checks remain next.
+and the Cargo floor remains 1.98.1. No host packages changed.
+
+Projected Forward edges now connect qualified Projection ports to scalar results, with
+independent owner, state, control and declared-domain validation. Result facts preserve
+saved origins without restoring record/local versions. Null/boolean/integer bindings,
+copies, later writes and call arguments pass the two new regressions. All 3789 library
+tests pass, including the 1000-matcher case with unchanged limits
+(`/tmp/meowy-projected-forward-library.log`). The old stored-projection assertion now
+distinguishes Forward results from still-opaque arithmetic results. Next: step 2 boundaries.
 
 ### Immutable record primary histories
 

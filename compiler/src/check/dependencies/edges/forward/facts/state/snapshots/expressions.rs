@@ -79,6 +79,11 @@ impl Snapshots {
                     .block_expression(point, forward, observations, flow, span)
                     .map(|()| Some(false));
             }
+            if matches!(forward.input, Port::Projection { .. }) {
+                return self
+                    .projected_expression(point, forward, observations, flow, span)
+                    .map(|()| Some(false));
+            }
             return self
                 .forward_expression(point, forward, flow, span)
                 .map(|()| Some(false));
