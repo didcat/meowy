@@ -5960,7 +5960,12 @@ saved origins without restoring record/local versions. Null/boolean/integer bind
 copies, later writes and call arguments pass the two new regressions. All 3789 library
 tests pass, including the 1000-matcher case with unchanged limits
 (`/tmp/meowy-projected-forward-library.log`). The old stored-projection assertion now
-distinguishes Forward results from still-opaque arithmetic results. Next: step 2 boundaries.
+distinguishes Forward results from still-opaque arithmetic results.
+Snapshot boundary tests now cover missing state/facts/control, incompatible domains,
+foreign owners, stale rows, bottom/stopped sources, control accumulation and exact
+atomic work/payload publication. All seven projected Forward tests pass
+(`/tmp/meowy-projected-forward-boundaries.log`). Observation-stage sparsity and
+graph-edge budget tests remain next.
 
 ### Immutable record primary histories
 

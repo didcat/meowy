@@ -62,3 +62,42 @@ pub(crate) fn projected_forward_values_feed_calls_without_specializing_callee_re
     assert_ne!(result.domain, value.domain);
     assert_ne!(result.origin, value.origin);
 }
+
+#[test]
+pub(crate) fn projected_forward_values_distinguish_bottom_unavailable_and_stopped_histories() {
+    for (source, bottom) in [
+        ("f:(n<never>){r:{->7;->tag:false};v<int32>:r}", true),
+        ("r:{->7;->tag:false};1+2;v<int32>:r", false),
+    ] {
+        let (checker, _, _, snapshots) = capture(source);
+        let point = checker
+            .coercions
+            .iter()
+            .find(|(_, op)| op.primary)
+            .unwrap()
+            .0;
+        let value = &snapshots.expressions[point].value;
+        if bottom {
+            let value = value.as_ref().unwrap();
+            assert_eq!(value.domain, Domain::BOTTOM);
+            assert_eq!(value.origin, None);
+        } else {
+            assert!(value.is_none());
+        }
+    }
+    for source in [
+        "r:{->7;->tag:false};d:@\"debug\";d.panic(\"stop\");v<int32>:r",
+        "f<boolean>:(r<{-><never>;tag<boolean>}>){->r}",
+        "r:={->7;->tag:false};v<int32>:r",
+        "f<int32>:(r<{-><int32>;tag<boolean>}>){->r}",
+    ] {
+        let (checker, _, _, snapshots) = capture(source);
+        let point = checker
+            .coercions
+            .iter()
+            .find(|(_, op)| op.primary)
+            .unwrap()
+            .0;
+        assert!(!snapshots.expressions.contains_key(point), "{source}");
+    }
+}
