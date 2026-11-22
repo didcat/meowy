@@ -1,6 +1,6 @@
 # Compiler handoff and work tracker
 
-Updated: 2026-11-21. Projected coercion continuation is in progress; prior gates pass.
+Updated: 2026-11-21. Projected Forward results are implemented; final verification is pending.
 Proof evaluation remains unimplemented. Full v0.0.1 is incomplete.
 [../STATUS.md](../STATUS.md) tracks the project; [../COMPILER.md](../COMPILER.md)
 records the plan. Keep this handoff current; Git holds history. Do not recreate STEP logs.
@@ -5903,69 +5903,64 @@ No known failures remain. Nothing was pushed.
 
 ### Projected scalar coercion results
 
-Current investigation: qualified Projection facts already retain saved record-primary
-domains and origins, but projected coercions stop before publishing scalar results.
-Resume from `04e54fc4`; the tracked tree is clean and user-owned `docs/programs/hey/`
-is excluded. Reference contracts, source expectations and capability pins stay unchanged.
+Projected Forward coercions now publish saved scalar Projection facts at their original
+result ports. Qualification validates the original producer/result edge, owner, eligible
+record layout and independent observations. Publication validates state, completion
+control and the primary domain before copying saved origins without record/local versions.
+Null/boolean/integer bindings, copies, later writes and call arguments retain these facts;
+call results keep their declared domains. Whole-record values remain separate.
 
-Dependency-ordered commit plan:
+Missing sources/state/control and incompatible domains stay unavailable. Known bottom,
+stopped execution and unobserved stages remain distinct. Stale owners/edges/histories,
+duplicate publication and exact work/payload limits preserve earlier records. The original
+1000-matcher case passes without budget changes. Proof outcomes remain gated.
 
-0. Qualify the user-authorized LLVM 23.1.5 pin on the unchanged compiler baseline,
-   including the runtime/sanitizer checks; record host Rust 1.100.0 separately.
-   First commit the three test-only Rust 1.100 Clippy loop fixes and the separately
-   reviewed stale coverage metadata; keep both independent from the pin change.
-1. Qualify projected Forward result edges and publish their saved Projection facts,
-   with focused source/storage regressions. The observation marker and its consumer
-   ship together so every intermediate commit remains executable.
-2. Add independent sparse-stage, stale-history, missing, bottom, stopped and exact
-   budget regressions for projected Forward publication.
-3. Capture and qualify compatible projected nullable conversions with exact checked
-   source/target types and independent projection/operation/result stages.
-4. Publish converted projected values without widening saved domains, with focused
-   history and boundary regressions.
-5. Refresh foundation documentation and structural coverage, run the compiler gate,
-   verify protected files and record the next bounded milestone.
+| Commit | Reviewable slice |
+| --- | --- |
+| `b2c15456` | Keep three existing test loops compatible with Rust 1.100 Clippy |
+| `a0e8d3bd` | Refresh six reviewed hashes and generated table spacing |
+| `68a2bcc3` | Qualify the user-authorized LLVM 23.1.5 bootstrap pin |
+| `10e79ce8` | Qualify and publish projected Forward scalar results |
+| `df0a9d0b` | Verify saved/missing/stopped histories and atomic publication |
+| Pending commit | Verify sparse stages, original result edges and exact observation budgets |
 
-Steps 3-4 remain conditional on the existing checked descriptors supporting this bounded
-extension without opening broader record layouts or numeric/library conversions.
-Existing qualifiers validate the original projection source and complete record layout.
-The existing Forward descriptor can name a Projection port without a new map. Its new
-consumer must validate projection/result snapshots, control and the declared scalar domain.
-The first focused test attempt stopped before compiling because the host LLVM is 23.1.5
-and the repository pins 23.1.3. The user authorized updating the LLVM toolchain. Step 1
-implementation is present but unvalidated; first qualify the pin on an isolated baseline.
-Proof outcomes, broader transfers and release qualification remain gated.
+All seven projected-value tests and three observation tests pass
+(`/tmp/meowy-projected-forward-boundaries.log`, `/tmp/meowy-projected-forward-observations.log`).
+The implementation slice passed all 3789 library tests before the eight additional
+boundary/observation tests (`/tmp/meowy-projected-forward-library.log`). Foundation
+coverage now records 12 new structural links across four reference records; final
+repository verification and preservation auditing are next.
 
-The isolated baseline passes 3787 library and 925 native tests on LLVM 23.1.5.
-Three existing test loops needed iterator-only fixes for Rust 1.100's
-`needless_range_loop`. All-target Clippy and all six affected focused tests now pass
-on the isolated baseline (`/tmp/meowy-llvm235-clippy.log`, `/tmp/meowy-rust1100-tests.log`).
-Six reference hashes and the generated report were already stale
-at `04e54fc4`: a byte/normalized-table comparison confirms only table spacing changed,
-with all source expectations, evidence links, gaps and proof obligations preserved.
-Their six hashes and generated table spacing are refreshed. All 41 tooling tests,
-520 catalog records, 37 reference records and local links pass
-(`/tmp/meowy-coverage-repair.log`). The repair changes no evidence or coverage claims.
-The runtime debug/release/sanitizer checks pass outside ptrace, including 100 regular
-cases per profile and subprocess probes (`/tmp/meowy-llvm235-runtime.log`). Baseline
-conformance passes 501 required cases with 19 unchanged gaps and zero failures in both
-profiles. Projected Forward implementation now passes its initial regression slice.
-The pin-only slice is qualified: the baseline gate plus focused Clippy/metadata/runtime
-reruns resolve all initial failures. LLVM/Clang/LLD/ar are exactly 23.1.5; Rust is 1.100.0
-and the Cargo floor remains 1.98.1. No host packages changed.
+Toolchain prerequisite: the isolated `04e54fc4` baseline passes 3787 library, 925 native
+and 501 required conformance cases with 19 unchanged gaps and zero debug/release failures.
+Runtime debug/release/sanitizer checks each pass 100 regular cases plus subprocess probes
+outside ptrace (`/tmp/meowy-llvm235-runtime.log`). All-target Clippy and six affected tests
+pass after the test-loop repair. The prior documentation commit changed only table spacing
+in six reference documents; normalized content comparison, all 41 tooling tests, catalog
+validation and local links pass after metadata regeneration. No host packages changed.
+Rust is 1.100.0; Cargo's compatibility floor remains 1.98.1.
 
-Projected Forward edges now connect qualified Projection ports to scalar results, with
-independent owner, state, control and declared-domain validation. Result facts preserve
-saved origins without restoring record/local versions. Null/boolean/integer bindings,
-copies, later writes and call arguments pass the two new regressions. All 3789 library
-tests pass, including the 1000-matcher case with unchanged limits
-(`/tmp/meowy-projected-forward-library.log`). The old stored-projection assertion now
-distinguishes Forward results from still-opaque arithmetic results.
-Snapshot boundary tests now cover missing state/facts/control, incompatible domains,
-foreign owners, stale rows, bottom/stopped sources, control accumulation and exact
-atomic work/payload publication. All seven projected Forward tests pass
-(`/tmp/meowy-projected-forward-boundaries.log`). Observation-stage sparsity and
-graph-edge budget tests remain next.
+The initial tracked tree was clean at `04e54fc4`. User-owned `docs/programs/hey/` stays
+excluded. `/tmp/meowy-projected-coercions-baseline.json` protects 612 files and prior
+coverage metadata. Reference source bytes, source outcomes, proof obligations, capability
+pins and earlier evidence/gaps remain unchanged; the reviewed table hashes are the sole
+reference inventory correction. Full release qualification remains incomplete.
+
+Next steps:
+
+1. Finish the full repository gate, preservation audit and evidence/handoff commit.
+2. Capture exact projected nullable conversion pairs in `expressions/expected.rs` and
+   `dependencies/coercions/scalars.rs`. Existing capture explicitly skips primary
+   projections and `valid_scalars` rejects them. Validate original source kind against
+   the checked primary shape; retain width/signedness and nullability before coercion.
+   This is the prerequisite for the next bounded conversion milestone.
+3. Qualify independent Projection/Operation/Normal histories in
+   `facts/observations/wrappers/conversions.rs`, then publish compatible saved values
+   in `state/snapshots/expressions/conversions.rs` without widening known domains.
+   Add sparse-stage, stale-type, stopped, missing/control and exact-budget regressions;
+   run the compiler gate. Keep wider unions and numeric/library conversions opaque.
+4. Keep dispatch/alias/composition histories, broader layouts, restart resets,
+   arithmetic, wider guards and per-query proof/E225 qualification separate.
 
 ### Immutable record primary histories
 
@@ -7947,7 +7942,7 @@ LLVM/Clang/LLD/LLVM ar 22.1.8; the current host toolchain is recorded above.
 ## Next steps
 
 Resume the ordered actions in [Projected scalar coercion results](#projected-scalar-coercion-results):
-publish Forward coercion results before widening projected nullable conversions.
+finish verification, then capture exact projected nullable conversion descriptors.
 The broader unfinished contracts below remain gated.
 
 Explicit ascriptions, uniform type predicates and the four bit functions are
