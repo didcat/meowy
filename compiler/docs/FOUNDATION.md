@@ -2419,9 +2419,27 @@ The read checks its current storage and control history as well as the saved
 input. A write to the source local leaves the saved domain and origin intact.
 Each nested dispatch has its own receiver. Whole-record copies and scalar or
 nullable conversions preserve the primary, including writes after emission.
-Record and reference receivers, wider layouts and restart histories remain open.
 The required source case checks that the receiver runs once and that both
 conversions print the saved value. [Saved dispatch primary](../../docs/conformance/sources/dispatch_saved_primary.mwy)
+
+The scalar analysis qualifies an immutable record receiver when its producer
+and checked receiver type have the same complete layout. Every slot must be
+immutable and hold null, a boolean or a supported integer. Qualification checks
+field order, names and exact scalar types, including fields the dispatch never reads.
+The receiver can come from a record block, an immutable copy or a qualified
+dispatch result.
+
+At each reached `$` read, the analysis retrieves the record primary saved at
+receiver initialization. Nested dispatches resolve their own receiver. A write
+to the original local leaves the saved domain and origin intact. A stopped body
+can still have an earlier read with a known value. For a completed body, the
+analysis publishes the emitted scalar, nullable scalar or eligible record
+primary. The required source case exercises two receivers with the same layout
+and different saved values.
+[Saved record receiver](../../docs/conformance/sources/dispatch_saved_record_receiver.mwy)
+
+Mutable and reference-bearing receiver layouts, named-field value histories and
+restart histories still need qualification.
 
 Bind transfers initialize qualified uninitialized cells. Write transfers replace existing
 cells even when prior initialization or value facts are incomplete; a missing state or
