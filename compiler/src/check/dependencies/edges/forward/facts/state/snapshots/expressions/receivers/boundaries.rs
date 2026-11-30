@@ -1,7 +1,19 @@
 use super::super::super::capture::tests::capture;
 use super::*;
 
+pub(super) const SCALAR: &str = "n:=7;r:n.{n=9;->$;->tag:true}";
+pub(super) const RECORD: &str = "n:=7;r:{->n;->tag:false};r.{n=9;$;->3;->mark:true}";
+
+pub(super) fn take_fact(snapshots: &mut Snapshots, read: PointId) -> (Option<hir::BlockId>, Fact) {
+    if let Some((block, fact)) = snapshots.records.remove(&read) {
+        (Some(block), fact)
+    } else {
+        (None, snapshots.expressions.remove(&read).unwrap())
+    }
+}
+
 pub(super) fn replay(
+    source: &str,
     check: impl FnOnce(
         &mut Checker,
         &mut Snapshots,
@@ -10,7 +22,7 @@ pub(super) fn replay(
         &mut observations::Observations<'_, '_>,
     ),
 ) {
-    let (mut checker, _, reports, mut snapshots) = capture("n:=7;r:n.{n=9;->$;->tag:true}");
+    let (mut checker, _, reports, mut snapshots) = capture(source);
     let (&dispatch, op) = checker.dispatch_ops.first_key_value().unwrap();
     let read = *checker
         .local_reads
@@ -29,32 +41,123 @@ pub(super) fn replay(
     let defs = definitions::Definitions::default();
     let mut obs = observations::Observations::new(&defs);
     obs.records.insert(dispatch, op.block);
+    if let Some(record) = reports.record_receivers.get(&dispatch) {
+        obs.record_inputs.insert(
+            op.block,
+            observations::RecordEntry {
+                point: dispatch,
+                record,
+                control: Some(false),
+            },
+        );
+    }
     for point in [dispatch, read] {
         obs.sources
             .insert(Port::Operation(point), &reports.effects[&point]);
     }
-    snapshots.parts += snapshots.expressions.remove(&read).unwrap().weight();
+    let (block, fact) = take_fact(&mut snapshots, read);
+    snapshots.parts += fact.weight() + usize::from(block.is_some());
     check(&mut checker, &mut snapshots, read, forward, &mut obs);
 }
 
 #[test]
 pub(crate) fn dispatch_receiver_publication_reserves_exact_work_and_payload() {
-    replay(|checker, snapshots, read, forward, obs| {
-        let start = checker.flow.work;
-        snapshots
-            .receiver_expression(read, &forward, obs, &mut checker.flow, Span::default())
-            .unwrap();
-        let work = checker.flow.work - start;
-        let expected = snapshots.expressions.remove(&read).unwrap();
-        let weight = expected.weight();
-        for (room, short, pass) in [
-            (weight - 1, 0, false),
-            (weight, 1, false),
-            (weight, 0, true),
-        ] {
-            checker.flow.work = crate::flow::MAX_PROOF_WORK - work + short;
-            checker.flow.full = false;
-            snapshots.parts = room;
+    for source in [SCALAR, RECORD] {
+        replay(source, |checker, snapshots, read, forward, obs| {
+            let start = checker.flow.work;
+            snapshots
+                .receiver_expression(read, &forward, obs, &mut checker.flow, Span::default())
+                .unwrap();
+            let work = checker.flow.work - start;
+            let expected = take_fact(snapshots, read);
+            let weight = expected.1.weight() + usize::from(expected.0.is_some());
+            for (room, short, pass) in [
+                (weight - 1, 0, false),
+                (weight, 1, false),
+                (weight, 0, true),
+            ] {
+                checker.flow.work = crate::flow::MAX_PROOF_WORK - work + short;
+                checker.flow.full = false;
+                snapshots.parts = room;
+                let saved = format!("{snapshots:?}");
+                let result = snapshots.receiver_expression(
+                    read,
+                    &forward,
+                    obs,
+                    &mut checker.flow,
+                    Span::default(),
+                );
+                if pass {
+                    result.unwrap();
+                    assert_eq!(take_fact(snapshots, read), expected);
+                    assert_eq!(snapshots.parts, 0);
+                } else {
+                    assert!(result.unwrap_err().message.contains("budget"));
+                    assert_eq!(format!("{snapshots:?}"), saved);
+                }
+            }
+        });
+    }
+}
+
+#[test]
+pub(crate) fn dispatch_receiver_publication_rejects_stale_histories() {
+    for source in [SCALAR, RECORD] {
+        for fault in 0..5 {
+            replay(source, |checker, snapshots, read, mut forward, obs| {
+                match fault {
+                    0 => forward.owner += 1,
+                    1 => forward.control = !forward.control,
+                    2 => {
+                        obs.records.clear();
+                        obs.record_inputs.clear();
+                    }
+                    3 => snapshots.rows.get_mut(&forward.input).unwrap().control = None,
+                    4 => {
+                        snapshots
+                            .rows
+                            .get_mut(&Port::Operation(read))
+                            .unwrap()
+                            .after = Value::Missing
+                    }
+                    _ => unreachable!(),
+                }
+                let saved = format!("{snapshots:?}");
+                let error = snapshots
+                    .receiver_expression(read, &forward, obs, &mut checker.flow, Span::default())
+                    .unwrap_err();
+                assert!(error.message.contains("identity"));
+                assert_eq!(format!("{snapshots:?}"), saved);
+            });
+        }
+    }
+}
+
+#[test]
+pub(crate) fn record_receiver_publication_checks_source_identity_and_value() {
+    for fault in 0..4 {
+        replay(RECORD, |checker, snapshots, read, forward, obs| {
+            let entry = *obs.record_inputs.values().next().unwrap();
+            let input = entry.record.input;
+            match fault {
+                0 => {
+                    snapshots.records.remove(&input);
+                }
+                1 => {
+                    snapshots
+                        .records
+                        .get_mut(&input)
+                        .unwrap()
+                        .1
+                        .value
+                        .as_mut()
+                        .unwrap()
+                        .domain = Domain::boolean(true)
+                }
+                2 => snapshots.records.get_mut(&input).unwrap().0 = usize::MAX,
+                3 => snapshots.records.get_mut(&input).unwrap().1.owner += 1,
+                _ => unreachable!(),
+            }
             let saved = format!("{snapshots:?}");
             let result = snapshots.receiver_expression(
                 read,
@@ -63,42 +166,16 @@ pub(crate) fn dispatch_receiver_publication_reserves_exact_work_and_payload() {
                 &mut checker.flow,
                 Span::default(),
             );
-            if pass {
+            if fault < 2 {
                 result.unwrap();
-                assert_eq!(snapshots.expressions[&read], expected);
-                assert_eq!(snapshots.parts, 0);
+                let (block, fact) = &snapshots.records[&read];
+                assert_eq!(*block, entry.record.block);
+                assert!(fact.value.is_none());
+                assert!(!snapshots.expressions.contains_key(&read));
             } else {
-                assert!(result.unwrap_err().message.contains("budget"));
+                assert!(result.unwrap_err().message.contains("identity"));
                 assert_eq!(format!("{snapshots:?}"), saved);
             }
-        }
-    });
-}
-
-#[test]
-pub(crate) fn dispatch_receiver_publication_rejects_stale_histories() {
-    for fault in 0..5 {
-        replay(|checker, snapshots, read, mut forward, obs| {
-            match fault {
-                0 => forward.owner += 1,
-                1 => forward.control = !forward.control,
-                2 => obs.records.clear(),
-                3 => snapshots.rows.get_mut(&forward.input).unwrap().control = None,
-                4 => {
-                    snapshots
-                        .rows
-                        .get_mut(&Port::Operation(read))
-                        .unwrap()
-                        .after = Value::Missing
-                }
-                _ => unreachable!(),
-            }
-            let saved = format!("{snapshots:?}");
-            let error = snapshots
-                .receiver_expression(read, &forward, obs, &mut checker.flow, Span::default())
-                .unwrap_err();
-            assert!(error.message.contains("identity"));
-            assert_eq!(format!("{snapshots:?}"), saved);
         });
     }
 }

@@ -16,16 +16,17 @@ their body's emitted value. A later stop preserves earlier reads only.
 
 ## Next steps
 
-1. Verify exact qualification and publication limits, stale record histories and
-   missing facts at the receiver read.
-2. Add a required native source case, refresh the evidence and run the full gate.
+1. Register the saved record receiver as a required native source case.
+2. Refresh the structural evidence and run the full repository gate.
 
 ## Validation
 
 The baseline reproduced a missing dispatch result for an immutable record input.
-All 3,833 library tests pass. The sparse-stage test also passed with plain scalar,
-record and stopped bodies. A new native example produced the expected inner
-`13`, saved outer `7` and updated local `11` in debug and release.
+All 3,836 library tests pass. Exact work and payload limits cover the receiver
+index, graph observations and record publication. A stale owner or source block
+fails before publication, and missing or incompatible values stay unavailable.
+The native example produced the expected inner `13`, saved outer `7` and updated
+local `11` in debug and release.
 
 The previous full gate passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
 Conformance passed 502 required cases in both profiles, with 19 pinned gaps and

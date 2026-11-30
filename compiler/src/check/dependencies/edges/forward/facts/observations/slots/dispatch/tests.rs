@@ -90,7 +90,8 @@ pub(crate) fn dispatch_record_slots_reject_wrong_receiver_and_graph_edges() {
 
 #[test]
 pub(crate) fn dispatch_record_slots_and_receiver_reads_share_exact_limits() {
-    let (mut checker, reports, ports) = context("r:7.{->$;->tag:true}");
+    let (mut checker, reports, ports) =
+        context("r:7.{->$;->tag:true};r.{v<int32>:$;->v;->mark:false}");
     let (graph, _) = checker
         .scalar_graph(&reports, ports, Span::default(), MAX_EDGES)
         .unwrap();
@@ -107,8 +108,9 @@ pub(crate) fn dispatch_record_slots_and_receiver_reads_share_exact_limits() {
         .unwrap();
     let work = checker.flow.work - start;
     let used = MAX_EDGES - left;
-    assert_eq!(expected.slots.len(), 1);
-    assert_eq!(expected.forwarded.len(), 1);
+    assert_eq!(expected.slots.len(), 2);
+    assert_eq!(expected.record_inputs.len(), 1);
+    assert_eq!(expected.forwarded.len(), 2);
     for (room, short, pass) in [(used - 1, 0, false), (used, 1, false), (used, 0, true)] {
         checker.flow.work = crate::flow::MAX_PROOF_WORK - work + short;
         checker.flow.full = false;

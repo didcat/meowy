@@ -103,6 +103,13 @@ impl Checker {
         }
         match op.receiver {
             Shape::Record { .. } => {
+                if !self.flow.spend(
+                    reports.record_receivers.len().checked_ilog2().unwrap_or(0) as usize
+                        + self.bodies.len().checked_ilog2().unwrap_or(0) as usize
+                        + 2,
+                ) {
+                    return Err(budget(span));
+                }
                 let Some(record) = reports.record_receivers.get(&point) else {
                     return Ok(false);
                 };

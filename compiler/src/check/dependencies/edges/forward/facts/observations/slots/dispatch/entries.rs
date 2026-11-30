@@ -18,7 +18,10 @@ impl Checker {
             return Err(budget(span));
         }
         for (&point, record) in &reports.record_receivers {
-            if !self.flow.spend(8) {
+            if !self
+                .flow
+                .spend(reports.effects.len().checked_ilog2().unwrap_or(0) as usize + 8)
+            {
                 return Err(budget(span));
             }
             let source = reports.effects.get(&point).ok_or_else(|| invalid(span))?;

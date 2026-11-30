@@ -34,9 +34,11 @@ impl Checker {
             {
                 return Err(budget());
             }
-            let Some((reported, effects::Effect::Dispatch(op))) = reports.effects.get(&point)
-            else {
+            let Some((reported, effect)) = reports.effects.get(&point) else {
                 continue;
+            };
+            let effects::Effect::Dispatch(op) = effect else {
+                return Err(invalid());
             };
             if *reported != owner || op.local != local {
                 return Err(invalid());
@@ -44,6 +46,14 @@ impl Checker {
             let Shape::Record { fields } = op.receiver else {
                 continue;
             };
+            if !self.flow.spend(
+                reports.eligible.len().checked_ilog2().unwrap_or(0) as usize
+                    + self.proofs.mutable.len().checked_ilog2().unwrap_or(0) as usize
+                    + self.proofs.fields.len().checked_ilog2().unwrap_or(0) as usize
+                    + 3,
+            ) {
+                return Err(budget());
+            }
             if shared.is_some()
                 || !op.initialized
                 || !reports.eligible.contains(&local)
@@ -76,7 +86,10 @@ impl Checker {
             };
             let body = &self.bodies[&block];
             let (slots, names) = body.layout.counts().ok_or_else(invalid)?;
-            if !self.flow.spend(slots + names + 4) {
+            if !self
+                .flow
+                .spend(slots + names + records.len().checked_ilog2().unwrap_or(0) as usize + 4)
+            {
                 return Err(budget());
             }
             if body.owner != owner
