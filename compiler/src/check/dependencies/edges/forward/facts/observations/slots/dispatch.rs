@@ -101,7 +101,7 @@ impl Checker {
                 return Err(invalid(span));
             }
         }
-        if observations.records.len() != count {
+        if observations.records.len() != count || !observations.record_inputs.is_empty() {
             self.scalar_dispatch_reads(reports, graph, observations, span, parts)?;
         }
         Ok(())

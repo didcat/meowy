@@ -29,13 +29,24 @@ impl Checker {
             let Some((_, Effect::Dispatch(op))) = observations.sources.get(&init).copied() else {
                 continue;
             };
-            let Some(input) = self.read_receiver_input(reports, point, *owner, span)? else {
+            let entry = observations.record_inputs.get(&op.block);
+            let Some(input) =
+                self.receiver_value_input(reports, point, *owner, span, entry.is_some())?
+            else {
                 continue;
             };
-            if op.input != input
-                || op.local != *local
-                || observations.records.get(&dispatch) != Some(&op.block)
-            {
+            if op.input != input || op.local != *local {
+                return Err(invalid(span));
+            }
+            if let Some(entry) = entry {
+                if entry.point != dispatch
+                    || entry.record.input != input
+                    || entry.record.local != *local
+                    || entry.record.owner != *owner
+                {
+                    return Err(invalid(span));
+                }
+            } else if observations.records.get(&dispatch) != Some(&op.block) {
                 return Err(invalid(span));
             }
             let read = Port::Operation(point);
