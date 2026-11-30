@@ -1,6 +1,6 @@
 use super::{
     PointKind, ScalarKind, SequenceSource,
-    bodies::{Completion, completion::Shape},
+    bodies::{Completion, Scalar, completion::Shape},
     edges::{Edge, Port, Route},
 };
 use crate::{
@@ -17,6 +17,7 @@ pub(crate) struct Dispatch {
     pub(crate) local: hir::LocalId,
     pub(crate) block: hir::BlockId,
     pub(crate) receiver: Shape,
+    pub(crate) scalar: Option<Scalar>,
     pub(crate) shared_primary: Option<ScalarKind>,
     pub(crate) input_normal: bool,
     pub(crate) normal: bool,
@@ -47,7 +48,7 @@ impl Checker {
             self.proofs.receivers.len(),
         ]
         .into_iter()
-        .fold(6, |work, len| {
+        .fold(9, |work, len| {
             work + len.checked_ilog2().unwrap_or(0) as usize
         });
         if !self.flow.spend(work) {
@@ -156,6 +157,7 @@ impl Checker {
             local,
             block: body.id,
             receiver: Completion::of(&value.ty).result,
+            scalar: Scalar::of(ty),
             shared_primary,
             input_normal,
             normal,

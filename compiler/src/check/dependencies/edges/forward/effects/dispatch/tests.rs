@@ -44,6 +44,44 @@ pub(crate) fn dispatch_effects_reject_changed_or_invalid_receiver_shapes_atomica
 }
 
 #[test]
+pub(crate) fn dispatch_effects_reject_nullable_member_drift_between_visits() {
+    use crate::check::dependencies::{ScalarKind, bodies::Scalar};
+    let (mut checker, reports) = checked("f:(n<boolean><null>){n.{->$}}", false);
+    let (&point, op) = checker.dispatch_ops.first_key_value().unwrap();
+    let owner = op.owner;
+    let span = Span::default();
+    assert_eq!(
+        op.scalar,
+        Some(Scalar {
+            kind: ScalarKind::Bool,
+            nullable: true
+        })
+    );
+    for changed in [
+        None,
+        Some(Scalar {
+            kind: ScalarKind::Int {
+                bits: 8,
+                signed: true,
+            },
+            nullable: true,
+        }),
+    ] {
+        let mut effects = reports.effects.clone();
+        let (_, Effect::Dispatch(observed)) = effects.get_mut(&point).unwrap() else {
+            panic!()
+        };
+        observed.scalar = changed;
+        let before = effects.clone();
+        let error = checker
+            .record_dispatch_effect(owner, Port::Normal(point), &mut effects, 1, span)
+            .unwrap_err();
+        assert!(error.message.contains("identity"));
+        assert_eq!(effects, before);
+    }
+}
+
+#[test]
 pub(crate) fn dispatch_effects_keep_receiver_binding_body_and_independent_visits() {
     for source in [
         "v:3.{->$}",
@@ -65,6 +103,7 @@ pub(crate) fn dispatch_effects_keep_receiver_binding_body_and_independent_visits
                     local: op.local,
                     block: op.block,
                     receiver: op.receiver,
+                    scalar: op.scalar,
                     normal: true,
                     control: false,
                     initialized: true,

@@ -61,6 +61,9 @@ impl Checker {
                 result: op.receiver,
             })
             .valid()
+            || op
+                .scalar
+                .is_some_and(|scalar| scalar.shape() != Some(op.receiver))
             || (!op.normal && port == Port::Normal(id))
             || op.owner != owner
             || point.owner != owner

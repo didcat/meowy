@@ -2,7 +2,7 @@ use super::{entries::Reports, *};
 use crate::{
     check::dependencies::{
         ScalarKind,
-        bodies::{Completion, Fact},
+        bodies::{Completion, Fact, Scalar},
     },
     hir,
 };
@@ -43,7 +43,7 @@ impl Checker {
                 index.len(),
             ]
             .into_iter()
-            .fold(35, |work, len| {
+            .fold(38, |work, len| {
                 work + len.checked_ilog2().unwrap_or(0) as usize
             });
             if !self.flow.spend(work) {
@@ -83,6 +83,7 @@ impl Checker {
                 })
                 || shape.normal != op.input_normal
                 || shape.result != op.receiver
+                || Scalar::of(ty) != op.scalar
                 || !self.proofs.dispatches.contains(&op.block)
                 || !self.proofs.receivers.contains(&op.local)
                 || self.proofs.aliases.contains_key(&op.local)

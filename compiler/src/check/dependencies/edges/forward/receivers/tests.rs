@@ -90,6 +90,51 @@ pub(crate) fn receiver_index_rejects_corrupt_local_producer_and_body_identities(
 }
 
 #[test]
+pub(crate) fn receiver_index_checks_the_exact_nullable_member_after_hir_transfer() {
+    use hir::Type;
+
+    let code = "f:(n<int8><null>){n.{->$}}";
+    let (mut checker, mut program) = checked(code);
+    let span = Span::default();
+    let reports = checker.entry_reports(&program, span).unwrap();
+    let (&point, op) = checker.dispatch_ops.first_key_value().unwrap();
+    let local = op.local;
+    let shape = op.receiver;
+    let expected = Scalar {
+        kind: ScalarKind::Int {
+            bits: 8,
+            signed: true,
+        },
+        nullable: true,
+    };
+    assert_eq!(op.scalar, Some(expected));
+    let (_, effects::Effect::Dispatch(observed)) = &reports.effects[&point] else {
+        panic!()
+    };
+    assert_eq!(observed.scalar, Some(expected));
+
+    for member in [
+        Type::Bool,
+        Type::Int {
+            bits: 16,
+            signed: true,
+        },
+        Type::Int {
+            bits: 8,
+            signed: false,
+        },
+        Type::String,
+    ] {
+        program.locals[local] = Type::Union(vec![member, Type::Null]);
+        assert_eq!(Completion::of(&program.locals[local]).result, shape);
+        let error = checker
+            .receiver_index(&program, &reports, span, 1, 1)
+            .unwrap_err();
+        assert!(error.message.contains("identity"));
+    }
+}
+
+#[test]
 pub(crate) fn receiver_index_shares_exact_capacity_payload_and_work_atomically() {
     let (mut checker, program) = checked("a:3.{->$};b:4.{->$}");
     let reports = checker.entry_reports(&program, Span::default()).unwrap();

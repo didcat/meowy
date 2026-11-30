@@ -1,6 +1,6 @@
 # meowy compiler handoff
 
-## Primitive receiver dispatch results
+## Nullable scalar dispatch receivers
 
 A completed dispatch with a null, boolean or supported integer receiver now
 publishes the scalar or nullable value emitted by its body. Each `$` read uses the
@@ -9,23 +9,31 @@ that value. Reads reached before a panic retain their histories.
 An empty body yields null at its own dispatch point. A conditional emission can
 join its saved domain with null when both paths complete.
 
+The dispatch operation now keeps the checked binding's scalar type, including
+the nullable member, integer width and signedness. The receiver index checks it
+against the program local. Each dispatch effect retains the same descriptor.
+
 ## Next steps
 
-1. Pin a dispatch whose receiver is declared `<boolean><null>` or a nullable
-   integer. Capture its exact member type from the checked receiver local.
-   [Receiver index](src/check/dependencies/edges/forward/receivers.rs)
-2. Carry known-null, known-present and joined receiver values through `$` reads.
-   Check stopped inputs, wider unions and exact budgets, then run the compiler gate.
+1. Qualify scalar `$` read sources using the checked descriptor and the existing
+   receiver-scope and initialization checks.
+   [Receiver reads](src/check/dependencies/edges/forward/effects/reads/receivers.rs)
+2. Use the declared nullable domain for saved reads and dispatch results. Test
+   known-null, present and joined values, source writes, stopped inputs,
+   unsupported unions and exact work and storage budgets.
+3. Pin observable nullable dispatch behavior in source conformance, run both
+   compiler profiles and the full repository gate, then update the project handoff.
 
 ## Validation
 
-All 3,849 library tests pass. The compiler rejects inconsistent receiver types,
+All 3,851 library tests pass, including same-shape changes to the checked
+nullable member and stale dispatch effects. The compiler rejects inconsistent receiver types,
 stale source identities and impossible completion reports before publishing a
 value. The required `dispatch_scalar_result` case printed the nested receiver
 `13`, saved value `7` and updated local `11` in debug and release. The two
 stopped dispatch fixtures and the saved record receiver fixture also passed.
 
-All 14 repository checks passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
+The preceding full gate passed all 14 checks on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
 Conformance passed 504 required cases in both profiles, with 19 pinned gaps and
 zero failures. Human review of the scalar analysis remains open.
 [Full gate results](../STATUS.md#verification)

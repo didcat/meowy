@@ -1,11 +1,13 @@
 use super::*;
+use crate::check::dependencies::bodies::{Scalar, completion::Shape};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Observed {
     pub(crate) input: PointId,
     pub(crate) local: crate::hir::LocalId,
     pub(crate) block: crate::hir::BlockId,
-    pub(crate) receiver: crate::check::dependencies::bodies::completion::Shape,
+    pub(crate) receiver: Shape,
+    pub(crate) scalar: Option<Scalar>,
     pub(crate) normal: bool,
     pub(crate) control: bool,
     pub(crate) initialized: bool,
@@ -21,6 +23,7 @@ impl Observed {
             && self.local == op.local
             && self.block == op.block
             && self.receiver == op.receiver
+            && self.scalar == op.scalar
             && self.normal == op.normal
             && self.control == op.control
     }
@@ -44,7 +47,7 @@ impl Checker {
         if !self.flow.spend(
             self.dispatch_ops.len().checked_ilog2().unwrap_or(0) as usize
                 + effects.len().checked_ilog2().unwrap_or(0) as usize * 2
-                + 10,
+                + 11,
         ) {
             return Err(budget());
         }
@@ -70,6 +73,7 @@ impl Checker {
                     local: op.local,
                     block: op.block,
                     receiver: op.receiver,
+                    scalar: op.scalar,
                     normal: op.normal,
                     control: op.control,
                     initialized: false,
