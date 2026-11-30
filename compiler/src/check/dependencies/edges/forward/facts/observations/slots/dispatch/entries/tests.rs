@@ -154,3 +154,68 @@ pub(crate) fn record_entries_reject_a_different_producer_even_if_its_layout_matc
         .unwrap_err();
     assert!(error.message.contains("identity"));
 }
+
+#[test]
+pub(crate) fn dispatch_entries_reject_record_metadata_attached_to_a_primitive() {
+    let (mut checker, mut reports, ports) = context("r:{->7;->tag:false};r.{->3};5.{->4}");
+    let record = *reports.record_receivers.values().next().unwrap();
+    let point = *checker
+        .dispatch_ops
+        .iter()
+        .find(|(_, op)| matches!(op.receiver, Shape::Scalar(_)))
+        .unwrap()
+        .0;
+    reports.record_receivers.insert(point, record);
+    let (graph, _) = checker
+        .scalar_graph(&reports, ports, Span::default(), MAX_EDGES)
+        .unwrap();
+    let defs = definitions::Definitions::default();
+    let error = checker
+        .scalar_slot_observations(
+            &reports,
+            &graph,
+            Observations::new(&defs),
+            Span::default(),
+            MAX_EDGES,
+        )
+        .unwrap_err();
+    assert!(error.message.contains("identity"));
+}
+
+#[test]
+pub(crate) fn stopped_dispatch_entries_reject_a_fabricated_normal_result() {
+    let (mut checker, mut reports, ports) = context("d:@\"debug\";out:7.{d.panic(\"stop\")}");
+    let (&point, op) = checker.dispatch_ops.first_key_value().unwrap();
+    let owner = op.owner;
+    let (_, Effect::Dispatch(op)) = reports.effects.get_mut(&point).unwrap() else {
+        panic!()
+    };
+    assert!(op.initialized && !op.normal && !op.result);
+    op.result = true;
+    let (mut graph, _) = checker
+        .scalar_graph(&reports, ports, Span::default(), MAX_EDGES)
+        .unwrap();
+    let port = Port::Normal(point);
+    let site = checker
+        .scalar_port_site(port, owner, Span::default())
+        .unwrap();
+    graph.nodes.insert(
+        port,
+        graph::Node {
+            site,
+            incoming: Vec::new(),
+            outgoing: Vec::new(),
+        },
+    );
+    let defs = definitions::Definitions::default();
+    let error = checker
+        .scalar_slot_observations(
+            &reports,
+            &graph,
+            Observations::new(&defs),
+            Span::default(),
+            MAX_EDGES,
+        )
+        .unwrap_err();
+    assert!(error.message.contains("identity"));
+}

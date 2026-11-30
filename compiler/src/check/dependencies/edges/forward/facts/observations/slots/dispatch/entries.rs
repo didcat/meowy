@@ -16,7 +16,8 @@ impl Checker {
             if !self.flow.spend(
                 reports.effects.len().checked_ilog2().unwrap_or(0) as usize
                     + self.dispatch_ops.len().checked_ilog2().unwrap_or(0) as usize
-                    + 13,
+                    + reports.record_receivers.len().checked_ilog2().unwrap_or(0) as usize
+                    + 16,
             ) {
                 return Err(budget(span));
             }
@@ -29,8 +30,12 @@ impl Checker {
             }
             let init = Port::Operation(point);
             let normal = Port::Normal(point);
+            let has_record = reports.record_receivers.contains_key(&point);
             let Some(source) = reports.effects.get(&point) else {
-                if graph.nodes.contains_key(&init) || graph.nodes.contains_key(&normal) {
+                if has_record
+                    || graph.nodes.contains_key(&init)
+                    || graph.nodes.contains_key(&normal)
+                {
                     return Err(invalid(span));
                 }
                 continue;
@@ -40,6 +45,9 @@ impl Checker {
             };
             if *reported != owner
                 || !op.matches(captured)
+                || has_record && !matches!(op.receiver, Shape::Record { .. })
+                || op.initialized && !captured.input_normal
+                || op.result && (!captured.input_normal || !op.normal)
                 || op.initialized != graph.nodes.contains_key(&init)
                 || op.result != graph.nodes.contains_key(&normal)
             {

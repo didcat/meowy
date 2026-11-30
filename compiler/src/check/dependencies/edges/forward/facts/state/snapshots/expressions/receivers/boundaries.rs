@@ -147,7 +147,7 @@ pub(crate) fn dispatch_receiver_publication_reserves_exact_work_and_payload() {
 #[test]
 pub(crate) fn dispatch_receiver_publication_rejects_stale_histories() {
     for source in [SCALAR, RECORD] {
-        for fault in 0..6 {
+        for fault in 0..8 {
             replay(source, |checker, snapshots, read, mut forward, obs| {
                 match fault {
                     0 => forward.owner += 1,
@@ -163,6 +163,14 @@ pub(crate) fn dispatch_receiver_publication_rejects_stale_histories() {
                     }
                     5 => {
                         obs.sources.remove(&forward.input);
+                    }
+                    6 => {
+                        obs.dispatch_inputs.values_mut().next().unwrap().receiver =
+                            observations::Receiver::Scalar(ScalarKind::Bool)
+                    }
+                    7 => {
+                        obs.dispatch_inputs.values_mut().next().unwrap().source =
+                            obs.sources[&Port::Operation(read)]
                     }
                     _ => unreachable!(),
                 }

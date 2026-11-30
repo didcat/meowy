@@ -12,13 +12,13 @@ join its saved domain with null when both paths complete.
 
 ## Next steps
 
-1. Check inconsistent receiver reports and publication histories at the unified
-   entry boundary. Register the native scalar dispatch case.
+1. Register the native scalar dispatch case as required source conformance.
 2. Update structural evidence and run the full repository gate.
 
 ## Validation
 
-All 3,847 library tests pass. Empty and conditional dispatches retain the correct
+All 3,849 library tests pass. Inconsistent receiver types, source identities and
+impossible completion reports reject before publication. Empty and conditional dispatches retain the correct
 origin or null alternatives, and missing storage stays unavailable. The native
 case printed the nested receiver `13`, saved value `7` and updated local `11` in
 debug and release. The full gate is pending.
