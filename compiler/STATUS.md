@@ -1,40 +1,30 @@
 # meowy compiler handoff
 
-## Projected nullable conversions
+## Record dispatch primaries
 
-The checker records the exact primary and nullable target for null, boolean and
-all supported integer widths. For eligible immutable record layouts, it qualifies
-the original Projection → Operation → Normal edges independently. The result
-keeps the saved primary's domain, origin and control across copies and later
-writes. Call arguments consume the saved value. Calls keep their declared results.
-
-A missing history leaves the value unavailable. A known unreachable state yields
-bottom. Stopped paths publish no result. Broader layouts and record-valued
-dispatches still lack qualified primary histories. The
-[foundation guide](docs/FOUNDATION.md) describes the implemented transfers.
+An eligible record-valued dispatch now retains its body's emitted primary when
+the primitive receiver initializes and the body completes. The compiler checks
+the dispatch and block edges independently. A tail write preserves the saved
+domain and origin. Receiver reads and scalar conversion are the remaining steps.
+Ordinary projected nullable conversions are described in the
+[foundation guide](docs/FOUNDATION.md).
 
 ## Next steps
 
-1. Pin the missing history for one dispatch whose body emits a record with an
-   immutable scalar primary. Start at `scalar_scope_type` and reuse the checked
-   receiver, body and result slot from `dispatch_primary_slot`.
-   [Scope eligibility](src/check/dependencies/edges/forward/facts/observations/scopes/primary.rs)
-   · [Dispatch primary lookup](src/check/dependencies/edges/forward/consumers/dispatch/primary.rs)
-2. Validate receiver and body completion independently, including stopped paths
-   and a later write to the source. Establish the saved domain and origin before
-   connecting a dispatch primary to scalar conversions. Run the library tests and
-   the full compiler gate for that slice.
+1. Link scalar receiver reads to the value saved at initialization, then connect
+   qualified dispatch primaries to scalar projection and nullable conversion.
+   Verify independent receiver/body completion, stopped paths, opaque layouts,
+   stale links and bounded work.
+2. Update structural evidence and run the library and full repository gates.
+   Check the saved value and evaluation order with native debug and release runs.
 
 ## Validation
 
-All 35 tests selected by `cargo test --manifest-path compiler/Cargo.toml --lib conversions::`
-pass. They cover saved values and origins, independent stages, missing and stale
-histories, control and exact work/payload limits. Twelve structural evidence links
-cover the new graph and snapshot tests. A native example printed the saved integer
-`7`, the updated local `9`, the record tag `true`, the null branch `empty`, and
-the saved boolean `false` in debug and release.
+The regression reproduced the missing dispatch record before the change.
+All 3,810 library tests pass, including stale edges, sparse stages and
+the saved outer-local primary. The full gate for this milestone is pending.
 
-All 14 repository checks passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
+The previous full gate passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
 The 19 pinned conformance gaps and human review of the scalar analysis remain open.
 [Full gate results](../STATUS.md#verification)
 

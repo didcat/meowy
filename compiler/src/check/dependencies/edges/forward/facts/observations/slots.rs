@@ -1,5 +1,7 @@
 use super::*;
 
+mod dispatch;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(in super::super) struct Slot {
     pub(in super::super) owner: usize,
@@ -45,33 +47,48 @@ impl Checker {
                 return Err(invalid(span));
             }
             self.validate_result_layout(block, span)?;
-            let port = Port::BlockEntry(block);
-            let Some(node) = graph.nodes.get(&port) else {
-                continue;
-            };
-            if node.site != self.scalar_port_site(port, scope.owner, span)? {
-                return Err(invalid(span));
-            }
-            let declared = scope.declared(&mut self.flow, span)?;
-            parts = parts
-                .checked_sub(1 + declared.weight())
-                .ok_or_else(|| budget(span))?;
-            if observations
-                .slots
-                .insert(
-                    block,
-                    Slot {
-                        owner: scope.owner,
-                        declared,
-                        control: scope.control,
-                    },
-                )
-                .is_some()
-            {
-                return Err(invalid(span));
-            }
+            self.insert_scalar_slot(
+                graph,
+                block,
+                *scope,
+                &mut observations.slots,
+                span,
+                &mut parts,
+            )?;
         }
+        self.scalar_dispatch_slots(reports, graph, &mut observations, span, &mut parts)?;
         Ok((observations, parts))
+    }
+
+    pub(self) fn insert_scalar_slot(
+        &mut self,
+        graph: &graph::Graph<'_>,
+        block: hir::BlockId,
+        scope: scopes::Scope,
+        slots: &mut HashMap<hir::BlockId, Slot>,
+        span: Span,
+        parts: &mut usize,
+    ) -> Result<()> {
+        let port = Port::BlockEntry(block);
+        let Some(node) = graph.nodes.get(&port) else {
+            return Ok(());
+        };
+        if node.site != self.scalar_port_site(port, scope.owner, span)? {
+            return Err(invalid(span));
+        }
+        let declared = scope.declared(&mut self.flow, span)?;
+        *parts = parts
+            .checked_sub(1 + declared.weight())
+            .ok_or_else(|| budget(span))?;
+        let slot = Slot {
+            owner: scope.owner,
+            declared,
+            control: scope.control,
+        };
+        if slots.insert(block, slot).is_some() {
+            return Err(invalid(span));
+        }
+        Ok(())
     }
 }
 

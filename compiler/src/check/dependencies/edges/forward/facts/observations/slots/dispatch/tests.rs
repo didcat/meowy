@@ -1,0 +1,89 @@
+use super::super::super::tests::context;
+use super::*;
+
+pub(super) const SOURCE: &str = "r:7.{->3;->tag:true}";
+
+#[test]
+pub(crate) fn dispatch_record_slots_require_receiver_initialization_and_body_completion() {
+    for missing in 0..6 {
+        let (mut checker, mut reports, ports) = context(SOURCE);
+        let (&point, op) = checker.dispatch_ops.first_key_value().unwrap();
+        let (block, input, local) = (op.block, op.input, op.local);
+        let omitted = match missing {
+            0 => None,
+            1 => {
+                let (_, Effect::Dispatch(op)) = reports.effects.get_mut(&point).unwrap() else {
+                    panic!()
+                };
+                op.initialized = false;
+                Some(Port::Operation(point))
+            }
+            2 => Some(Port::Normal(input)),
+            3 => Some(Port::BlockNormal(block)),
+            4 => Some(Port::BlockResult(block)),
+            5 => {
+                reports.receivers.remove(&local);
+                None
+            }
+            _ => unreachable!(),
+        };
+        let (mut graph, _) = checker
+            .scalar_graph(&reports, ports, Span::default(), MAX_EDGES)
+            .unwrap();
+        if let Some(port) = omitted {
+            graph.nodes.remove(&port);
+        }
+        let defs = definitions::Definitions::default();
+        let (obs, _) = checker
+            .scalar_slot_observations(
+                &reports,
+                &graph,
+                Observations::new(&defs),
+                Span::default(),
+                MAX_EDGES,
+            )
+            .unwrap();
+        assert_eq!(obs.slots.contains_key(&block), missing == 0);
+        assert_eq!(
+            obs.records.get(&point).copied(),
+            (missing == 0).then_some(block)
+        );
+        assert_eq!(
+            obs.sources.contains_key(&Port::Operation(point)),
+            missing == 0
+        );
+    }
+}
+
+#[test]
+pub(crate) fn dispatch_record_slots_reject_wrong_receiver_and_graph_edges() {
+    for fault in 0..3 {
+        let (mut checker, mut reports, ports) = context(SOURCE);
+        let (&point, op) = checker.dispatch_ops.first_key_value().unwrap();
+        let (block, local) = (op.block, op.local);
+        if fault == 0 {
+            reports.receivers.get_mut(&local).unwrap().1 = usize::MAX;
+        }
+        let (mut graph, _) = checker
+            .scalar_graph(&reports, ports, Span::default(), MAX_EDGES)
+            .unwrap();
+        if fault == 1 {
+            let op = graph.nodes.get_mut(&Port::Operation(point)).unwrap();
+            op.incoming[0].edge = usize::MAX;
+        } else if fault == 2 {
+            let result = graph.nodes.get_mut(&Port::BlockResult(block)).unwrap();
+            result.incoming[0].source.owner += 1;
+        }
+        let defs = definitions::Definitions::default();
+        let error = checker
+            .scalar_slot_observations(
+                &reports,
+                &graph,
+                Observations::new(&defs),
+                Span::default(),
+                MAX_EDGES,
+            )
+            .unwrap_err();
+        assert!(error.message.contains("identity"));
+    }
+}

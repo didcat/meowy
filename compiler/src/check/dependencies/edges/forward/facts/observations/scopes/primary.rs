@@ -11,9 +11,7 @@ impl Checker {
         if let Some(scalar) = body.scalar {
             return Ok(Some(scalar));
         }
-        if !matches!(body.completion.result, Shape::Record { .. })
-            || self.proofs.dispatches.contains(&block)
-        {
+        if !matches!(body.completion.result, Shape::Record { .. }) {
             return Ok(None);
         }
         self.validate_result_layout(block, span)?;

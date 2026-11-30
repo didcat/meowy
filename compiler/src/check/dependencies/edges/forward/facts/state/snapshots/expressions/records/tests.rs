@@ -90,3 +90,32 @@ pub(crate) fn record_values_preserve_implicit_null_and_known_bottom() {
         Domain::BOTTOM
     );
 }
+#[test]
+pub(crate) fn dispatch_record_result_preserves_primary_before_tail_write() {
+    let (mut checker, _, _, snapshots) = capture("n:=7;r:0.{->n;->tag:true;n=9}");
+    let (&point, op) = checker.dispatch_ops.first_key_value().unwrap();
+    let (block, fact) = snapshots
+        .records
+        .get(&point)
+        .expect("dispatch record primary");
+    let value = fact.value.as_ref().unwrap();
+    let emission = checker
+        .emissions
+        .values()
+        .find(|op| op.targets[0].field.is_none())
+        .unwrap();
+    let saved = snapshots.emissions[&emission.targets[0].id]
+        .value
+        .as_ref()
+        .unwrap();
+
+    assert_eq!(*block, op.block);
+    assert_eq!(
+        value.domain,
+        Domain::integer(7, &mut checker.flow, Span::default()).unwrap()
+    );
+    assert!(saved.origin.is_some());
+    assert_eq!(value.origin, saved.origin);
+    assert_eq!((value.local, value.version), (None, None));
+    assert!(!snapshots.expressions.contains_key(&point));
+}
