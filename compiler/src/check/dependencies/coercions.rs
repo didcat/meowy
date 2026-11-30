@@ -119,7 +119,7 @@ impl Checker {
         let point = self.points.get(id).ok_or_else(invalid)?;
         if !kind.valid_source(primary, source)
             || !Coercion::valid_fields(source, fields)
-            || !Coercion::valid_scalars(kind, primary, scalar)
+            || !Coercion::valid_scalars(kind, source, scalar)
             || point.kind != PointKind::Expr
             || point.owner != self.owner
             || (!point.complete && self.point != Some(id))

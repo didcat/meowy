@@ -2,6 +2,68 @@ use super::{super::tests::checked, *};
 use crate::check::dependencies::ScalarKind;
 
 #[test]
+pub(crate) fn projected_conversion_stages_require_the_checked_primary_and_nullable_pair() {
+    let (mut checker, reports) = checked("n<uint8>:7;r:{->n;->tag:true};v<uint8><null>:r", false);
+    let (&id, op) = checker.coercions.iter().find(|(_, op)| op.primary).unwrap();
+    let owner = op.owner;
+    let types = op.scalar.unwrap();
+    let ports = [
+        Port::Projection { point: id, step: 0 },
+        Port::Operation(id),
+        Port::Normal(id),
+    ];
+
+    for port in ports {
+        let stage = checker
+            .coercion_effect_stage(&reports, owner, port, Span::default())
+            .unwrap()
+            .unwrap();
+        assert_eq!(stage.scalar, Some(types));
+        let mut effects = Effects::new();
+        checker
+            .record_coercion_effect(stage, &mut effects, 1, Span::default())
+            .unwrap();
+        let (_, Effect::Coercion(observed)) = effects.get_mut(&id).unwrap() else {
+            panic!()
+        };
+        assert_eq!(observed.scalar, Some(types));
+        assert_eq!(
+            (observed.projected, observed.operation, observed.result),
+            (port == ports[0], port == ports[1], port == ports[2])
+        );
+        observed.scalar = None;
+        assert!(
+            checker
+                .primary_effect_inputs(&reports, id, owner, &effects[&id].1, Span::default())
+                .unwrap_err()
+                .message
+                .contains("identity")
+        );
+
+        let mut drift = types;
+        drift.source.kind = ScalarKind::Null;
+        assert!(drift.valid());
+        let mut empty = Effects::new();
+        assert!(
+            checker
+                .record_coercion_effect(
+                    Stage {
+                        scalar: Some(drift),
+                        ..stage
+                    },
+                    &mut empty,
+                    1,
+                    Span::default()
+                )
+                .unwrap_err()
+                .message
+                .contains("identity")
+        );
+        assert!(empty.is_empty());
+    }
+}
+
+#[test]
 pub(crate) fn scalar_conversion_reports_preserve_exact_types_and_independent_visits() {
     let source = "f:(flag<boolean>,n<uint8>){a<uint8><null>:n;|flag|b<boolean><null>:false;c<int64><null>:null}";
     let (mut checker, mut reports) = checked(source, false);

@@ -70,7 +70,7 @@ impl Checker {
                         if primary { shape } else { None },
                         if primary { fields } else { None },
                     ),
-                    if !primary && kind == CoercionKind::Convert {
+                    if kind == CoercionKind::Convert {
                         Coercion::scalars(&value)
                     } else {
                         None

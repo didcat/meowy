@@ -35,7 +35,8 @@ impl Snapshots {
             return Err(invalid(span));
         };
         let types = op.scalar.ok_or_else(|| invalid(span))?;
-        if !Coercion::valid_scalars(op.op, op.primary, op.scalar)
+        if !Coercion::valid_scalars(op.op, op.source, op.scalar)
+            || op.primary
             || op.projected
             || op.source.is_some()
             || op.fields.is_some()

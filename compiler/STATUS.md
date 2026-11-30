@@ -12,31 +12,31 @@ Projected Forward results and non-projecting nullable conversions already have
 structural coverage. The former use a saved primary without a storage version.
 The latter can retain a scalar local and its version. A projected conversion
 must read the projection's history even when the source was an immutable copy.
+Expected coercions now retain the exact nullable pair. Capture, replay and effect
+reports validate the source against the checked primary, including integer width
+and signedness. Composed emissions continue to forward whole records.
 
 ## Next steps
 
-1. Capture the exact nullable source/target pair in the expected coercion path.
-   Composed emissions forward whole records. Check the projected source against
-   its primary in capture, replay and effect reports. Test null, boolean, integer
-   widths and invalid pairs.
-2. Qualify the original Projection → Operation → Normal edges and independently
-   observed stages. Publish a saved value only through compatible state, owner,
-   domain and control histories. Test sparse stages, stopped paths, saved copies,
-   incompatible types and exact work/payload limits.
+1. Qualify the conversion operation after an eligible projection in
+   `facts/observations/wrappers`. Test independent stages, original edges and budgets.
+2. Connect the observed result and publish the projection's saved value in
+   `state/snapshots/expressions/conversions.rs`. Test stopped paths, saved copies,
+   missing or incompatible histories and exact publication limits.
 3. Update the [foundation guide](docs/FOUNDATION.md) and structural evidence.
    Run focused Rust tests after each slice and `make test` across the series.
    Preserve required source outcomes and the existing capability exceptions.
 
-The two status files use one project-to-compiler handoff. Their old milestone
-sections cross-referenced superseded next steps and can be recovered from Git.
-
 ## Validation
 
+The projected capture test reproduced the missing descriptor before the change.
+All 124 tests selected by `cargo test --manifest-path compiler/Cargo.toml --lib coercions::`
+pass, including all supported integer widths, boolean, null and stale report data.
 The last full repository gate was `make test LOG_DIR=build/verification-projected-forward`.
 All 14 groups passed, including 3,797 library tests, 925 native tests and 86 Python
 tests. Source conformance had 501 required passes, 19 pinned gaps and zero failures
-across debug and release. Projected nullable conversions await focused and full
-validation. The current host matches the LLVM/Clang/LLD/ar 23.1.5 pin and runs
+across debug and release. Projected result histories await validation.
+The current host matches the LLVM/Clang/LLD/ar 23.1.5 pin and runs
 Rust 1.100.0.
 
 ## Numeric shadowing implementation

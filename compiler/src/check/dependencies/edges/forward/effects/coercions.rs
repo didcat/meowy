@@ -74,7 +74,7 @@ impl Checker {
             || observed.scalar != op.scalar
             || !op.kind.valid_source(op.primary, op.source)
             || !Coercion::valid_fields(op.source, op.fields)
-            || !Coercion::valid_scalars(op.kind, op.primary, op.scalar)
+            || !Coercion::valid_scalars(op.kind, op.source, op.scalar)
             || observed.control != op.control
         {
             return Err(invalid());
@@ -122,7 +122,7 @@ impl Checker {
         let point = self.points.get(id).ok_or_else(invalid)?;
         if !op.kind.valid_source(op.primary, op.source)
             || !Coercion::valid_fields(op.source, op.fields)
-            || !Coercion::valid_scalars(op.kind, op.primary, op.scalar)
+            || !Coercion::valid_scalars(op.kind, op.source, op.scalar)
             || op.owner != owner
             || point.owner != owner
             || !point.complete
@@ -215,7 +215,7 @@ impl Checker {
         if !valid
             || !stage.op.valid_source(stage.primary, stage.source)
             || !Coercion::valid_fields(stage.source, stage.fields)
-            || !Coercion::valid_scalars(stage.op, stage.primary, stage.scalar)
+            || !Coercion::valid_scalars(stage.op, stage.source, stage.scalar)
         {
             return Err(invalid());
         }

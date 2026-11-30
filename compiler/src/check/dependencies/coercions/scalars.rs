@@ -29,8 +29,12 @@ impl Coercion {
         types.valid().then_some(types)
     }
 
-    pub(crate) fn valid_scalars(kind: Kind, primary: bool, scalar: Option<Types>) -> bool {
-        scalar.is_none_or(|types| kind == Kind::Convert && !primary && types.valid())
+    pub(crate) fn valid_scalars(kind: Kind, source: Option<Shape>, scalar: Option<Types>) -> bool {
+        scalar.is_none_or(|types| {
+            kind == Kind::Convert
+                && types.valid()
+                && source.is_none_or(|shape| shape == Shape::Scalar(types.source.kind))
+        })
     }
 }
 
@@ -73,8 +77,32 @@ mod tests {
     }
 
     #[test]
-    pub(crate) fn scalar_coercions_exclude_opaque_widening_projection_and_unchanged_types() {
-        let source = "n:7;a<int32>:n;b<boolean><int32>:n;s<string><null>:null;r:{->n;->tag:true};v<int32><null>:r;f<float64><null>:1.5";
+    pub(crate) fn scalar_coercions_capture_exact_nullable_record_primary_types() {
+        for name in [
+            "boolean", "int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64",
+        ] {
+            let literal = if name == "boolean" { "true" } else { "7" };
+            for primary in ["n", "null"] {
+                let source =
+                    format!("n<{name}>:{literal};r:{{->{primary};->tag:true}};v<{name}><null>:r");
+                let checker = prepare(&source);
+                let ty = &checker.locals[0];
+                let target = hir::Type::union(vec![ty.clone(), hir::Type::Null]);
+                let op = checker.coercions.values().find(|op| op.primary).unwrap();
+                let types = op.scalar.expect("projected nullable conversion");
+                let input = if primary == "n" { ty } else { &hir::Type::Null };
+
+                assert_eq!(op.kind, Kind::Convert);
+                assert_eq!(types.source, Scalar::of(input).unwrap());
+                assert_eq!(types.target, Scalar::of(&target).unwrap());
+                assert_eq!(op.source, types.source.shape());
+            }
+        }
+    }
+
+    #[test]
+    pub(crate) fn scalar_coercions_exclude_opaque_widening_and_unchanged_types() {
+        let source = "n:7;a<int32>:n;b<boolean><int32>:n;s<string><null>:null;r:{->n;->tag:true};v<int32>:r;w<boolean><int32>:r;f<float64><null>:1.5";
         let checker = prepare(source);
         assert!(checker.coercions.values().all(|op| op.scalar.is_none()));
         let int = Scalar::of(&hir::Type::Int {
@@ -159,8 +187,12 @@ mod tests {
             assert_eq!(checker.coercion_edges, counts);
         }
         for kind in [Kind::Forward, Kind::Stopped] {
-            assert!(!Coercion::valid_scalars(kind, false, op.scalar));
+            assert!(!Coercion::valid_scalars(kind, None, op.scalar));
         }
-        assert!(!Coercion::valid_scalars(Kind::Convert, true, op.scalar));
+        assert!(!Coercion::valid_scalars(
+            Kind::Convert,
+            Some(Shape::Scalar(ScalarKind::Null)),
+            op.scalar
+        ));
     }
 }

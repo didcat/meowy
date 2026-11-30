@@ -36,6 +36,7 @@ impl Checker {
                         || op.primary != stage.primary
                         || op.source != stage.source
                         || op.fields != stage.fields
+                        || op.scalar != stage.scalar
                         || op.control != stage.control
                     {
                         return Err(invalid());
