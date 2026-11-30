@@ -1,0 +1,24 @@
+debug : @"debug"
+
+receive <int32> : (value <int32>) {
+    debug.print("receiver")
+    -> value
+}
+
+value := 7
+row : receive(value).{
+    value = 9
+    debug.print("body")
+    -> $
+    -> tag : true
+    value = 11
+}
+
+copy : row
+plain <int32> : copy
+maybe <int32><null> : row
+
+debug.print(plain)
+| maybe <int32> | debug.print(maybe)
+debug.print(value)
+debug.print(copy.tag)

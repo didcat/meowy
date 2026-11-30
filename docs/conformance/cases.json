@@ -5508,6 +5508,16 @@
         "code": "E207"
       },
       "reference": "../reference/stdlib/core.md#intrinsic-null-literal"
+    },
+    {
+      "id": "dispatch_saved_primary",
+      "phase": "run",
+      "source": "sources/dispatch_saved_primary.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "receiver\nbody\n7\n7\n11\ntrue\n"
+      },
+      "reference": "../reference/values-and-blocks.md#dispatch"
     }
   ]
 }
