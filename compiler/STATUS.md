@@ -13,21 +13,25 @@ Ordinary projected nullable conversions are described in the
 
 ## Next steps
 
-1. Update the foundation guide and structural evidence for dispatch primaries.
-2. Run the full repository gate and record the outstanding limits.
+1. Pin the missing primary history for an immutable record used as the dispatch
+   receiver. Start with `record_receiver_body` and `receiver_primary_slot` to
+   link a receiver-side projection to its saved source record. Cover a write to
+   the original scalar between record creation and the read of `$`.
+2. Validate the receiver's complete layout, nested scope and independent
+   initialization before connecting the saved primary to a dispatch result.
+   Exercise stopped and reference-bearing inputs and run the compiler gate.
 
 ## Validation
 
-The regression reproduced the missing dispatch record before the change.
 All 3,819 library tests pass. They cover stale edges and histories, exact budgets,
 stopped receivers and bodies, opaque layouts, scalar and nullable conversions,
 copied records, call arguments and nested dispatches. The required
 `dispatch_saved_primary` case printed `receiver`, `body`, `7`, `7`, `11`, `true`
 in both profiles. The stopped-dispatch and wrong-type source cases also passed.
-All 521 catalog records validate. The full gate is pending.
 
-The previous full gate passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
-The 19 pinned conformance gaps and human review of the scalar analysis remain open.
+All 14 repository checks passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
+Conformance passed 502 required cases in both profiles, with 19 pinned gaps and
+zero failures. Human review of the scalar analysis remains open.
 [Full gate results](../STATUS.md#verification)
 
 ## Numeric shadowing implementation

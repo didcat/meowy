@@ -2352,10 +2352,9 @@ Missing/ambiguous slots, incompatible domains, unknown completion/control and un
 histories remain unavailable. A wholly nonreturning entry retains its existing unknown
 control boundary. Known bottom and skipped, unobserved projections remain distinct.
 Shared work/payload limits and stale or duplicate publication preserve prior records.
-Dispatches, broader layouts, arithmetic and restarts remain separate. Immutable
-stored-record histories and projected Forward results are qualified below. This is structural
-scalar-analysis evidence, not proof-query execution or additional language/release
-qualification.
+Immutable stored records, projected Forward results and eligible dispatch results
+reuse these primary histories. Structural tests cover the transfers. Broader
+layouts, arithmetic, restarts and executable proof queries remain open.
 
 Immutable record bindings now retain exact primary descriptors alongside scalar Bind
 descriptors. Original initializer/source links, canonical storage, owners and complete
@@ -2406,8 +2405,23 @@ It reads the saved primary, preserves its domain and origin, and combines value,
 operation and completion control. A later write to the original local cannot change
 the saved value. A non-null primary stays non-null after conversion. Missing histories
 leave the value unavailable, and stale identities fail before publication.
-Record-valued dispatches, wider unions, arithmetic, restarts and executable proof
-queries still need separate qualification.
+Wider unions, arithmetic, restarts and executable proof queries still need separate
+qualification.
+
+A dispatch with a null, boolean or supported integer receiver can publish its
+record's primary when every result slot has an immutable, supported scalar layout.
+The receiver must initialize and the body must complete through their original
+edges. The completed result uses the body's emitted primary, which can differ
+from the receiver. Stopped receivers and bodies publish no record result.
+
+Inside that dispatch, `$` reads the value saved when its receiver initialized.
+The read checks its current storage and control history as well as the saved
+input. A write to the source local leaves the saved domain and origin intact.
+Each nested dispatch has its own receiver. Whole-record copies and scalar or
+nullable conversions preserve the primary, including writes after emission.
+Record and reference receivers, wider layouts and restart histories remain open.
+The required source case checks that the receiver runs once and that both
+conversions print the saved value. [Saved dispatch primary](../../docs/conformance/sources/dispatch_saved_primary.mwy)
 
 Bind transfers initialize qualified uninitialized cells. Write transfers replace existing
 cells even when prior initialization or value facts are incomplete; a missing state or
