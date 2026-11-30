@@ -1,5 +1,8 @@
 use super::*;
-use crate::check::dependencies::bodies::{Layout, completion::Shape};
+use crate::check::dependencies::{
+    ScalarKind,
+    bodies::{Layout, completion::Shape},
+};
 
 impl Checker {
     pub(in super::super::super) fn scalar_scope_type(
@@ -43,6 +46,76 @@ impl Checker {
             kind,
             nullable: false,
         }))
+    }
+
+    pub(in super::super::super) fn scalar_record_slot(
+        &mut self,
+        reports: &Reports,
+        input: PointId,
+        owner: usize,
+        kind: Option<ScalarKind>,
+        span: Span,
+    ) -> Result<Option<consumers::Slot>> {
+        if let Some(slot) = self.primary_slot(reports, input, owner, span)? {
+            return Ok(Some(slot));
+        }
+        let Some(kind) = kind else { return Ok(None) };
+        if self.dispatch_ops.is_empty() {
+            return Ok(None);
+        }
+        let Some(slot) = self.dispatch_primary_slot(reports, input, owner, kind, span)? else {
+            return Ok(None);
+        };
+        let point = self.bodies[&slot.block]
+            .parent
+            .ok_or_else(|| invalid(span))?;
+        Ok(self
+            .scalar_dispatch_receiver(reports, point, slot.block, owner, span)?
+            .then_some(slot))
+    }
+
+    pub(in super::super::super) fn scalar_dispatch_receiver(
+        &mut self,
+        reports: &Reports,
+        point: PointId,
+        block: hir::BlockId,
+        owner: usize,
+        span: Span,
+    ) -> Result<bool> {
+        if !self.flow.spend(
+            reports.receivers.len().checked_ilog2().unwrap_or(0) as usize
+                + reports.effects.len().checked_ilog2().unwrap_or(0) as usize
+                + 6,
+        ) {
+            return Err(budget(span));
+        }
+        let Some((reported, Effect::Dispatch(op))) = reports.effects.get(&point) else {
+            return Err(invalid(span));
+        };
+        if *reported != owner || op.block != block {
+            return Err(invalid(span));
+        }
+        let Shape::Scalar(kind) = op.receiver else {
+            return Ok(false);
+        };
+        if !op.initialized
+            || !op.result
+            || (Scalar {
+                kind,
+                nullable: false,
+            })
+            .shape()
+            .is_none()
+        {
+            return Ok(false);
+        }
+        let Some(receiver) = reports.receivers.get(&op.local) else {
+            return Ok(false);
+        };
+        if *receiver != (owner, point, None) {
+            return Err(invalid(span));
+        }
+        Ok(true)
     }
 }
 

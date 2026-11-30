@@ -56,3 +56,62 @@ pub(crate) fn dispatch_receiver_reads_require_a_saved_input_and_current_storage(
         assert!(snapshots.records[&point].1.value.is_none());
     }
 }
+
+#[test]
+pub(crate) fn dispatch_primary_conversions_keep_direct_and_stored_receiver_values() {
+    let seven = Domain::integer(7, &mut Flow::new(), Span::default()).unwrap();
+    for (target, first, next, expected) in [
+        ("int32", "7", "9", seven),
+        ("boolean", "true", "false", Domain::boolean(true)),
+        ("int64", "null", "null", Domain::NULL),
+    ] {
+        for (record, input) in [
+            (
+                "",
+                "(n.{n=NEXT;->$;->tag:false}~<{-><PRIMARY>;tag<boolean>}>)",
+            ),
+            ("r:n.{n=NEXT;->$;->tag:false};copy:((r));", "copy"),
+        ] {
+            let primary = if first == "null" { "null" } else { target };
+            let source = format!("n:={first};{record}v<{target}><null>:{input};v")
+                .replace("NEXT", next)
+                .replace("PRIMARY", primary);
+            let (checker, _, _, snapshots) = capture(&source);
+            let (&point, _) = checker.coercions.iter().find(|(_, op)| op.primary).unwrap();
+            let (&dispatch, op) = checker.dispatch_ops.first_key_value().unwrap();
+            let init = snapshots.expressions[&op.input].value.as_ref().unwrap();
+            let value = snapshots.expressions[&point].value.as_ref().unwrap();
+            assert_eq!(value.domain, expected);
+            assert_eq!(value.origin, init.origin);
+            assert!(value.origin.is_some());
+            assert_eq!((value.local, value.version), (None, None));
+            assert_eq!(
+                snapshots.records[&dispatch].1.value.as_ref().unwrap(),
+                value
+            );
+        }
+    }
+}
+
+#[test]
+pub(crate) fn dispatch_primary_forwarding_uses_the_emission_and_keeps_call_results_declared() {
+    let (mut checker, _, _, snapshots) =
+        capture("take<int32>:(n<int32>){->5};x:=7;r:x.{->3;->tag:false;x=9};copy:r;take(copy)");
+    let call = checker.invocations.values().next().unwrap();
+    let arg = snapshots.expressions[&call.args[0]].value.as_ref().unwrap();
+    let result = snapshots.expressions[&call.point].value.as_ref().unwrap();
+    let op = checker.dispatch_ops.values().next().unwrap();
+    assert_eq!(
+        arg.domain,
+        Domain::integer(3, &mut checker.flow, Span::default()).unwrap()
+    );
+    assert_ne!(
+        arg.origin,
+        snapshots.expressions[&op.input]
+            .value
+            .as_ref()
+            .unwrap()
+            .origin
+    );
+    assert_ne!(arg.domain, result.domain);
+}

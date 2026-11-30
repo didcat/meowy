@@ -29,10 +29,11 @@ pub(crate) fn primary_observations_retain_original_blocks_groups_and_independent
 }
 
 #[test]
-pub(crate) fn primary_observations_keep_stored_dispatch_and_unsupported_record_sources_opaque() {
+pub(crate) fn primary_observations_keep_missing_definitions_and_unsupported_record_sources_opaque()
+{
     for source in [
         "r:{->7;->tag:false};-r",
-        "-7.{->$;->tag:false}",
+        "-7.{->$;->tag:=false}",
         "-{->7;->tag:=false}",
         "n:7;-{->7;->tag:&n}",
         "-{->7;->tag:\"cat\"}",

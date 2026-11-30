@@ -1,8 +1,5 @@
 use super::*;
-use crate::check::dependencies::{
-    SequenceSource,
-    bodies::{Scalar, completion::Shape},
-};
+use crate::check::dependencies::{SequenceSource, bodies::completion::Shape};
 
 mod reads;
 
@@ -44,29 +41,13 @@ impl Checker {
             if !matches!(body.completion.result, Shape::Record { .. }) {
                 continue;
             }
-            let Shape::Scalar(kind) = op.receiver else {
-                continue;
-            };
-            if (Scalar {
-                kind,
-                nullable: false,
-            })
-            .shape()
-            .is_none()
-            {
-                continue;
-            }
             let Some(scalar) = self.scalar_scope_type(block, span)? else {
                 continue;
             };
             self.validate_result_report(reports, block, owner, result, span)?;
-            let Some(receiver) = reports.receivers.get(&op.local) else {
-                continue;
-            };
-            if *receiver != (owner, point, None) {
-                return Err(invalid(span));
-            }
-            if !op.initialized || !self.scalar_dispatch_edges(graph, point, block, owner, span)? {
+            if !self.scalar_dispatch_receiver(reports, point, block, owner, span)?
+                || !self.scalar_dispatch_edges(graph, point, block, owner, span)?
+            {
                 continue;
             }
             let control = super::super::super::super::controls::dependency(

@@ -2,7 +2,7 @@ use super::*;
 use crate::check::dependencies::ScalarKind;
 
 impl Checker {
-    pub(in super::super) fn dispatch_primary_slot(
+    pub(in super::super::super) fn dispatch_primary_slot(
         &mut self,
         reports: &Reports,
         input: PointId,

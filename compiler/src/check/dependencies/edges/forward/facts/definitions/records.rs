@@ -47,7 +47,13 @@ impl Checker {
         let Some(input) = init.input else {
             return Ok(());
         };
-        let Some(slot) = self.primary_slot(reports, input, init.owner, span)? else {
+        let hir::Type::Record { primary, .. } = ty else {
+            return Err(invalid(span));
+        };
+        let kind = crate::check::dependencies::bodies::Scalar::of(primary)
+            .filter(|scalar| !scalar.nullable)
+            .map(|scalar| scalar.kind);
+        let Some(slot) = self.scalar_record_slot(reports, input, init.owner, kind, span)? else {
             return Ok(());
         };
         let Some(scalar) = self.scalar_scope_type(slot.block, span)? else {
@@ -58,8 +64,7 @@ impl Checker {
         if !self.flow.spend(counts.0 + counts.1 + 3) {
             return Err(budget(span));
         }
-        if !matches!(ty, hir::Type::Record { .. })
-            || !body.layout.matches(ty)
+        if !body.layout.matches(ty)
             || body.owner != init.owner
             || slot.index != 0
             || scalar.nullable

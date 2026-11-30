@@ -80,7 +80,8 @@ impl Checker {
                 continue;
             };
             let port = Port::Projection { point, step };
-            let Some(slot) = self.primary_slot(reports, input, *owner, span)? else {
+            let Some(slot) = self.scalar_record_slot(reports, input, *owner, Some(kind), span)?
+            else {
                 continue;
             };
             if !self
