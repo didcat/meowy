@@ -5,7 +5,7 @@ use crate::check::dependencies::{
 };
 
 impl Checker {
-    pub(in super::super::super) fn scalar_scope_type(
+    pub(in crate::check::dependencies::edges::forward) fn scalar_scope_type(
         &mut self,
         block: hir::BlockId,
         span: Span,
@@ -95,19 +95,38 @@ impl Checker {
         if *reported != owner || op.block != block {
             return Err(invalid(span));
         }
-        let Shape::Scalar(kind) = op.receiver else {
+        if !op.initialized || !op.result {
             return Ok(false);
-        };
-        if !op.initialized
-            || !op.result
-            || (Scalar {
-                kind,
-                nullable: false,
-            })
-            .shape()
-            .is_none()
-        {
-            return Ok(false);
+        }
+        match op.receiver {
+            Shape::Record { .. } => {
+                let Some(record) = reports.record_receivers.get(&point) else {
+                    return Ok(false);
+                };
+                if (record.owner, record.local, record.input) != (owner, op.local, op.input)
+                    || self.bodies.get(&record.block).is_none_or(|body| {
+                        body.owner != owner || body.completion.result != op.receiver
+                    })
+                    || self.scalar_scope_type(record.block, span)?
+                        != Some(Scalar {
+                            kind: record.kind,
+                            nullable: false,
+                        })
+                {
+                    return Err(invalid(span));
+                }
+            }
+            Shape::Scalar(kind)
+                if (Scalar {
+                    kind,
+                    nullable: false,
+                })
+                .shape()
+                .is_some() =>
+            {
+                ()
+            }
+            _ => return Ok(false),
         }
         let Some(receiver) = reports.receivers.get(&op.local) else {
             return Ok(false);

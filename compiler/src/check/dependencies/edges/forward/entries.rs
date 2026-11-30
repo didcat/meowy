@@ -14,6 +14,7 @@ pub(crate) struct Reports {
     pub(crate) initializers: super::initializers::Initializers,
     pub(crate) shared_initializers: super::initializers::shared::Index,
     pub(crate) receivers: super::receivers::Receivers,
+    pub(crate) record_receivers: BTreeMap<PointId, super::receivers::Record>,
     pub(crate) entries: BTreeMap<usize, (crate::hir::BlockId, Walk)>,
     pub(crate) effects: super::effects::Effects,
     pub(crate) arguments: super::arguments::Arguments,
@@ -66,6 +67,7 @@ impl Checker {
             initializers: BTreeMap::new(),
             shared_initializers: BTreeMap::new(),
             receivers: BTreeMap::new(),
+            record_receivers: BTreeMap::new(),
             entries: BTreeMap::new(),
             effects: BTreeMap::new(),
             arguments: BTreeMap::new(),
@@ -126,6 +128,8 @@ impl Checker {
             self.shared_initializers(program, &reports, span, MAX_EDGES, reports.parts)?;
         (reports.receivers, reports.parts) =
             self.receiver_index(program, &reports, span, MAX_EDGES, reports.parts)?;
+        (reports.record_receivers, reports.parts) =
+            self.record_receiver_index(program, &reports, span, reports.parts)?;
         reports.slot_uses = self.slot_uses(&reports, span)?;
         (reports.candidate_inputs, reports.parts) = self.candidate_inputs(&reports, span)?;
         (reports.candidate_walk, reports.parts) = self.candidate_walk_report(&reports, span)?;

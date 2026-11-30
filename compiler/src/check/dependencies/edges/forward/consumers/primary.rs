@@ -14,7 +14,7 @@ impl Checker {
             .map(|block| block.map(|block| Slot { block, index: 0 }))
     }
 
-    pub(super) fn receiver_primary_slot(
+    pub(in super::super) fn receiver_primary_slot(
         &mut self,
         reports: &Reports,
         input: PointId,

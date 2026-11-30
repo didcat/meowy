@@ -1,35 +1,30 @@
 # meowy compiler handoff
 
-## Record dispatch primaries
+## Immutable record receivers
 
-An eligible record-valued dispatch now retains its body's emitted primary when
-the primitive receiver initializes and the body completes. The compiler checks
-the dispatch and block edges independently. Scalar `$` reads recover the
-receiver's original domain and origin even after the source changes. Nested
-dispatches retain distinct receivers. Direct projections, immutable record
-copies and nullable conversions now consume the dispatch body's saved primary.
-Ordinary projected nullable conversions are described in the
-[foundation guide](docs/FOUNDATION.md).
+An initialized immutable record receiver now retains the identity and scalar
+primary type of its original producer. Qualification checks the complete layout
+against the checked receiver local, including unread field names, types and
+mutability. A record-valued dispatch with this receiver can return an independent
+primary. Recovering the saved primary through `$` is the active work.
 
 ## Next steps
 
-1. Pin the missing primary history for an immutable record used as the dispatch
-   receiver. Start with `record_receiver_body` and `receiver_primary_slot` to
-   link a receiver-side projection to its saved source record. Cover a write to
-   the original scalar between record creation and the read of `$`.
-2. Validate the receiver's complete layout, nested scope and independent
-   initialization before connecting the saved primary to a dispatch result.
-   Exercise stopped and reference-bearing inputs and run the compiler gate.
+1. Qualify the graph and control history up to receiver initialization, including
+   a body that later stops. Publish a saved record fact at each scoped `$` read.
+   Test nested scopes and writes to the original local.
+2. Connect those reads and copies to the original receiver primary slot, scalar
+   and nullable conversions, and completed dispatch results. Verify sparse stages
+   and exact work limits. Add a required native source case, refresh the evidence
+   and run the full repository gate.
 
 ## Validation
 
-All 3,819 library tests pass. They cover stale edges and histories, exact budgets,
-stopped receivers and bodies, opaque layouts, scalar and nullable conversions,
-copied records, call arguments and nested dispatches. The required
-`dispatch_saved_primary` case printed `receiver`, `body`, `7`, `7`, `11`, `true`
-in both profiles. The stopped-dispatch and wrong-type source cases also passed.
+The baseline reproduced a missing dispatch result for an immutable record input.
+All 3,823 library tests pass after input qualification, including copied inputs,
+stopped bodies, opaque sources and drift in an unread suffix.
 
-All 14 repository checks passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
+The previous full gate passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
 Conformance passed 502 required cases in both profiles, with 19 pinned gaps and
 zero failures. Human review of the scalar analysis remains open.
 [Full gate results](../STATUS.md#verification)

@@ -1,0 +1,114 @@
+use super::*;
+use crate::check::dependencies::bodies::{Scalar, completion::Shape};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Record {
+    pub(crate) owner: usize,
+    pub(crate) local: hir::LocalId,
+    pub(crate) input: PointId,
+    pub(crate) block: hir::BlockId,
+    pub(crate) kind: ScalarKind,
+}
+
+impl Checker {
+    pub(in super::super) fn record_receiver_index(
+        &mut self,
+        program: &hir::Program,
+        reports: &Reports,
+        span: Span,
+        mut parts: usize,
+    ) -> Result<(BTreeMap<PointId, Record>, usize)> {
+        let budget = || Diagnostic::unsupported("proof record-receiver budget exhausted", span);
+        let invalid = || Diagnostic::unsupported("proof record-receiver identity mismatch", span);
+        let mut records = BTreeMap::new();
+        if reports.receivers.is_empty() {
+            return Ok((records, parts));
+        }
+        if reports.receivers.len() > MAX_EDGES || !self.flow.spend(reports.receivers.len() + 1) {
+            return Err(budget());
+        }
+        for (&local, &(owner, point, shared)) in &reports.receivers {
+            if !self
+                .flow
+                .spend(reports.effects.len().checked_ilog2().unwrap_or(0) as usize + 5)
+            {
+                return Err(budget());
+            }
+            let Some((reported, effects::Effect::Dispatch(op))) = reports.effects.get(&point)
+            else {
+                continue;
+            };
+            if *reported != owner || op.local != local {
+                return Err(invalid());
+            }
+            let Shape::Record { fields } = op.receiver else {
+                continue;
+            };
+            if shared.is_some()
+                || !op.initialized
+                || !reports.eligible.contains(&local)
+                || self.proofs.variable(local)
+            {
+                continue;
+            }
+            let ty = program.locals.get(local).ok_or_else(invalid)?;
+            let hir::Type::Record {
+                primary,
+                fields: declared,
+            } = ty
+            else {
+                return Err(invalid());
+            };
+            if fields != declared.len() {
+                return Err(invalid());
+            }
+            let Some(primary) = Scalar::of(primary).filter(|ty| !ty.nullable) else {
+                continue;
+            };
+            self.dispatch_result_body(reports, point, owner, span)?;
+            let block = if let Some(slot) = self.primary_slot(reports, op.input, owner, span)? {
+                slot.block
+            } else if let Some(slot) =
+                self.dispatch_primary_slot(reports, op.input, owner, primary.kind, span)?
+            {
+                slot.block
+            } else if let Some(slot) =
+                self.receiver_primary_slot(reports, op.input, owner, primary.kind, span)?
+            {
+                slot.block
+            } else {
+                continue;
+            };
+            let Some(source) = self.scalar_scope_type(block, span)? else {
+                continue;
+            };
+            let body = &self.bodies[&block];
+            let (slots, names) = body.layout.counts().ok_or_else(invalid)?;
+            if !self.flow.spend(slots + names + 4) {
+                return Err(budget());
+            }
+            if body.owner != owner
+                || body.completion.result != op.receiver
+                || source != primary
+                || !body.layout.matches(ty)
+            {
+                return Err(invalid());
+            }
+            parts = parts.checked_sub(1).ok_or_else(budget)?;
+            let record = Record {
+                owner,
+                local,
+                input: op.input,
+                block,
+                kind: source.kind,
+            };
+            if records.insert(point, record).is_some() {
+                return Err(invalid());
+            }
+        }
+        Ok((records, parts))
+    }
+}
+
+#[cfg(test)]
+mod tests;

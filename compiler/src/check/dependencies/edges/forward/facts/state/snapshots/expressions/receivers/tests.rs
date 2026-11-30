@@ -2,6 +2,29 @@ use super::super::super::capture::tests::capture;
 use super::*;
 
 #[test]
+pub(crate) fn immutable_record_receivers_can_return_an_independent_primary() {
+    let (mut checker, _, _, snapshots) =
+        capture("n:=7;r:{->n;->tag:true};n=9;out:r.{->3;->mark:false}");
+    let (&dispatch, op) = checker.dispatch_ops.first_key_value().unwrap();
+    let (block, fact) = snapshots
+        .records
+        .get(&dispatch)
+        .expect("record-receiver dispatch result");
+    assert_eq!(*block, op.block);
+    let value = fact.value.as_ref().unwrap();
+    let input = snapshots.records[&op.input].1.value.as_ref().unwrap();
+    assert_eq!(
+        input.domain,
+        Domain::integer(7, &mut checker.flow, Span::default()).unwrap()
+    );
+    assert_eq!(
+        value.domain,
+        Domain::integer(3, &mut checker.flow, Span::default()).unwrap()
+    );
+    assert_ne!(input.origin, value.origin);
+}
+
+#[test]
 pub(crate) fn dispatch_receiver_reads_preserve_initial_values_after_source_writes() {
     let seven = Domain::integer(7, &mut Flow::new(), Span::default()).unwrap();
     for (first, next, expected) in [

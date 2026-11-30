@@ -7,6 +7,8 @@ use crate::{
     hir,
 };
 
+mod records;
+pub(super) use records::Record;
 mod shared;
 
 pub(crate) type Receivers = BTreeMap<hir::LocalId, (usize, PointId, Option<ScalarKind>)>;
