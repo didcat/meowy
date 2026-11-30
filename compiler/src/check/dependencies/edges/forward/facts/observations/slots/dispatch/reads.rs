@@ -26,30 +26,31 @@ impl Checker {
                 continue;
             };
             let init = Port::Operation(dispatch);
-            let Some((_, Effect::Dispatch(op))) = observations.sources.get(&init).copied() else {
+            let Some(source_at_init) = observations.sources.get(&init).copied() else {
                 continue;
             };
-            if let Some(entry) = observations.record_inputs.get(&op.block) {
+            let (init_owner, Effect::Dispatch(op)) = source_at_init else {
+                return Err(invalid(span));
+            };
+            if init_owner != owner || op.local != *local {
+                return Err(invalid(span));
+            }
+            if let Receiver::Record(expected) =
+                observations.dispatch_input(dispatch, source_at_init, span)?
+            {
                 let Some(record) =
                     self.read_record_receiver(reports, point, *local, *owner, span)?
                 else {
                     continue;
                 };
-                if entry.point != dispatch
-                    || entry.record != record
-                    || op.input != record.input
-                    || op.local != *local
-                {
+                if record != expected {
                     return Err(invalid(span));
                 }
             } else {
                 let Some(input) = self.read_receiver_input(reports, point, *owner, span)? else {
                     continue;
                 };
-                if op.input != input
-                    || op.local != *local
-                    || observations.records.get(&dispatch) != Some(&op.block)
-                {
+                if op.input != input {
                     return Err(invalid(span));
                 }
             }

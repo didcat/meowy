@@ -108,9 +108,9 @@ pub(crate) fn dispatch_receiver_publication_rejects_stale_histories() {
                 match fault {
                     0 => forward.owner += 1,
                     1 => forward.control = !forward.control,
+                    2 if source == RECORD => obs.record_inputs.clear(),
                     2 => {
-                        obs.records.clear();
-                        obs.record_inputs.clear();
+                        obs.sources.remove(&forward.input);
                     }
                     3 => snapshots.rows.get_mut(&forward.input).unwrap().control = None,
                     4 => {

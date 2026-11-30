@@ -20,7 +20,7 @@ impl Checker {
             return Err(budget(span));
         }
         self.record_dispatch_entries(reports, graph, observations, span, parts)?;
-        let count = observations.records.len();
+        let count = observations.scopes.len();
         for (&block, &(owner, ref result)) in &reports.results {
             let Some(point) = result.dispatch else {
                 continue;
@@ -42,7 +42,7 @@ impl Checker {
             let body = self.bodies.get(&block).ok_or_else(|| invalid(span))?;
             let entry = observations.record_inputs.get(&block);
             let record_result = matches!(body.completion.result, Shape::Record { .. });
-            if !record_result && (entry.is_none() || body.scalar.is_none()) {
+            if !record_result && body.scalar.is_none() {
                 continue;
             }
             let Some(scalar) = self.scalar_scope_type(block, span)? else {
@@ -115,7 +115,7 @@ impl Checker {
                 );
             }
         }
-        if observations.records.len() != count || !observations.record_inputs.is_empty() {
+        if observations.scopes.len() != count || !observations.record_inputs.is_empty() {
             self.scalar_dispatch_reads(reports, graph, observations, span, parts)?;
         }
         Ok(())

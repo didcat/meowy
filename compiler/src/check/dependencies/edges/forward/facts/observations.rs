@@ -17,6 +17,12 @@ pub(super) use slots::Slot;
 pub(super) use wrappers::Forward;
 pub(super) use wrappers::Primary;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Receiver<'a> {
+    Scalar(crate::check::dependencies::ScalarKind),
+    Record(&'a super::super::receivers::Record),
+}
+
 #[derive(Clone, Copy, Debug)]
 pub(super) struct RecordEntry<'a> {
     pub(super) point: PointId,
@@ -44,6 +50,44 @@ pub(super) struct Observations<'a, 'd> {
 }
 
 impl<'a, 'd> Observations<'a, 'd> {
+    pub(super) fn entry_control(&self, block: hir::BlockId) -> Option<(usize, Option<bool>)> {
+        if let Some(entry) = self.record_inputs.get(&block) {
+            return Some((entry.record.owner, entry.control));
+        }
+        self.completion
+            .bodies
+            .get(&block)
+            .map(|body| (body.owner, body.control))
+    }
+
+    pub(super) fn dispatch_input(
+        &self,
+        point: PointId,
+        source: &(usize, Effect),
+        span: Span,
+    ) -> Result<Receiver<'a>> {
+        use crate::check::dependencies::bodies::completion::Shape;
+
+        let (owner, Effect::Dispatch(op)) = source else {
+            return Err(invalid(span));
+        };
+        if !op.initialized {
+            return Err(invalid(span));
+        }
+        match (op.receiver, self.record_inputs.get(&op.block)) {
+            (Shape::Scalar(kind), None) => Ok(Receiver::Scalar(kind)),
+            (Shape::Record { .. }, Some(entry))
+                if entry.point == point
+                    && entry.record.owner == *owner
+                    && entry.record.input == op.input
+                    && entry.record.local == op.local =>
+            {
+                Ok(Receiver::Record(entry.record))
+            }
+            _ => Err(invalid(span)),
+        }
+    }
+
     pub(super) fn new(definitions: &'d definitions::Definitions) -> Self {
         Self {
             definitions,

@@ -111,19 +111,11 @@ impl Checker {
                             if !self.flow.spend(1) {
                                 return Err(budget(span));
                             }
-                            let own = if let Some(entry) = observations.record_inputs.get(&block) {
-                                if entry.record.owner != owner {
-                                    return Err(invalid(span));
-                                }
-                                entry.control
-                            } else {
-                                let body = observations.completion.bodies.get(&block);
-                                if body.is_some_and(|body| body.owner != owner) {
-                                    return Err(invalid(span));
-                                }
-                                body.and_then(|body| body.control)
-                            };
-                            control = history::combine(control, own);
+                            let entry = observations.entry_control(block);
+                            if entry.is_some_and(|(reported, _)| reported != owner) {
+                                return Err(invalid(span));
+                            }
+                            control = history::combine(control, entry.and_then(|(_, own)| own));
                             before
                         }
                     }

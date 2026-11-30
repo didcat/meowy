@@ -1,33 +1,26 @@
 # meowy compiler handoff
 
-## Immutable record receivers
+## Primitive receiver dispatch results
 
-The compiler checks an immutable record receiver against its producer's full
-layout, including unread fields. Each reached `$` read keeps the saved primary
-and its origin across writes to the original local. Nested dispatches use their
-own receiver. Scalar and nullable projections from immutable copies preserve
-the same value. A dispatch returns its body's emitted value on completion.
-Reads before a stopped tail retain their own histories.
+A completed dispatch with a null, boolean or supported integer receiver now
+publishes the scalar or nullable value emitted by its body. A write before reading
+`$` preserves the saved receiver. A later write preserves the emitted value.
 
 ## Next steps
 
-1. Pin the missing direct scalar result of a dispatch with a primitive receiver.
-   Extend `scalar_dispatch_slots` to qualify the receiver entry when the body
-   returns a scalar. Reuse the completed block slot for the emitted value.
-   [Dispatch slot qualification](src/check/dependencies/edges/forward/facts/observations/slots/dispatch.rs)
-2. Check scalar and nullable results, a source write before reading `$`, and
-   stopped receivers and bodies. Run the library and full repository gates.
+1. Qualify primitive receiver initialization independently of body completion.
+   Check reads before a stop, sparse graph stages, implicit null results and exact
+   work and payload limits.
+2. Run a required source case in debug and release, update structural evidence
+   and run the full repository gate.
 
 ## Validation
 
-All 3,836 library tests pass. Exact work and payload limits cover the receiver
-index, graph observations and record publication. A stale owner or source block
-fails before publication, and missing or incompatible values stay unavailable.
-The required `dispatch_saved_record_receiver` case produced the expected inner
-`13`, saved outer `7` and updated local `11` in debug and release. Both stopped
-dispatch cases and the wrong-type case passed their original expectations.
+The baseline reproduced the missing dispatch result. All 3,839 library tests
+pass, including every supported integer width, saved origins, nullable bindings
+and an emitted null that differs from the receiver. The full gate is pending.
 
-All 14 repository checks passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
+The previous full gate passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
 Conformance passed 503 required cases in both profiles, with 19 pinned gaps and
 zero failures. Human review of the scalar analysis remains open.
 [Full gate results](../STATUS.md#verification)

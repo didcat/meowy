@@ -1,5 +1,5 @@
 use super::*;
-use crate::check::dependencies::{ScalarKind, bodies::completion::Shape};
+use crate::check::dependencies::ScalarKind;
 
 impl Snapshots {
     pub(super) fn receiver_expression(
@@ -17,9 +17,12 @@ impl Snapshots {
         let Port::Operation(dispatch) = forward.input else {
             return Err(invalid(span));
         };
-        let Some((init_owner, Effect::Dispatch(op))) =
-            observations.sources.get(&forward.input).copied()
-        else {
+        let source_at_init = observations
+            .sources
+            .get(&forward.input)
+            .copied()
+            .ok_or_else(|| invalid(span))?;
+        let (init_owner, Effect::Dispatch(op)) = source_at_init else {
             return Err(invalid(span));
         };
         let read = Port::Operation(point);
@@ -46,35 +49,24 @@ impl Snapshots {
         {
             return Err(invalid(span));
         }
-        let (block, kind, fact) = match op.receiver {
-            Shape::Scalar(kind)
-                if op.result && observations.records.get(&dispatch) == Some(&op.block) =>
-            {
-                (None, kind, self.expressions.get(&op.input))
-            }
-            Shape::Record { .. } => {
-                if !flow.spend(9) {
-                    return Err(budget(span));
+        let (block, kind, fact) =
+            match observations.dispatch_input(dispatch, source_at_init, span)? {
+                observations::Receiver::Scalar(kind) => {
+                    (None, kind, self.expressions.get(&op.input))
                 }
-                let entry = observations
-                    .record_inputs
-                    .get(&op.block)
-                    .ok_or_else(|| invalid(span))?;
-                let input = entry.record;
-                let source = self.records.get(&op.input);
-                if entry.point != dispatch
-                    || input.owner != owner
-                    || input.local != *local
-                    || input.input != op.input
-                    || source
+                observations::Receiver::Record(input) => {
+                    if !flow.spend(9) {
+                        return Err(budget(span));
+                    }
+                    let source = self.records.get(&op.input);
+                    if source
                         .is_some_and(|(block, fact)| *block != input.block || fact.owner != owner)
-                {
-                    return Err(invalid(span));
+                    {
+                        return Err(invalid(span));
+                    }
+                    (Some(input.block), input.kind, source.map(|(_, fact)| fact))
                 }
-                (Some(input.block), input.kind, source.map(|(_, fact)| fact))
-            }
-            _ => return Err(invalid(span)),
-        };
+            };
         let init = self.receiver_history(owner, Port::Normal(op.input), forward.input, span)?;
         let result = self.receiver_history(owner, read, Port::Normal(point), span)?;
         let value = self.saved_receiver_value(
@@ -180,3 +172,6 @@ mod boundaries;
 
 #[cfg(test)]
 mod records;
+
+#[cfg(test)]
+mod scalars;
