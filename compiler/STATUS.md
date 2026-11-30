@@ -12,16 +12,17 @@ join its saved domain with null when both paths complete.
 
 ## Next steps
 
-1. Register the native scalar dispatch case as required source conformance.
-2. Update structural evidence and run the full repository gate.
+1. Update the foundation guide and structural evidence for primitive receivers.
+2. Run the full repository gate.
 
 ## Validation
 
 All 3,849 library tests pass. Inconsistent receiver types, source identities and
-impossible completion reports reject before publication. Empty and conditional dispatches retain the correct
-origin or null alternatives, and missing storage stays unavailable. The native
-case printed the nested receiver `13`, saved value `7` and updated local `11` in
-debug and release. The full gate is pending.
+impossible completion reports reject before publication. Empty and conditional
+dispatches retain the correct origin or null alternatives. The required
+`dispatch_scalar_result` case printed the nested receiver `13`, saved value `7`
+and updated local `11` in debug and release. The two stopped dispatch fixtures
+and the saved record receiver fixture also passed. The full gate is pending.
 
 The previous full gate passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
 Conformance passed 503 required cases in both profiles, with 19 pinned gaps and

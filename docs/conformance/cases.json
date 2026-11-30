@@ -5528,6 +5528,16 @@
         "stdout": "saved\n13\n7\n7\n7\n11\ntrue\n"
       },
       "reference": "../reference/values-and-blocks.md#dispatch"
+    },
+    {
+      "id": "dispatch_scalar_result",
+      "phase": "run",
+      "source": "sources/dispatch_scalar_result.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "receiver\n13\n7\n11\nfalse\nnull\n"
+      },
+      "reference": "../reference/values-and-blocks.md#dispatch"
     }
   ]
 }

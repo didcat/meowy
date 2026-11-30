@@ -1,0 +1,22 @@
+debug : @"debug"
+
+receive <int32> : (value <int32>) {
+    debug.print("receiver")
+    -> value
+}
+
+number := 7
+saved <int32><null> : receive(number).{
+    number = 9
+    inner : 13.{ -> $ }
+    debug.print(inner)
+    -> $
+    number = 11
+}
+
+| saved <int32> | debug.print(saved)
+debug.print(number)
+independent : number.{ -> false }
+debug.print(independent)
+empty : true.{}
+debug.print(empty)
