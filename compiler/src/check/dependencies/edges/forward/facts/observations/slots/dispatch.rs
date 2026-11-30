@@ -40,14 +40,15 @@ impl Checker {
                 return Err(invalid(span));
             }
             let body = self.bodies.get(&block).ok_or_else(|| invalid(span))?;
-            if !matches!(body.completion.result, Shape::Record { .. }) {
+            let entry = observations.record_inputs.get(&block);
+            let record_result = matches!(body.completion.result, Shape::Record { .. });
+            if !record_result && (entry.is_none() || body.scalar.is_none()) {
                 continue;
             }
             let Some(scalar) = self.scalar_scope_type(block, span)? else {
                 continue;
             };
             self.validate_result_report(reports, block, owner, result, span)?;
-            let entry = observations.record_inputs.get(&block);
             if let Some(entry) = entry {
                 if entry.point != point || entry.record.owner != owner {
                     return Err(invalid(span));
@@ -82,11 +83,14 @@ impl Checker {
                 control,
             };
             let operation = Port::Operation(point);
-            if observations.forwarded.contains_key(&operation)
+            let normal = Port::Normal(point);
+            if observations.records.contains_key(&point)
+                || observations.scopes.contains_key(&block)
+                || observations.forwarded.contains_key(&operation)
                 || observations.logical.contains_key(&operation)
-                || observations.forwarded.contains_key(&Port::Normal(point))
-                || observations.logical.contains_key(&Port::Normal(point))
-                || observations.sources.contains_key(&Port::Normal(point))
+                || observations.forwarded.contains_key(&normal)
+                || observations.logical.contains_key(&normal)
+                || observations.sources.contains_key(&normal)
             {
                 return Err(invalid(span));
             }
@@ -94,11 +98,21 @@ impl Checker {
                 .checked_sub(2 + usize::from(entry.is_none()))
                 .ok_or_else(|| budget(span))?;
             self.insert_scalar_slot(graph, block, scope, &mut observations.slots, span, parts)?;
-            if observations.scopes.insert(block, scope).is_some()
-                || observations.records.insert(point, block).is_some()
-                || entry.is_none() && observations.sources.insert(operation, source).is_some()
-            {
+            if entry.is_none() && observations.sources.insert(operation, source).is_some() {
                 return Err(invalid(span));
+            }
+            observations.scopes.insert(block, scope);
+            if record_result {
+                observations.records.insert(point, block);
+            } else {
+                observations.forwarded.insert(
+                    normal,
+                    Forward {
+                        owner,
+                        input: Port::BlockResult(block),
+                        control: false,
+                    },
+                );
             }
         }
         if observations.records.len() != count || !observations.record_inputs.is_empty() {

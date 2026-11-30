@@ -151,3 +151,44 @@ pub(crate) fn nested_dispatch_on_a_record_receiver_projects_the_enclosing_saved_
         );
     }
 }
+
+#[test]
+pub(crate) fn record_receiver_dispatch_returns_scalar_and_nullable_emissions() {
+    for (first, next, target) in [
+        ("7", "9", "<int32>"),
+        ("7", "9", "<int32><null>"),
+        ("false", "true", "<boolean>"),
+        ("null", "null", "<uint64><null>"),
+    ] {
+        let code = format!(
+            "n:={first};r:{{->n;->tag:false}};out{target}:r.{{n={next};v{target}:$;->v}};out"
+        );
+        let (checker, _, _, snapshots) = capture(&code);
+        let (&id, op) = checker.dispatch_ops.first_key_value().unwrap();
+        let saved = snapshots.records[&op.input].1.value.as_ref().unwrap();
+        let value = snapshots.expressions[&id].value.as_ref().unwrap();
+        assert_eq!(value.domain, saved.domain);
+        assert_eq!(value.origin, saved.origin);
+        assert!(value.origin.is_some());
+        assert!(!snapshots.records.contains_key(&id));
+    }
+}
+
+#[test]
+pub(crate) fn record_receiver_dispatch_requires_body_completion_to_return_a_scalar() {
+    let code = "r:{->7;->tag:true};out:r.{v<int32>:$;->v;1+2}";
+    let (checker, _, _, snapshots) = capture(code);
+    let point = checker.dispatch_ops.first_key_value().unwrap().0;
+    assert!(snapshots.expressions[point].value.is_none());
+
+    let code = "d:@\"debug\";f:(flag<boolean>){r:{->7;->tag:true};|flag|r.{v<int32>:$;d.panic(\"stop\")};0}";
+    let (mut checker, _, _, snapshots) = capture(code);
+    let point = checker.dispatch_ops.first_key_value().unwrap().0;
+    assert!(!snapshots.expressions.contains_key(point));
+    let (&conversion, _) = checker.coercions.iter().find(|(_, op)| op.primary).unwrap();
+    let saved = snapshots.expressions[&conversion].value.as_ref().unwrap();
+    assert_eq!(
+        saved.domain,
+        Domain::integer(7, &mut checker.flow, Span::default()).unwrap()
+    );
+}

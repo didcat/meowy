@@ -3,7 +3,11 @@ use crate::check::dependencies::edges::forward::facts::observations::tests::cont
 
 #[test]
 pub(crate) fn record_entries_require_the_receiver_but_admit_it_before_a_stopped_tail() {
-    for (tail, returns) in [("->3;->mark:false", true), ("d.panic(\"stop\")", false)] {
+    for (tail, record) in [
+        ("->3;->mark:false", Some(true)),
+        ("->3", Some(false)),
+        ("d.panic(\"stop\")", None),
+    ] {
         let source = format!("d:@\"debug\";r:{{->7;->tag:true}};out:r.{{{tail}}}");
         for reached in [false, true] {
             let (mut checker, mut reports, ports) = context(&source);
@@ -12,7 +16,7 @@ pub(crate) fn record_entries_require_the_receiver_but_admit_it_before_a_stopped_
             let (_, Effect::Dispatch(op)) = reports.effects.get_mut(&point).unwrap() else {
                 panic!()
             };
-            assert_eq!(op.result, returns);
+            assert_eq!(op.result, record.is_some());
             op.initialized = reached;
             let (mut graph, _) = checker
                 .scalar_graph(&reports, ports, Span::default(), MAX_EDGES)
@@ -33,7 +37,14 @@ pub(crate) fn record_entries_require_the_receiver_but_admit_it_before_a_stopped_
                 .unwrap();
             assert_eq!(obs.record_inputs.contains_key(&block), reached);
             assert_eq!(obs.sources.contains_key(&init), reached);
-            assert_eq!(obs.records.contains_key(&point), reached && returns);
+            assert_eq!(
+                obs.records.contains_key(&point),
+                reached && record == Some(true)
+            );
+            assert_eq!(
+                obs.forwarded.contains_key(&Port::Normal(point)),
+                reached && record == Some(false)
+            );
         }
     }
 }

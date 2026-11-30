@@ -11,20 +11,21 @@ independently of the dispatch result, including a body that later stops.
 Each reached record `$` read keeps the saved primary and its origin without
 attaching a storage version. Nested dispatches use their own receiver.
 Scalar and nullable projections from `$` and immutable copies of it now reuse
-that saved primary. A record emitted by the dispatch can carry it onward.
+that saved primary. Completed record, scalar and nullable dispatch results carry
+their body's emitted value. A later stop preserves earlier reads only.
 
 ## Next steps
 
-1. Connect an eligible scalar-valued dispatch body directly to its completed
-   result slot. Check sparse stages, unavailable inputs and exact work limits.
+1. Verify exact qualification and publication limits, stale record histories and
+   missing facts at the receiver read.
 2. Add a required native source case, refresh the evidence and run the full gate.
 
 ## Validation
 
 The baseline reproduced a missing dispatch result for an immutable record input.
-All 3,831 library tests pass. They cover writes, same-layout nested receivers,
-reads before a stopped tail, copied receiver projections, nullable conversions
-and a dispatch that uses the enclosing record as its receiver.
+All 3,833 library tests pass. The sparse-stage test also passed with plain scalar,
+record and stopped bodies. A new native example produced the expected inner
+`13`, saved outer `7` and updated local `11` in debug and release.
 
 The previous full gate passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
 Conformance passed 502 required cases in both profiles, with 19 pinned gaps and
