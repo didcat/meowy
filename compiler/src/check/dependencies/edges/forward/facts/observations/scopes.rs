@@ -230,18 +230,36 @@ impl Checker {
         edges: &[Edge],
         span: Span,
     ) -> Result<()> {
+        self.scalar_scope_inputs(
+            graph,
+            owner,
+            port,
+            edges.iter().map(|&edge| (family, edge)),
+            span,
+        )
+    }
+
+    pub(super) fn scalar_scope_inputs(
+        &mut self,
+        graph: &graph::Graph<'_>,
+        owner: usize,
+        port: Port,
+        edges: impl ExactSizeIterator<Item = (Family, Edge)> + Clone,
+        span: Span,
+    ) -> Result<()> {
         if edges.len() > MAX_EDGES || !self.flow.spend(edges.len() + 2) {
             return Err(budget(span));
         }
         let Some(node) = graph.nodes.get(&port) else {
             return Ok(());
         };
+        let inputs = edges.filter(|(_, edge)| edge.to == port);
         if node.site != self.scalar_port_site(port, owner, span)?
-            || node.incoming.len() != edges.iter().filter(|edge| edge.to == port).count()
+            || node.incoming.len() != inputs.clone().count()
         {
             return Err(invalid(span));
         }
-        for edge in edges.iter().filter(|edge| edge.to == port) {
+        for (family, edge) in inputs {
             if !self.flow.spend(node.incoming.len() * 3 + 3) {
                 return Err(budget(span));
             }
@@ -254,7 +272,7 @@ impl Checker {
                     .incoming
                     .iter()
                     .filter(|input| {
-                        graph.edges.get(input.edge) == Some(&(family, *edge))
+                        graph.edges.get(input.edge) == Some(&(family, edge))
                             && Some(input.source) == site
                             && input.reached == source.is_some()
                     })

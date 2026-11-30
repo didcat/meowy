@@ -7,21 +7,21 @@ publishes the scalar or nullable value emitted by its body. A write before readi
 `$` preserves the saved receiver. A later write preserves the emitted value.
 Receiver initialization now carries its own type, owner and entry control. Reads
 before a stopped body keep their saved value. A stopped receiver never initializes.
+An empty body yields null at its own dispatch point. A conditional emission can
+join its saved domain with null when both paths complete.
 
 ## Next steps
 
-1. Qualify the mixed dispatch and block edges for an empty body and check
-   default null, sparse stages and exact limits.
-2. Run a required source case in debug and release, update structural evidence
-   and run the full repository gate.
+1. Check inconsistent receiver reports and publication histories at the unified
+   entry boundary. Register the native scalar dispatch case.
+2. Update structural evidence and run the full repository gate.
 
 ## Validation
 
-All 3,841 library tests pass, including every supported integer width, saved
-origins, nullable bindings, independent stages, and reads before a panic.
-All 177 focused dispatch tests pass after entry validation was limited to the
-initialization operation. Its work and payload are identical whether or not the
-result was observed. The full gate is pending.
+All 3,847 library tests pass. Empty and conditional dispatches retain the correct
+origin or null alternatives, and missing storage stays unavailable. The native
+case printed the nested receiver `13`, saved value `7` and updated local `11` in
+debug and release. The full gate is pending.
 
 The previous full gate passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
 Conformance passed 503 required cases in both profiles, with 19 pinned gaps and

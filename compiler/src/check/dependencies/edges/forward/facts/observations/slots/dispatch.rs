@@ -155,25 +155,29 @@ impl Checker {
             return Ok(false);
         };
         let end = *end;
-        let Ok(ends) =
-            <[Edge; 3]>::try_from(self.endpoints[&SequenceSource::Block(block)].as_slice())
-        else {
-            return Ok(false);
+        let normal = Port::BlockNormal(block);
+        let result = Port::BlockResult(block);
+        let ends = self.endpoints[&SequenceSource::Block(block)].as_slice();
+        let (leave, tail, returned) = match (first.to, ends) {
+            (Port::Entry(_), [leave, last, returned]) => {
+                (*leave, (Family::Endpoint, *last), *returned)
+            }
+            (target, [leave, returned]) if target == normal => {
+                (*leave, (Family::Dispatch, *first), *returned)
+            }
+            _ => return Ok(false),
         };
-        if !matches!(first.to, Port::Entry(_))
-            || !graph.nodes.contains_key(&first.to)
-            || !graph.nodes.contains_key(&end.from)
+        if !graph.nodes.contains_key(&first.to)
+            || !graph.nodes.contains_key(&normal)
+            || !graph.nodes.contains_key(&result)
             || !graph.nodes.contains_key(&end.to)
         {
             return Ok(false);
         }
+        let inputs = [(Family::Endpoint, leave), tail];
+        self.scalar_scope_inputs(graph, owner, normal, inputs.into_iter(), span)?;
+        self.scalar_scope_edges(graph, owner, result, Family::Endpoint, &[returned], span)?;
         self.scalar_scope_edges(graph, owner, end.to, Family::Dispatch, &[end], span)?;
-        for port in [Port::BlockNormal(block), Port::BlockResult(block)] {
-            if !graph.nodes.contains_key(&port) {
-                return Ok(false);
-            }
-            self.scalar_scope_edges(graph, owner, port, Family::Endpoint, &ends, span)?;
-        }
         Ok(true)
     }
 }

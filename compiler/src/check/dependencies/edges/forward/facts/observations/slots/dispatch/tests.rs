@@ -90,8 +90,9 @@ pub(crate) fn dispatch_record_slots_reject_wrong_receiver_and_graph_edges() {
 
 #[test]
 pub(crate) fn dispatch_record_slots_and_receiver_reads_share_exact_limits() {
-    let (mut checker, reports, ports) =
-        context("r:7.{->$;->tag:true};r.{v<int32>:$;->v;->mark:false}");
+    let (mut checker, reports, ports) = context(
+        "r:7.{->$;->tag:true};r.{v<int32>:$;->v;->mark:false};a<boolean><null>:false.{->$};b:7.{}",
+    );
     let (graph, _) = checker
         .scalar_graph(&reports, ports, Span::default(), MAX_EDGES)
         .unwrap();
@@ -108,8 +109,8 @@ pub(crate) fn dispatch_record_slots_and_receiver_reads_share_exact_limits() {
         .unwrap();
     let work = checker.flow.work - start;
     let used = MAX_EDGES - left;
-    assert_eq!(expected.slots.len(), 2);
-    assert_eq!(expected.dispatch_inputs.len(), 2);
+    assert_eq!(expected.slots.len(), 4);
+    assert_eq!(expected.dispatch_inputs.len(), 4);
     assert_eq!(
         expected
             .dispatch_inputs
@@ -118,7 +119,7 @@ pub(crate) fn dispatch_record_slots_and_receiver_reads_share_exact_limits() {
             .count(),
         1
     );
-    assert_eq!(expected.forwarded.len(), 2);
+    assert_eq!(expected.forwarded.len(), 5);
     for (room, short, pass) in [(used - 1, 0, false), (used, 1, false), (used, 0, true)] {
         checker.flow.work = crate::flow::MAX_PROOF_WORK - work + short;
         checker.flow.full = false;
@@ -138,5 +139,43 @@ pub(crate) fn dispatch_record_slots_and_receiver_reads_share_exact_limits() {
         } else {
             assert!(result.unwrap_err().message.contains("budget"));
         }
+    }
+}
+
+#[test]
+pub(crate) fn empty_dispatch_joins_require_both_original_edge_families() {
+    for family in [Family::Dispatch, Family::Endpoint] {
+        let (mut checker, reports, ports) = context("out:true.{}");
+        let block = checker.dispatch_ops.first_key_value().unwrap().1.block;
+        let mut edges = reports.index.edges.clone();
+        let (mut graph, _) = checker
+            .scalar_graph(&reports, ports, Span::default(), MAX_EDGES)
+            .unwrap();
+        let incoming = &graph.nodes[&Port::BlockNormal(block)].incoming;
+        assert_eq!(incoming.len(), 2);
+        let edge = incoming
+            .iter()
+            .find(|input| edges[input.edge].0 == family)
+            .unwrap()
+            .edge;
+        edges[edge].0 = if family == Family::Dispatch {
+            Family::Endpoint
+        } else {
+            Family::Dispatch
+        };
+        graph.edges = &edges;
+        let defs = definitions::Definitions::default();
+        let saved = format!("{reports:?}{graph:?}");
+        let error = checker
+            .scalar_slot_observations(
+                &reports,
+                &graph,
+                Observations::new(&defs),
+                Span::default(),
+                MAX_EDGES,
+            )
+            .unwrap_err();
+        assert!(error.message.contains("identity"));
+        assert_eq!(format!("{reports:?}{graph:?}"), saved);
     }
 }
