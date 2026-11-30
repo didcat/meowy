@@ -23,18 +23,18 @@ Calls keep their declared result domains.
 
 ## Next steps
 
-1. Exercise missing projection facts, incompatible domains and stale owners,
-   state and control directly at publication in `expressions/conversions`.
-   Check that an identity failure preserves the existing snapshots.
-2. Update the [foundation guide](docs/FOUNDATION.md) and structural evidence.
-   Run focused Rust tests after each slice and `make test` across the series.
-   Preserve required source outcomes and the existing capability exceptions.
+1. Update the [foundation guide](docs/FOUNDATION.md) and structural evidence
+   for projected nullable conversions. Regenerate the coverage report.
+2. Run `make test` across the series. Check required source outcomes, capability
+   exceptions and the saved-primary example in debug and release.
 
 ## Validation
 
-All 32 tests selected by `cargo test --manifest-path compiler/Cargo.toml --lib conversions::`
+All 35 tests selected by `cargo test --manifest-path compiler/Cargo.toml --lib conversions::`
 pass with result publication enabled. They cover saved origins, call results,
 bottom, stopped paths, opaque layouts, seven stage combinations and exact limits.
+Stale identities reject before publication. Missing or incompatible histories
+stay unavailable, and value, operation and completion control accumulate.
 The full library suite passed at the operation checkpoint (3,801 tests).
 The last full repository gate was `make test LOG_DIR=build/verification-projected-forward`.
 All 14 groups passed, including 3,797 library tests, 925 native tests and 86 Python

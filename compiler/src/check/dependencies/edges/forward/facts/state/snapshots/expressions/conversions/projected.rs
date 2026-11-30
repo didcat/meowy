@@ -2,6 +2,8 @@ use super::super::super::capture::tests::capture;
 use super::*;
 use crate::check::dependencies::ScalarKind;
 
+mod histories;
+
 #[test]
 pub(crate) fn projected_nullable_values_keep_the_saved_domain_and_origin_across_writes() {
     let seven = Domain::integer(7, &mut Flow::new(), Span::default()).unwrap();
