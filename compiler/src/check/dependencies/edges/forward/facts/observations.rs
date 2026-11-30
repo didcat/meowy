@@ -17,6 +17,13 @@ pub(super) use slots::Slot;
 pub(super) use wrappers::Forward;
 pub(super) use wrappers::Primary;
 
+#[derive(Clone, Copy, Debug)]
+pub(super) struct RecordEntry<'a> {
+    pub(super) point: PointId,
+    pub(super) record: &'a super::super::receivers::Record,
+    pub(super) control: Option<bool>,
+}
+
 #[derive(Debug)]
 pub(super) struct Observations<'a, 'd> {
     pub(super) definitions: &'d definitions::Definitions,
@@ -25,6 +32,7 @@ pub(super) struct Observations<'a, 'd> {
     pub(super) forwarded: HashMap<Port, Forward>,
     pub(super) primaries: HashMap<Port, Primary>,
     pub(super) records: HashMap<PointId, hir::BlockId>,
+    pub(super) record_inputs: HashMap<hir::BlockId, RecordEntry<'a>>,
     pub(super) guards: guards::Inputs,
     pub(super) logical: HashMap<Port, Logical>,
     pub(super) calls: Option<&'d super::super::arguments::Mutations>,
@@ -44,6 +52,7 @@ impl<'a, 'd> Observations<'a, 'd> {
             forwarded: HashMap::new(),
             primaries: HashMap::new(),
             records: HashMap::new(),
+            record_inputs: HashMap::new(),
             guards: guards::Inputs::new(),
             logical: HashMap::new(),
             calls: None,

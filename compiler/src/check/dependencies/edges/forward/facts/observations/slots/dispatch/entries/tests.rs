@@ -1,0 +1,63 @@
+use super::*;
+use crate::check::dependencies::edges::forward::facts::observations::tests::context;
+
+#[test]
+pub(crate) fn record_entries_require_the_receiver_but_admit_it_before_a_stopped_tail() {
+    for (tail, returns) in [("->3;->mark:false", true), ("d.panic(\"stop\")", false)] {
+        let source = format!("d:@\"debug\";r:{{->7;->tag:true}};out:r.{{{tail}}}");
+        for reached in [false, true] {
+            let (mut checker, mut reports, ports) = context(&source);
+            let (&point, op) = checker.dispatch_ops.first_key_value().unwrap();
+            let block = op.block;
+            let (_, Effect::Dispatch(op)) = reports.effects.get_mut(&point).unwrap() else {
+                panic!()
+            };
+            assert_eq!(op.result, returns);
+            op.initialized = reached;
+            let (mut graph, _) = checker
+                .scalar_graph(&reports, ports, Span::default(), MAX_EDGES)
+                .unwrap();
+            let init = Port::Operation(point);
+            if !reached {
+                graph.nodes.remove(&init);
+            }
+            let defs = definitions::Definitions::default();
+            let (obs, _) = checker
+                .scalar_slot_observations(
+                    &reports,
+                    &graph,
+                    Observations::new(&defs),
+                    Span::default(),
+                    MAX_EDGES,
+                )
+                .unwrap();
+            assert_eq!(obs.record_inputs.contains_key(&block), reached);
+            assert_eq!(obs.sources.contains_key(&init), reached);
+            assert_eq!(obs.records.contains_key(&point), reached && returns);
+        }
+    }
+}
+
+#[test]
+pub(crate) fn record_entries_reject_a_different_producer_even_if_its_layout_matches() {
+    let (mut checker, mut reports, ports) =
+        context("a:{->7;->tag:false};b:{->9;->tag:false};a.{->3;->mark:false};b.{->5;->mark:true}");
+    let other = reports.record_receivers.last_key_value().unwrap().1.block;
+    let mut first = reports.record_receivers.first_entry().unwrap();
+    assert_ne!(first.get().block, other);
+    first.get_mut().block = other;
+    let (graph, _) = checker
+        .scalar_graph(&reports, ports, Span::default(), MAX_EDGES)
+        .unwrap();
+    let defs = definitions::Definitions::default();
+    let error = checker
+        .scalar_slot_observations(
+            &reports,
+            &graph,
+            Observations::new(&defs),
+            Span::default(),
+            MAX_EDGES,
+        )
+        .unwrap_err();
+    assert!(error.message.contains("identity"));
+}

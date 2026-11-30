@@ -95,7 +95,7 @@ impl Checker {
         if *reported != owner || op.block != block {
             return Err(invalid(span));
         }
-        if !op.initialized || !op.result {
+        if !op.initialized {
             return Ok(false);
         }
         match op.receiver {
@@ -104,6 +104,8 @@ impl Checker {
                     return Ok(false);
                 };
                 if (record.owner, record.local, record.input) != (owner, op.local, op.input)
+                    || self.record_input_block(reports, op.input, owner, record.kind, span)?
+                        != Some(record.block)
                     || self.bodies.get(&record.block).is_none_or(|body| {
                         body.owner != owner || body.completion.result != op.receiver
                     })

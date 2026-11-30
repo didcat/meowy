@@ -1,6 +1,7 @@
 use super::*;
 use crate::check::dependencies::{SequenceSource, bodies::completion::Shape};
 
+mod entries;
 mod reads;
 
 impl Checker {
@@ -18,6 +19,7 @@ impl Checker {
         if reports.results.len() > MAX_EDGES || !self.flow.spend(reports.results.len() + 1) {
             return Err(budget(span));
         }
+        self.record_dispatch_entries(reports, graph, observations, span, parts)?;
         let count = observations.records.len();
         for (&block, &(owner, ref result)) in &reports.results {
             let Some(point) = result.dispatch else {
@@ -45,20 +47,32 @@ impl Checker {
                 continue;
             };
             self.validate_result_report(reports, block, owner, result, span)?;
-            if !self.scalar_dispatch_receiver(reports, point, block, owner, span)?
-                || !self.scalar_dispatch_edges(graph, point, block, owner, span)?
+            let entry = observations.record_inputs.get(&block);
+            if let Some(entry) = entry {
+                if entry.point != point || entry.record.owner != owner {
+                    return Err(invalid(span));
+                }
+            } else if matches!(op.receiver, Shape::Record { .. })
+                || !self.scalar_dispatch_receiver(reports, point, block, owner, span)?
+                || !self.scalar_dispatch_prefix(graph, point, block, owner, span)?
             {
                 continue;
             }
-            let control = super::super::super::super::controls::dependency(
-                point,
-                owner,
-                op.control,
-                &self.points,
-                &self.branch_inputs,
-                &mut self.flow,
-            )
-            .map_err(|error| error.diagnostic("scalar-dispatch", span))?;
+            if !self.scalar_dispatch_end(graph, point, block, owner, span)? {
+                continue;
+            }
+            let control = match entry {
+                Some(entry) => entry.control,
+                None => super::super::super::super::controls::dependency(
+                    point,
+                    owner,
+                    op.control,
+                    &self.points,
+                    &self.branch_inputs,
+                    &mut self.flow,
+                )
+                .map_err(|error| error.diagnostic("scalar-dispatch", span))?,
+            };
             let scope = scopes::Scope {
                 owner,
                 parent: Some(point),
@@ -76,11 +90,13 @@ impl Checker {
             {
                 return Err(invalid(span));
             }
-            *parts = parts.checked_sub(3).ok_or_else(|| budget(span))?;
+            *parts = parts
+                .checked_sub(2 + usize::from(entry.is_none()))
+                .ok_or_else(|| budget(span))?;
             self.insert_scalar_slot(graph, block, scope, &mut observations.slots, span, parts)?;
             if observations.scopes.insert(block, scope).is_some()
                 || observations.records.insert(point, block).is_some()
-                || observations.sources.insert(operation, source).is_some()
+                || entry.is_none() && observations.sources.insert(operation, source).is_some()
             {
                 return Err(invalid(span));
             }
@@ -91,7 +107,7 @@ impl Checker {
         Ok(())
     }
 
-    pub(self) fn scalar_dispatch_edges(
+    pub(self) fn scalar_dispatch_prefix(
         &mut self,
         graph: &graph::Graph<'_>,
         point: PointId,
@@ -102,14 +118,11 @@ impl Checker {
         if !self.flow.spend(12) {
             return Err(budget(span));
         }
-        let Ok(links) = <[Edge; 5]>::try_from(self.dispatch_ops[&point].edges.as_slice()) else {
+        let [entry_edge, receiver, init, ..] = self.dispatch_ops[&point].edges.as_slice() else {
             return Ok(false);
         };
-        let Ok(ends) =
-            <[Edge; 3]>::try_from(self.endpoints[&SequenceSource::Block(block)].as_slice())
-        else {
-            return Ok(false);
-        };
+        let links = [*entry_edge, *receiver, *init];
+        let first = self.dispatch_ops[&point].edges.get(3).copied();
         let Some(entry) = graph.nodes.get(&Port::BlockEntry(block)) else {
             return Ok(false);
         };
@@ -130,6 +143,43 @@ impl Checker {
             }
             self.scalar_scope_edges(graph, owner, edge.to, Family::Dispatch, &[edge], span)?;
         }
+        if let Some(first) = first
+            && first.from == Port::Operation(point)
+            && matches!(first.to, Port::Entry(_))
+        {
+            self.scalar_scope_edges(graph, owner, first.to, Family::Dispatch, &[first], span)?;
+        }
+        Ok(true)
+    }
+
+    pub(self) fn scalar_dispatch_end(
+        &mut self,
+        graph: &graph::Graph<'_>,
+        point: PointId,
+        block: hir::BlockId,
+        owner: usize,
+        span: Span,
+    ) -> Result<bool> {
+        if !self.flow.spend(4) {
+            return Err(budget(span));
+        }
+        let [_, _, _, first, end] = self.dispatch_ops[&point].edges.as_slice() else {
+            return Ok(false);
+        };
+        let end = *end;
+        let Ok(ends) =
+            <[Edge; 3]>::try_from(self.endpoints[&SequenceSource::Block(block)].as_slice())
+        else {
+            return Ok(false);
+        };
+        if !matches!(first.to, Port::Entry(_))
+            || !graph.nodes.contains_key(&first.to)
+            || !graph.nodes.contains_key(&end.from)
+            || !graph.nodes.contains_key(&end.to)
+        {
+            return Ok(false);
+        }
+        self.scalar_scope_edges(graph, owner, end.to, Family::Dispatch, &[end], span)?;
         for port in [Port::BlockNormal(block), Port::BlockResult(block)] {
             if !graph.nodes.contains_key(&port) {
                 return Ok(false);

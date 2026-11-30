@@ -66,17 +66,9 @@ impl Checker {
                 continue;
             };
             self.dispatch_result_body(reports, point, owner, span)?;
-            let block = if let Some(slot) = self.primary_slot(reports, op.input, owner, span)? {
-                slot.block
-            } else if let Some(slot) =
-                self.dispatch_primary_slot(reports, op.input, owner, primary.kind, span)?
-            {
-                slot.block
-            } else if let Some(slot) =
-                self.receiver_primary_slot(reports, op.input, owner, primary.kind, span)?
-            {
-                slot.block
-            } else {
+            let Some(block) =
+                self.record_input_block(reports, op.input, owner, primary.kind, span)?
+            else {
                 continue;
             };
             let Some(source) = self.scalar_scope_type(block, span)? else {
@@ -107,6 +99,24 @@ impl Checker {
             }
         }
         Ok((records, parts))
+    }
+
+    pub(in super::super) fn record_input_block(
+        &mut self,
+        reports: &Reports,
+        input: PointId,
+        owner: usize,
+        kind: ScalarKind,
+        span: Span,
+    ) -> Result<Option<hir::BlockId>> {
+        let slot = if let Some(slot) = self.primary_slot(reports, input, owner, span)? {
+            Some(slot)
+        } else if let Some(slot) = self.dispatch_primary_slot(reports, input, owner, kind, span)? {
+            Some(slot)
+        } else {
+            self.receiver_primary_slot(reports, input, owner, kind, span)?
+        };
+        Ok(slot.map(|slot| slot.block))
     }
 }
 
