@@ -118,6 +118,45 @@ impl Checker {
         };
         Ok(slot.map(|slot| slot.block))
     }
+
+    pub(in super::super) fn read_record_receiver<'a>(
+        &mut self,
+        reports: &'a Reports,
+        read: PointId,
+        local: hir::LocalId,
+        owner: usize,
+        span: Span,
+    ) -> Result<Option<&'a Record>> {
+        if reports.record_receivers.is_empty() {
+            return Ok(None);
+        }
+        if !self.flow.spend(
+            reports.receivers.len().checked_ilog2().unwrap_or(0) as usize
+                + reports.record_receivers.len().checked_ilog2().unwrap_or(0) as usize
+                + 4,
+        ) {
+            return Err(Diagnostic::unsupported(
+                "proof record-receiver budget exhausted",
+                span,
+            ));
+        }
+        let Some(&(_, dispatch, _)) = reports.receivers.get(&local) else {
+            return Ok(None);
+        };
+        let Some(record) = reports.record_receivers.get(&dispatch) else {
+            return Ok(None);
+        };
+        let Some(source) = self.receiver_value_input(reports, read, owner, span, true)? else {
+            return Ok(None);
+        };
+        if record.input != source || record.owner != owner || record.local != local {
+            return Err(Diagnostic::unsupported(
+                "proof record-receiver identity mismatch",
+                span,
+            ));
+        }
+        Ok(Some(record))
+    }
 }
 
 #[cfg(test)]

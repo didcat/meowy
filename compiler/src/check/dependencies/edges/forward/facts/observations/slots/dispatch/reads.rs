@@ -29,25 +29,29 @@ impl Checker {
             let Some((_, Effect::Dispatch(op))) = observations.sources.get(&init).copied() else {
                 continue;
             };
-            let entry = observations.record_inputs.get(&op.block);
-            let Some(input) =
-                self.receiver_value_input(reports, point, *owner, span, entry.is_some())?
-            else {
-                continue;
-            };
-            if op.input != input || op.local != *local {
-                return Err(invalid(span));
-            }
-            if let Some(entry) = entry {
+            if let Some(entry) = observations.record_inputs.get(&op.block) {
+                let Some(record) =
+                    self.read_record_receiver(reports, point, *local, *owner, span)?
+                else {
+                    continue;
+                };
                 if entry.point != dispatch
-                    || entry.record.input != input
-                    || entry.record.local != *local
-                    || entry.record.owner != *owner
+                    || entry.record != record
+                    || op.input != record.input
+                    || op.local != *local
                 {
                     return Err(invalid(span));
                 }
-            } else if observations.records.get(&dispatch) != Some(&op.block) {
-                return Err(invalid(span));
+            } else {
+                let Some(input) = self.read_receiver_input(reports, point, *owner, span)? else {
+                    continue;
+                };
+                if op.input != input
+                    || op.local != *local
+                    || observations.records.get(&dispatch) != Some(&op.block)
+                {
+                    return Err(invalid(span));
+                }
             }
             let read = Port::Operation(point);
             let result = Port::Normal(point);

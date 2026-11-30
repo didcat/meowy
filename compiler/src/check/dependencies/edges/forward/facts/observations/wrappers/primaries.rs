@@ -124,6 +124,15 @@ impl Checker {
                         return Err(budget(span));
                     }
                     if let Some((_, Effect::Read { local, .. })) = reports.effects.get(&current) {
+                        if let Some(record) =
+                            self.read_record_receiver(reports, current, *local, *owner, span)?
+                        {
+                            if record.block != slot.block || record.kind != kind {
+                                return Err(invalid(span));
+                            }
+                            stored = true;
+                            break;
+                        }
                         let Some(source) =
                             self.read_initializer_input(reports, current, *owner, span)?
                         else {

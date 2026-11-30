@@ -98,3 +98,56 @@ pub(crate) fn record_receiver_reads_leave_missing_storage_unavailable() {
     assert!(snapshots.records[read].1.value.is_none());
     assert!(!snapshots.expressions.contains_key(read));
 }
+
+#[test]
+pub(crate) fn record_receiver_projections_retain_saved_primaries_through_local_copies_and_results()
+{
+    for (first, next, ty) in [
+        ("7", "9", "int32"),
+        ("true", "false", "boolean"),
+        ("null", "null", "uint8"),
+    ] {
+        let primary = if first == "null" { "null" } else { ty };
+        let code = format!(
+            "n:={first};r:{{->n;->tag:true}};n={next};out:r.{{n={next};alias:(($));v<{ty}><null>:alias;saved<{primary}>:$;->saved;->tag:false}}"
+        );
+        let (checker, _, _, snapshots) = capture(&code);
+        let (&point, op) = checker.dispatch_ops.first_key_value().unwrap();
+        let (block, input) = &snapshots.records[&op.input];
+        let saved = input.value.as_ref().unwrap();
+        let result = snapshots.records[&point].1.value.as_ref().unwrap();
+        assert_eq!(result.domain, saved.domain);
+        assert_eq!(result.origin, saved.origin);
+        assert!(result.origin.is_some());
+        let mut count = 0;
+        for (&id, coercion) in checker.coercions.iter().filter(|(_, op)| op.primary) {
+            let projection = Port::Projection { point: id, step: 0 };
+            let fact = snapshots.projections[&projection].value.as_ref().unwrap();
+            assert_eq!(fact.origin, saved.origin);
+            assert_eq!(fact.domain, saved.domain);
+            assert_eq!((fact.local, fact.version), (None, None));
+            assert_eq!(snapshots.expressions[&id].value.as_ref().unwrap(), fact);
+            assert_eq!(snapshots.records[&coercion.input].0, *block);
+            count += 1;
+        }
+        assert_eq!(count, 2);
+    }
+}
+
+#[test]
+pub(crate) fn nested_dispatch_on_a_record_receiver_projects_the_enclosing_saved_record() {
+    let code = "x:=7;r:x.{->$;->tag:true};x=9;out:r.{inner:$.{v<int32>:$;->v;->tag:false};w<int32>:inner;->w;->tag:true};maybe<int32><null>:out";
+    let (mut checker, _, _, snapshots) = capture(code);
+    assert_eq!(checker.dispatch_ops.len(), 3);
+    let seven = Domain::integer(7, &mut checker.flow, Span::default()).unwrap();
+    for point in checker.dispatch_ops.keys() {
+        let value = snapshots.records[point].1.value.as_ref().unwrap();
+        assert_eq!(value.domain, seven);
+    }
+    for (&id, _) in checker.coercions.iter().filter(|(_, op)| op.primary) {
+        assert_eq!(
+            snapshots.expressions[&id].value.as_ref().unwrap().domain,
+            seven
+        );
+    }
+}

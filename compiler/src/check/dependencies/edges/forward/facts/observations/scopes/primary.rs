@@ -63,15 +63,18 @@ impl Checker {
         if self.dispatch_ops.is_empty() {
             return Ok(None);
         }
-        let Some(slot) = self.dispatch_primary_slot(reports, input, owner, kind, span)? else {
+        if let Some(slot) = self.dispatch_primary_slot(reports, input, owner, kind, span)? {
+            let point = self.bodies[&slot.block]
+                .parent
+                .ok_or_else(|| invalid(span))?;
+            return Ok(self
+                .scalar_dispatch_receiver(reports, point, slot.block, owner, span)?
+                .then_some(slot));
+        }
+        if reports.record_receivers.is_empty() {
             return Ok(None);
-        };
-        let point = self.bodies[&slot.block]
-            .parent
-            .ok_or_else(|| invalid(span))?;
-        Ok(self
-            .scalar_dispatch_receiver(reports, point, slot.block, owner, span)?
-            .then_some(slot))
+        }
+        self.receiver_primary_slot(reports, input, owner, kind, span)
     }
 
     pub(in super::super::super) fn scalar_dispatch_receiver(
