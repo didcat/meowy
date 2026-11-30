@@ -1,7 +1,25 @@
 use super::*;
+use crate::check::dependencies::bodies::Scalar;
 use crate::hir::Type;
 
 impl Domain {
+    pub(in super::super) fn from_scalar(
+        scalar: Scalar,
+        flow: &mut Flow,
+        span: Span,
+    ) -> Result<Option<Self>> {
+        if scalar.shape().is_none() {
+            return Ok(None);
+        }
+        let value = Self::scalar(scalar.kind, flow, span)?;
+        if scalar.nullable {
+            return value
+                .map(|value| value.join(&Self::NULL, flow, span))
+                .transpose();
+        }
+        Ok(value)
+    }
+
     pub(in super::super) fn declared(
         ty: &Type,
         flow: &mut Flow,

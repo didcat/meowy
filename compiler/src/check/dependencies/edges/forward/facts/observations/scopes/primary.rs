@@ -102,8 +102,14 @@ impl Checker {
         if !op.initialized {
             return Ok(None);
         }
-        let receiver = match op.receiver {
-            Shape::Record { .. } => {
+        let receiver = match (op.receiver, op.scalar) {
+            (shape, Some(scalar)) => {
+                if scalar.shape() != Some(shape) {
+                    return Err(invalid(span));
+                }
+                Receiver::Scalar(scalar)
+            }
+            (Shape::Record { .. }, None) => {
                 if !self.flow.spend(
                     reports.record_receivers.len().checked_ilog2().unwrap_or(0) as usize
                         + self.bodies.len().checked_ilog2().unwrap_or(0) as usize
@@ -129,15 +135,6 @@ impl Checker {
                     return Err(invalid(span));
                 }
                 Receiver::Record(record)
-            }
-            Shape::Scalar(_) => {
-                let Some(scalar) = op.scalar else {
-                    return Ok(None);
-                };
-                if scalar.shape() != Some(op.receiver) {
-                    return Err(invalid(span));
-                }
-                Receiver::Scalar(scalar)
             }
             _ => return Ok(None),
         };

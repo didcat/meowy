@@ -1,0 +1,165 @@
+use super::super::super::capture::tests::capture;
+use super::*;
+
+#[test]
+pub(crate) fn nullable_receiver_reads_preserve_the_saved_alternatives_across_writes() {
+    let span = Span::default();
+    let mut flow = Flow::new();
+    let seven = Domain::integer(7, &mut flow, span).unwrap();
+    for (ty, first, next, present, written) in [
+        (
+            "boolean",
+            "false",
+            "true",
+            Domain::boolean(false),
+            Domain::boolean(true),
+        ),
+        (
+            "int8",
+            "-128",
+            "7",
+            Domain::integer(-128, &mut flow, span).unwrap(),
+            seven.clone(),
+        ),
+        (
+            "uint64",
+            "18446744073709551615",
+            "7",
+            Domain::integer(u64::MAX.into(), &mut flow, span).unwrap(),
+            seven,
+        ),
+    ] {
+        for (guard, expected) in [
+            ("true", present.clone()),
+            ("false", Domain::NULL),
+            (
+                "flag",
+                present.join(&Domain::NULL, &mut flow, span).unwrap(),
+            ),
+        ] {
+            let code = format!(
+                "f:(flag<boolean>){{v<{ty}>:{first};n<{ty}><null>:={{|{guard}|->v}};saved:n.{{n={next};a:$;->$}};saved;n}}"
+            );
+            let (checker, _, _, snapshots) = capture(&code);
+            let (&point, op) = checker.dispatch_ops.first_key_value().unwrap();
+            assert!(op.scalar.unwrap().nullable);
+            let input = snapshots.expressions[&op.input].value.as_ref().unwrap();
+            assert_eq!(input.domain, expected, "{ty} {guard}");
+            if guard != "flag" {
+                assert!(input.origin.is_some());
+            }
+            let reads: Vec<_> = checker
+                .local_reads
+                .iter()
+                .filter(|(_, read)| read.local == op.local)
+                .map(|(&read, _)| read)
+                .collect();
+            assert_eq!(reads.len(), 2);
+            for id in reads.into_iter().chain([point]) {
+                let value = snapshots
+                    .expressions
+                    .get(&id)
+                    .and_then(|fact| fact.value.as_ref())
+                    .expect("saved nullable receiver");
+                assert_eq!(value.domain, expected, "{ty} {guard}");
+                assert_eq!(value.origin, input.origin);
+                assert_eq!(value.control, input.control);
+                assert_eq!((value.local, value.version), (None, None));
+            }
+            let last = checker
+                .local_reads
+                .iter()
+                .find(|(_, read)| read.span.start == code.rfind('n').unwrap())
+                .unwrap()
+                .0;
+            let value = snapshots.expressions[last].value.as_ref().unwrap();
+            assert_eq!(value.domain, written);
+        }
+    }
+}
+
+#[test]
+pub(crate) fn nullable_receivers_distinguish_a_stopped_body_from_an_unknown_input() {
+    let code = "f:(flag<boolean>){n<boolean><null>:=null;|flag|n.{n=true;a:$;@\"debug\".panic(\"stop\");b:$};n}";
+    let (checker, _, _, snapshots) = capture(code);
+    let (&point, op) = checker.dispatch_ops.first_key_value().unwrap();
+    assert!(op.scalar.unwrap().nullable);
+    let reads: Vec<_> = checker
+        .local_reads
+        .iter()
+        .filter(|(_, read)| read.local == op.local)
+        .collect();
+    assert_eq!(reads.len(), 2);
+    for (read, source) in reads {
+        if source.span.start == code.find('$').unwrap() {
+            let value = snapshots.expressions[read].value.as_ref().unwrap();
+            assert_eq!(value.domain, Domain::NULL);
+            assert_eq!(
+                value.origin,
+                snapshots.expressions[&op.input]
+                    .value
+                    .as_ref()
+                    .unwrap()
+                    .origin
+            );
+        } else {
+            assert!(!snapshots.expressions.contains_key(read));
+        }
+    }
+    assert!(!snapshots.expressions.contains_key(&point));
+
+    let (checker, _, _, snapshots) = capture("get<boolean><null>:(){->true};out:get().{->$}");
+    let point = checker.dispatch_ops.first_key_value().unwrap().0;
+    assert!(snapshots.expressions[point].value.is_none());
+}
+
+#[test]
+pub(crate) fn a_stopped_argument_never_initializes_a_nullable_dispatch_receiver() {
+    let code =
+        "get<boolean><null>:(x<boolean>){->x};out:get(@\"debug\".panic(\"stop\")).{a:$;->true}";
+    let (checker, _, _, snapshots) = capture(code);
+    let (&point, op) = checker.dispatch_ops.first_key_value().unwrap();
+    assert!(op.scalar.unwrap().nullable);
+    assert!(snapshots.after(Port::Operation(point)).is_none());
+    assert!(!snapshots.expressions.contains_key(&point));
+    let read = checker
+        .local_reads
+        .iter()
+        .find(|(_, read)| read.local == op.local)
+        .unwrap()
+        .0;
+    assert!(!snapshots.expressions.contains_key(read));
+}
+
+#[test]
+pub(crate) fn nullable_parameter_dispatches_retain_each_integer_width_and_boolean_domain() {
+    for ty in [
+        "boolean", "int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64",
+    ] {
+        let (mut checker, program, _, snapshots) =
+            capture(&format!("f:(n<{ty}><null>){{n.{{->$}}}}"));
+        let (&point, op) = checker.dispatch_ops.first_key_value().unwrap();
+        let expected = Domain::declared(
+            &program.locals[op.local],
+            &mut checker.flow,
+            Span::default(),
+        )
+        .unwrap()
+        .unwrap();
+        assert!(expected.null && expected.values.is_some());
+        let result = snapshots
+            .expressions
+            .get(&point)
+            .and_then(|fact| fact.value.as_ref())
+            .expect("nullable parameter dispatch result");
+        assert_eq!(result.domain, expected, "{ty}");
+        assert_eq!(
+            result.origin,
+            snapshots.expressions[&op.input]
+                .value
+                .as_ref()
+                .unwrap()
+                .origin
+        );
+    }
+}

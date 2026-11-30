@@ -19,16 +19,7 @@ impl Scope {
         flow: &mut crate::flow::Flow,
         span: Span,
     ) -> Result<domain::Domain> {
-        if self.scalar.shape().is_none() {
-            return Err(invalid(span));
-        }
-        let value =
-            domain::Domain::scalar(self.scalar.kind, flow, span)?.ok_or_else(|| invalid(span))?;
-        if self.scalar.nullable {
-            value.join(&domain::Domain::NULL, flow, span)
-        } else {
-            Ok(value)
-        }
+        domain::Domain::from_scalar(self.scalar, flow, span)?.ok_or_else(|| invalid(span))
     }
 }
 

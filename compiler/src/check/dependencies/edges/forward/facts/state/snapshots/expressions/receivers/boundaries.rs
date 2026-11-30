@@ -1,8 +1,10 @@
 use super::super::super::capture::tests::capture;
 use super::*;
+use crate::check::dependencies::ScalarKind;
 
 pub(super) const SCALAR: &str = "n:=7;r:n.{n=9;->$;->tag:true}";
 pub(super) const RECORD: &str = "n:=7;r:{->n;->tag:false};r.{n=9;$;->3;->mark:true}";
+pub(super) const NULLABLE: &str = "f:(flag<boolean>){n<int8><null>:={|flag|->7};n.{n=9;->$}}";
 
 #[test]
 pub(crate) fn primitive_receiver_reads_survive_a_later_stop_without_a_dispatch_result() {
@@ -100,7 +102,7 @@ pub(super) fn replay(
 
 #[test]
 pub(crate) fn dispatch_receiver_publication_reserves_exact_work_and_payload() {
-    for source in [SCALAR, RECORD] {
+    for source in [SCALAR, RECORD, NULLABLE] {
         replay(source, |checker, snapshots, read, forward, obs| {
             let start = checker.flow.work;
             snapshots
@@ -140,7 +142,7 @@ pub(crate) fn dispatch_receiver_publication_reserves_exact_work_and_payload() {
 
 #[test]
 pub(crate) fn dispatch_receiver_publication_rejects_stale_histories() {
-    for source in [SCALAR, RECORD] {
+    for source in [SCALAR, RECORD, NULLABLE] {
         for fault in 0..8 {
             replay(source, |checker, snapshots, read, mut forward, obs| {
                 match fault {
@@ -160,12 +162,10 @@ pub(crate) fn dispatch_receiver_publication_rejects_stale_histories() {
                     }
                     6 => {
                         obs.dispatch_inputs.values_mut().next().unwrap().receiver =
-                            observations::Receiver::Scalar(
-                                crate::check::dependencies::bodies::Scalar {
-                                    kind: ScalarKind::Bool,
-                                    nullable: false,
-                                },
-                            )
+                            observations::Receiver::Scalar(ScalarType {
+                                kind: ScalarKind::Bool,
+                                nullable: source == NULLABLE,
+                            })
                     }
                     7 => {
                         obs.dispatch_inputs.values_mut().next().unwrap().source =

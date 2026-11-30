@@ -12,22 +12,25 @@ join its saved domain with null when both paths complete.
 The dispatch operation now keeps the checked binding's scalar type, including
 the nullable member, integer width and signedness. The receiver index checks it
 against the program local. Each dispatch effect retains the same descriptor.
-Reached `$` reads can identify a scalar input and its exact type through their
-enclosing receiver, including reads before a stopped body.
+Reached `$` reads preserve the saved null, present or joined domain, origin and
+control. A completed dispatch uses its body's emission; an input that stops
+before initialization supplies no receiver read or result.
 
 ## Next steps
 
-1. Use the declared nullable domain for saved reads and dispatch results. Test
-   known-null, present and joined values, source writes, stopped inputs,
-   unsupported unions and exact work and storage budgets.
-   [Receiver snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/receivers.rs)
+1. Preserve control at a checked, nonreturning function or program entry with
+   no predecessors. Its absent result slot currently hides a saved read before
+   a panic. Verify missing evidence, bottom and restart inputs separately.
+   [Entry snapshots](src/check/dependencies/edges/forward/facts/state/snapshots.rs)
 2. Pin observable nullable dispatch behavior in source conformance, run both
    compiler profiles and the full repository gate, then update the project handoff.
 
 ## Validation
 
-All 3,852 library tests pass. Read-source tests distinguish nullable booleans and
-bytes from mixed or wider unions and exclude reads after a panic.
+All 3,856 library tests pass, including exact work and storage budgets and all
+nine nullable boolean/integer parameter domains. An unconditional panic in the
+enclosing body still loses the entry control. Tests distinguish nullable booleans
+and bytes from mixed or wider unions and exclude reads after a panic.
 The compiler rejects inconsistent receiver types,
 stale source identities and impossible completion reports before publishing a
 value. The required `dispatch_scalar_result` case printed the nested receiver

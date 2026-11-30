@@ -1,5 +1,5 @@
 use super::*;
-use crate::check::dependencies::ScalarKind;
+use crate::check::dependencies::bodies::Scalar as ScalarType;
 
 impl Snapshots {
     pub(super) fn receiver_expression(
@@ -49,29 +49,31 @@ impl Snapshots {
         {
             return Err(invalid(span));
         }
-        let (block, kind, fact) =
-            match observations.dispatch_input(dispatch, source_at_init, span)? {
-                observations::Receiver::Scalar(scalar) => {
-                    (None, scalar.kind, self.expressions.get(&op.input))
+        let (block, ty, fact) = match observations.dispatch_input(dispatch, source_at_init, span)? {
+            observations::Receiver::Scalar(scalar) => {
+                (None, scalar, self.expressions.get(&op.input))
+            }
+            observations::Receiver::Record(input) => {
+                if !flow.spend(9) {
+                    return Err(budget(span));
                 }
-                observations::Receiver::Record(input) => {
-                    if !flow.spend(9) {
-                        return Err(budget(span));
-                    }
-                    let source = self.records.get(&op.input);
-                    if source
-                        .is_some_and(|(block, fact)| *block != input.block || fact.owner != owner)
-                    {
-                        return Err(invalid(span));
-                    }
-                    (Some(input.block), input.kind, source.map(|(_, fact)| fact))
+                let source = self.records.get(&op.input);
+                if source.is_some_and(|(block, fact)| *block != input.block || fact.owner != owner)
+                {
+                    return Err(invalid(span));
                 }
-            };
+                let ty = ScalarType {
+                    kind: input.kind,
+                    nullable: false,
+                };
+                (Some(input.block), ty, source.map(|(_, fact)| fact))
+            }
+        };
         let init = self.receiver_history(owner, Port::Normal(op.input), forward.input, span)?;
         let result = self.receiver_history(owner, read, Port::Normal(point), span)?;
         let value = self.saved_receiver_value(
             owner,
-            (kind, fact),
+            (ty, fact),
             (init, result),
             op.control || forward.control,
             flow,
@@ -87,13 +89,13 @@ impl Snapshots {
     pub(self) fn saved_receiver_value(
         &self,
         owner: usize,
-        source: (ScalarKind, Option<&Fact>),
+        source: (ScalarType, Option<&Fact>),
         history: (&Row, &Row),
         control: bool,
         flow: &mut Flow,
         span: Span,
     ) -> Result<Option<Scalar>> {
-        let (kind, fact) = source;
+        let (ty, fact) = source;
         let (init, result) = history;
         if fact.is_some_and(|fact| fact.owner != owner) {
             return Err(invalid(span));
@@ -126,7 +128,7 @@ impl Snapshots {
         if state.owner() != owner {
             return Err(invalid(span));
         }
-        let declared = Domain::scalar(kind, flow, span)?.ok_or_else(|| invalid(span))?;
+        let declared = Domain::from_scalar(ty, flow, span)?.ok_or_else(|| invalid(span))?;
         if state.reach == FALSE || !value.domain.fits(&declared, flow, span)? {
             return Ok(None);
         }
@@ -175,3 +177,6 @@ mod records;
 
 #[cfg(test)]
 mod scalars;
+
+#[cfg(test)]
+mod nullable;

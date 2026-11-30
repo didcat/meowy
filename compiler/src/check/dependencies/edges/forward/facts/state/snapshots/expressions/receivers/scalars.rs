@@ -134,7 +134,9 @@ pub(crate) fn scalar_results_require_a_supported_receiver_type() {
     for code in [
         "n<float64>:1.5;out:n.{->true}",
         "n:\"cat\";out:n.{->7}",
-        "f:(n<boolean><null>){out:n.{->true}}",
+        "f:(n<float32><null>){out:n.{->true}}",
+        "f:(n<boolean><int8>){out:n.{->true}}",
+        "f:(n<uint8><boolean><null>){out:n.{->true}}",
         "n:7;out:(&n).{->true}",
     ] {
         let (checker, _, _, snapshots) = capture(code);
