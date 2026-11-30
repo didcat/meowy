@@ -13,16 +13,17 @@ Ordinary projected nullable conversions are described in the
 
 ## Next steps
 
-1. Verify exact observation and publication budgets, stopped receiver/body paths
-   and opaque layouts. Pin saved-receiver evaluation order in a native source case.
+1. Register the saved-receiver evaluation order as a required conformance case.
 2. Update structural evidence and run the full repository gate.
 
 ## Validation
 
 The regression reproduced the missing dispatch record before the change.
-All 3,815 library tests pass, including stale edges, sparse stages, scalar and
-nullable conversions, copied records, call arguments and nested dispatches.
-The full gate for this milestone is pending.
+All 3,819 library tests pass. They cover stale edges and histories, exact budgets,
+stopped receivers and bodies, opaque layouts, scalar and nullable conversions,
+copied records, call arguments and nested dispatches. The native saved-receiver
+case printed `receiver`, `body`, `7`, `7`, `11`, `true` in both profiles.
+Catalog registration and the full gate are pending.
 
 The previous full gate passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
 The 19 pinned conformance gaps and human review of the scalar analysis remain open.

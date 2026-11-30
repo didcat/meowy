@@ -87,3 +87,46 @@ pub(crate) fn dispatch_record_slots_reject_wrong_receiver_and_graph_edges() {
         assert!(error.message.contains("identity"));
     }
 }
+
+#[test]
+pub(crate) fn dispatch_record_slots_and_receiver_reads_share_exact_limits() {
+    let (mut checker, reports, ports) = context("r:7.{->$;->tag:true}");
+    let (graph, _) = checker
+        .scalar_graph(&reports, ports, Span::default(), MAX_EDGES)
+        .unwrap();
+    let defs = definitions::Definitions::default();
+    let start = checker.flow.work;
+    let (expected, left) = checker
+        .scalar_slot_observations(
+            &reports,
+            &graph,
+            Observations::new(&defs),
+            Span::default(),
+            MAX_EDGES,
+        )
+        .unwrap();
+    let work = checker.flow.work - start;
+    let used = MAX_EDGES - left;
+    assert_eq!(expected.slots.len(), 1);
+    assert_eq!(expected.forwarded.len(), 1);
+    for (room, short, pass) in [(used - 1, 0, false), (used, 1, false), (used, 0, true)] {
+        checker.flow.work = crate::flow::MAX_PROOF_WORK - work + short;
+        checker.flow.full = false;
+        let result = checker.scalar_slot_observations(
+            &reports,
+            &graph,
+            Observations::new(&defs),
+            Span::default(),
+            room,
+        );
+        if pass {
+            let (actual, left) = result.unwrap();
+            assert_eq!(left, 0);
+            assert_eq!(actual.records, expected.records);
+            assert_eq!(actual.forwarded, expected.forwarded);
+            assert_eq!(actual.sources, expected.sources);
+        } else {
+            assert!(result.unwrap_err().message.contains("budget"));
+        }
+    }
+}
