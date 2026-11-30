@@ -17,25 +17,29 @@ reports validate the source against the checked primary, including integer width
 and signedness. Composed emissions continue to forward whole records.
 The graph now validates each observed conversion edge independently. An observed
 operation preserves scalar storage when its projection has a qualified source.
+An observed result reads the saved projection through that operation. Typed
+bindings, copies and call arguments retain its domain and origin across writes.
+Calls keep their declared result domains.
 
 ## Next steps
 
-1. Connect the observed result and publish the projection's saved value in
-   `state/snapshots/expressions/conversions.rs`. Test stopped paths, saved copies,
-   missing or incompatible histories and exact publication limits.
+1. Exercise missing projection facts, incompatible domains and stale owners,
+   state and control directly at publication in `expressions/conversions`.
+   Check that an identity failure preserves the existing snapshots.
 2. Update the [foundation guide](docs/FOUNDATION.md) and structural evidence.
    Run focused Rust tests after each slice and `make test` across the series.
    Preserve required source outcomes and the existing capability exceptions.
 
 ## Validation
 
-All 3,801 library tests passed with `cargo test --manifest-path compiler/Cargo.toml --lib`.
-Coverage includes exact conversion types, all seven nonempty combinations of the
-three stages, bypassed edges and exact work and payload limits.
+All 32 tests selected by `cargo test --manifest-path compiler/Cargo.toml --lib conversions::`
+pass with result publication enabled. They cover saved origins, call results,
+bottom, stopped paths, opaque layouts, seven stage combinations and exact limits.
+The full library suite passed at the operation checkpoint (3,801 tests).
 The last full repository gate was `make test LOG_DIR=build/verification-projected-forward`.
 All 14 groups passed, including 3,797 library tests, 925 native tests and 86 Python
 tests. Source conformance had 501 required passes, 19 pinned gaps and zero failures
-across debug and release. Projected result histories await validation.
+across debug and release. Projected nullable results await the full gate.
 The current host matches the LLVM/Clang/LLD/ar 23.1.5 pin and runs
 Rust 1.100.0.
 

@@ -48,6 +48,10 @@ pub(crate) fn projected_conversion_observations_keep_stages_independent() {
             obs.sources.contains_key(&Port::Operation(point)),
             projected && operation
         );
+        assert_eq!(
+            obs.sources.contains_key(&Port::Normal(point)),
+            projected && result
+        );
         if projected && operation {
             assert!(std::ptr::eq(
                 obs.sources[&Port::Operation(point)],

@@ -97,7 +97,7 @@ impl Snapshots {
         let (owner, effect) = *source;
         if matches!(effect, Effect::Coercion(_)) {
             return self
-                .converted_expression(point, source, flow, span)
+                .converted_expression(point, source, observations, flow, span)
                 .map(|()| Some(false));
         }
         if matches!(effect, Effect::Call { .. }) {

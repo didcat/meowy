@@ -1,11 +1,22 @@
-use super::super::super::capture::tests::capture;
+use super::super::super::capture::tests::{capture, capture_with};
 use super::*;
 
 pub(super) fn setup(
     source: &str,
-    check: impl FnOnce(&mut Checker, &mut Snapshots, PointId, &mut (usize, Effect)),
+    check: impl FnOnce(
+        &mut Checker,
+        &mut Snapshots,
+        PointId,
+        &mut (usize, Effect),
+        &mut observations::Observations<'_, '_>,
+    ),
 ) {
-    let (mut checker, _, reports, mut snapshots) = capture(source);
+    let definitions = definitions::Definitions::default();
+    let mut obs = observations::Observations::new(&definitions);
+    let (mut checker, _, reports, mut snapshots) = capture_with(source, |graph| {
+        obs.primaries.clone_from(&graph.primaries);
+        obs.scopes.clone_from(&graph.scopes);
+    });
     let point = *checker
         .coercions
         .iter()
@@ -14,7 +25,7 @@ pub(super) fn setup(
         .0;
     let mut source = reports.effects[&point].clone();
     snapshots.parts += snapshots.expressions.remove(&point).unwrap().weight();
-    check(&mut checker, &mut snapshots, point, &mut source);
+    check(&mut checker, &mut snapshots, point, &mut source, &mut obs);
 }
 
 #[test]
@@ -24,11 +35,13 @@ pub(crate) fn nullable_conversion_publication_reserves_exact_work_and_payload_at
         "v<boolean><null>:true",
         "v<uint64><null>:null",
         "f:(n<uint64>){v<uint64><null>:n}",
+        "r:{->7;->tag:false};v<int32><null>:r",
+        "r:{->null;->tag:true};v<boolean><null>:r",
     ] {
-        setup(source, |checker, snapshots, point, source| {
+        setup(source, |checker, snapshots, point, source, obs| {
             let start = checker.flow.work;
             snapshots
-                .converted_expression(point, source, &mut checker.flow, Span::default())
+                .converted_expression(point, source, obs, &mut checker.flow, Span::default())
                 .unwrap();
             let cost = checker.flow.work - start;
             let expected = snapshots.expressions.remove(&point).unwrap();
@@ -44,6 +57,7 @@ pub(crate) fn nullable_conversion_publication_reserves_exact_work_and_payload_at
                 let result = snapshots.converted_expression(
                     point,
                     source,
+                    obs,
                     &mut checker.flow,
                     Span::default(),
                 );
@@ -62,7 +76,7 @@ pub(crate) fn nullable_conversion_publication_reserves_exact_work_and_payload_at
             let saved = format!("{snapshots:?}");
             assert!(
                 snapshots
-                    .converted_expression(point, source, &mut checker.flow, Span::default())
+                    .converted_expression(point, source, obs, &mut checker.flow, Span::default())
                     .unwrap_err()
                     .message
                     .contains("identity")
@@ -78,7 +92,7 @@ pub(crate) fn nullable_conversion_values_keep_missing_control_sources_and_incomp
     for fault in 0..8 {
         setup(
             "n:=7;v<int32><null>:n",
-            |checker, snapshots, point, source| {
+            |checker, snapshots, point, source, obs| {
                 let Effect::Coercion(op) = &mut source.1 else {
                     panic!()
                 };
@@ -138,7 +152,7 @@ pub(crate) fn nullable_conversion_values_keep_missing_control_sources_and_incomp
                     _ => unreachable!(),
                 }
                 snapshots
-                    .converted_expression(point, source, &mut checker.flow, Span::default())
+                    .converted_expression(point, source, obs, &mut checker.flow, Span::default())
                     .unwrap();
                 assert!(snapshots.expressions[&point].value.is_none(), "{fault}");
             },
@@ -151,7 +165,7 @@ pub(crate) fn nullable_conversion_publication_rejects_stale_identity_and_history
     for fault in 0..12 {
         setup(
             "n:=7;v<int32><null>:n",
-            |checker, snapshots, point, source| {
+            |checker, snapshots, point, source, obs| {
                 let Effect::Coercion(op) = &mut source.1 else {
                     panic!()
                 };
@@ -203,7 +217,13 @@ pub(crate) fn nullable_conversion_publication_rejects_stale_identity_and_history
                 let saved = format!("{snapshots:?}");
                 assert!(
                     snapshots
-                        .converted_expression(point, source, &mut checker.flow, Span::default())
+                        .converted_expression(
+                            point,
+                            source,
+                            obs,
+                            &mut checker.flow,
+                            Span::default()
+                        )
                         .unwrap_err()
                         .message
                         .contains("identity"),
@@ -220,7 +240,7 @@ pub(crate) fn nullable_conversion_values_accumulate_value_control_without_rewrit
     for (input, own) in [(false, false), (true, false), (false, true)] {
         setup(
             "n:=7;v<int32><null>:n",
-            |checker, snapshots, point, source| {
+            |checker, snapshots, point, source, obs| {
                 let Effect::Coercion(op) = &mut source.1 else {
                     panic!()
                 };
@@ -230,7 +250,7 @@ pub(crate) fn nullable_conversion_values_accumulate_value_control_without_rewrit
                 let expected = fact.value.clone().unwrap();
                 let saved = format!("{:?}{:?}", snapshots.rows, snapshots.states);
                 snapshots
-                    .converted_expression(point, source, &mut checker.flow, Span::default())
+                    .converted_expression(point, source, obs, &mut checker.flow, Span::default())
                     .unwrap();
                 let value = snapshots.expressions[&point].value.as_ref().unwrap();
                 assert_eq!(value.control, input || own);

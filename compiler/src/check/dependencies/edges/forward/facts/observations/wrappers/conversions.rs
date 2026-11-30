@@ -67,7 +67,7 @@ impl Checker {
                 &[Edge::new(from, port, Route::Next)],
                 span,
             )?;
-            if !qualified || (op.primary && port == Port::Normal(point)) {
+            if !qualified {
                 continue;
             }
             if observations.sources.contains_key(&port)
