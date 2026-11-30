@@ -15,23 +15,23 @@ must read the projection's history even when the source was an immutable copy.
 Expected coercions now retain the exact nullable pair. Capture, replay and effect
 reports validate the source against the checked primary, including integer width
 and signedness. Composed emissions continue to forward whole records.
+The graph now validates each observed conversion edge independently. An observed
+operation preserves scalar storage when its projection has a qualified source.
 
 ## Next steps
 
-1. Qualify the conversion operation after an eligible projection in
-   `facts/observations/wrappers`. Test independent stages, original edges and budgets.
-2. Connect the observed result and publish the projection's saved value in
+1. Connect the observed result and publish the projection's saved value in
    `state/snapshots/expressions/conversions.rs`. Test stopped paths, saved copies,
    missing or incompatible histories and exact publication limits.
-3. Update the [foundation guide](docs/FOUNDATION.md) and structural evidence.
+2. Update the [foundation guide](docs/FOUNDATION.md) and structural evidence.
    Run focused Rust tests after each slice and `make test` across the series.
    Preserve required source outcomes and the existing capability exceptions.
 
 ## Validation
 
-The projected capture test reproduced the missing descriptor before the change.
-All 124 tests selected by `cargo test --manifest-path compiler/Cargo.toml --lib coercions::`
-pass, including all supported integer widths, boolean, null and stale report data.
+All 3,801 library tests passed with `cargo test --manifest-path compiler/Cargo.toml --lib`.
+Coverage includes exact conversion types, all seven nonempty combinations of the
+three stages, bypassed edges and exact work and payload limits.
 The last full repository gate was `make test LOG_DIR=build/verification-projected-forward`.
 All 14 groups passed, including 3,797 library tests, 925 native tests and 86 Python
 tests. Source conformance had 501 required passes, 19 pinned gaps and zero failures

@@ -17,19 +17,33 @@ impl Checker {
         if !self.flow.spend(6) {
             return Err(budget(span));
         }
-        if op.scalar.is_none()
-            || self
-                .forward_coercion_input(reports, point, *owner, span)?
-                .is_some()
-            || op.projected
-            || graph
-                .nodes
-                .contains_key(&Port::Projection { point, step: 0 })
-        {
+        let projection = Port::Projection { point, step: 0 };
+        if op.scalar.is_none() || op.projected != graph.nodes.contains_key(&projection) {
             return Err(invalid(span));
         }
+        let input = if op.primary {
+            self.scalar_primary_observation(
+                reports,
+                graph,
+                (point, source),
+                observations,
+                span,
+                parts,
+            )?;
+            projection
+        } else {
+            if op.projected
+                || self
+                    .forward_coercion_input(reports, point, *owner, span)?
+                    .is_some()
+            {
+                return Err(invalid(span));
+            }
+            Port::Normal(op.input)
+        };
+        let qualified = !op.primary || observations.primaries.contains_key(&projection);
         for (port, from, reached) in [
-            (Port::Operation(point), Port::Normal(op.input), op.operation),
+            (Port::Operation(point), input, op.operation),
             (Port::Normal(point), Port::Operation(point), op.result),
         ] {
             if !self.flow.spend(4) {
@@ -41,8 +55,10 @@ impl Checker {
             if !reached {
                 continue;
             }
-            self.coercion_effect_stage(reports, *owner, port, span)?
-                .ok_or_else(|| invalid(span))?;
+            if !op.primary {
+                self.coercion_effect_stage(reports, *owner, port, span)?
+                    .ok_or_else(|| invalid(span))?;
+            }
             self.scalar_scope_edges(
                 graph,
                 *owner,
@@ -51,6 +67,9 @@ impl Checker {
                 &[Edge::new(from, port, Route::Next)],
                 span,
             )?;
+            if !qualified || (op.primary && port == Port::Normal(point)) {
+                continue;
+            }
             if observations.sources.contains_key(&port)
                 || observations.forwarded.contains_key(&port)
                 || observations.logical.contains_key(&port)
@@ -66,3 +85,6 @@ impl Checker {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod projected;

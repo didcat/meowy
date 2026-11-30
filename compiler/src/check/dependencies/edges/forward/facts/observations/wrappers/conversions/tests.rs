@@ -1,6 +1,18 @@
 use super::*;
 use crate::check::dependencies::edges::forward::facts::observations::tests::context;
 
+pub(super) fn omit_stage(graph: &mut graph::Graph<'_>, port: Port) {
+    let node = graph.nodes.remove(&port).unwrap();
+    graph.external.insert(port, node.site);
+    for node in graph.nodes.values_mut() {
+        for input in &mut node.incoming {
+            if graph.edges[input.edge].1.from == port {
+                input.reached = false;
+            }
+        }
+    }
+}
+
 #[test]
 pub(crate) fn scalar_conversion_observations_keep_exact_sources_and_sparse_stages() {
     for (operation, result) in [(true, true), (false, true), (true, false)] {
@@ -24,15 +36,7 @@ pub(crate) fn scalar_conversion_observations_keep_exact_sources_and_sparse_stage
             (Port::Normal(point), result),
         ] {
             if !reached {
-                let node = graph.nodes.remove(&port).unwrap();
-                graph.external.insert(port, node.site);
-                for node in graph.nodes.values_mut() {
-                    for input in &mut node.incoming {
-                        if graph.edges[input.edge].1.from == port {
-                            input.reached = false;
-                        }
-                    }
-                }
+                omit_stage(&mut graph, port);
             }
         }
         let definitions = definitions::Definitions::default();
@@ -104,7 +108,15 @@ pub(crate) fn scalar_conversion_observations_reject_stale_types_stages_and_edges
 
 #[test]
 pub(crate) fn scalar_conversion_observations_share_exact_work_and_payload_limits() {
-    let (mut checker, reports, ports) = context("a<boolean><null>:true;b<uint64><null>:null");
+    let (mut checker, reports, ports) = context(
+        "a<boolean><null>:true;b<uint64><null>:null;v<int32><null>:({->7;->tag:false}~<{-><int32>;tag<boolean>}>)",
+    );
+    let point = *checker
+        .coercions
+        .iter()
+        .find(|(_, op)| op.primary)
+        .unwrap()
+        .0;
     let (graph, _) = checker
         .scalar_graph(&reports, ports, Span::default(), MAX_EDGES)
         .unwrap();
@@ -115,6 +127,7 @@ pub(crate) fn scalar_conversion_observations_share_exact_work_and_payload_limits
         .unwrap();
     let cost = checker.flow.work - start;
     let used = MAX_EDGES - left;
+    assert!(expected.sources.contains_key(&Port::Operation(point)));
     let saved = format!("{reports:?}{graph:?}");
     for (room, extra, pass) in [(used - 1, 0, false), (used, 1, false), (used, 0, true)] {
         checker.flow.work = crate::flow::MAX_PROOF_WORK - cost + extra;

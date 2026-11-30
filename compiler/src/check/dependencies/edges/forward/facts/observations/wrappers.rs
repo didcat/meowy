@@ -72,8 +72,8 @@ impl Checker {
             let (owner, effect) = source;
             let (family, input, control) = match effect {
                 Effect::Coercion(op) => {
-                    if op.primary {
-                        self.scalar_primary_observation(
+                    if op.scalar.is_some() {
+                        self.scalar_conversion_observation(
                             reports,
                             graph,
                             (point, source),
@@ -83,8 +83,8 @@ impl Checker {
                         )?;
                         continue;
                     }
-                    if op.scalar.is_some() {
-                        self.scalar_conversion_observation(
+                    if op.primary {
+                        self.scalar_primary_observation(
                             reports,
                             graph,
                             (point, source),
