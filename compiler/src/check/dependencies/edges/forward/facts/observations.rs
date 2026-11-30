@@ -19,7 +19,7 @@ pub(super) use wrappers::Primary;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Receiver<'a> {
-    Scalar(crate::check::dependencies::ScalarKind),
+    Scalar(crate::check::dependencies::bodies::Scalar),
     Record(&'a super::super::receivers::Record),
 }
 
@@ -80,9 +80,14 @@ impl<'a, 'd> Observations<'a, 'd> {
             return Err(invalid(span));
         }
         match (op.receiver, entry.receiver) {
-            (Shape::Scalar(kind), Receiver::Scalar(saved)) if kind == saved => Ok(entry.receiver),
+            (shape, Receiver::Scalar(scalar))
+                if op.scalar == Some(scalar) && scalar.shape() == Some(shape) =>
+            {
+                Ok(entry.receiver)
+            }
             (Shape::Record { .. }, Receiver::Record(record))
-                if record.owner == *owner
+                if op.scalar.is_none()
+                    && record.owner == *owner
                     && record.input == op.input
                     && record.local == op.local =>
             {

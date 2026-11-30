@@ -35,23 +35,26 @@ impl Checker {
             if init_owner != owner || op.local != *local {
                 return Err(invalid(span));
             }
-            if let Receiver::Record(expected) =
-                observations.dispatch_input(dispatch, source_at_init, span)?
-            {
-                let Some(record) =
-                    self.read_record_receiver(reports, point, *local, *owner, span)?
-                else {
-                    continue;
-                };
-                if record != expected {
-                    return Err(invalid(span));
+            match observations.dispatch_input(dispatch, source_at_init, span)? {
+                Receiver::Record(expected) => {
+                    let Some(record) =
+                        self.read_record_receiver(reports, point, *local, *owner, span)?
+                    else {
+                        continue;
+                    };
+                    if record != expected {
+                        return Err(invalid(span));
+                    }
                 }
-            } else {
-                let Some(input) = self.read_receiver_input(reports, point, *owner, span)? else {
-                    continue;
-                };
-                if op.input != input {
-                    return Err(invalid(span));
+                Receiver::Scalar(expected) => {
+                    let Some(source) =
+                        self.read_scalar_receiver_input(reports, point, *owner, span)?
+                    else {
+                        continue;
+                    };
+                    if source != (op.input, expected) {
+                        return Err(invalid(span));
+                    }
                 }
             }
             let read = Port::Operation(point);

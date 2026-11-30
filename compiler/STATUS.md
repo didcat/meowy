@@ -12,22 +12,23 @@ join its saved domain with null when both paths complete.
 The dispatch operation now keeps the checked binding's scalar type, including
 the nullable member, integer width and signedness. The receiver index checks it
 against the program local. Each dispatch effect retains the same descriptor.
+Reached `$` reads can identify a scalar input and its exact type through their
+enclosing receiver, including reads before a stopped body.
 
 ## Next steps
 
-1. Qualify scalar `$` read sources using the checked descriptor and the existing
-   receiver-scope and initialization checks.
-   [Receiver reads](src/check/dependencies/edges/forward/effects/reads/receivers.rs)
-2. Use the declared nullable domain for saved reads and dispatch results. Test
+1. Use the declared nullable domain for saved reads and dispatch results. Test
    known-null, present and joined values, source writes, stopped inputs,
    unsupported unions and exact work and storage budgets.
-3. Pin observable nullable dispatch behavior in source conformance, run both
+   [Receiver snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/receivers.rs)
+2. Pin observable nullable dispatch behavior in source conformance, run both
    compiler profiles and the full repository gate, then update the project handoff.
 
 ## Validation
 
-All 3,851 library tests pass, including same-shape changes to the checked
-nullable member and stale dispatch effects. The compiler rejects inconsistent receiver types,
+All 3,852 library tests pass. Read-source tests distinguish nullable booleans and
+bytes from mixed or wider unions and exclude reads after a panic.
+The compiler rejects inconsistent receiver types,
 stale source identities and impossible completion reports before publishing a
 value. The required `dispatch_scalar_result` case printed the nested receiver
 `13`, saved value `7` and updated local `11` in debug and release. The two

@@ -2,6 +2,57 @@ use super::*;
 use crate::check::dependencies::edges::forward::effects::tests::checked;
 
 #[test]
+pub(crate) fn saved_scalar_receiver_sources_keep_exact_members_and_stop_at_a_panic() {
+    let byte = ScalarKind::Int {
+        bits: 8,
+        signed: false,
+    };
+    for (ty, kind) in [
+        ("<boolean><null>", Some(ScalarKind::Bool)),
+        ("<null><uint8>", Some(byte)),
+        ("<float32><null>", None),
+        ("<uint8><boolean>", None),
+        ("<uint8><boolean><null>", None),
+    ] {
+        let code = format!("d:@\"debug\";f:(n{ty}){{n.{{a:$;d.panic(\"stop\");b:$}}}}");
+        let (mut checker, reports) = checked(&code, false);
+        let (&point, op) = checker.dispatch_ops.first_key_value().unwrap();
+        let (input, owner, local) = (op.input, op.owner, op.local);
+        let (_, Effect::Dispatch(observed)) = &reports.effects[&point] else {
+            panic!()
+        };
+        assert!(observed.initialized && !observed.result);
+        let reads: Vec<_> = checker
+            .local_reads
+            .iter()
+            .filter(|(_, read)| read.local == local)
+            .map(|(&point, read)| (point, read.span.start))
+            .collect();
+        assert_eq!(reads.len(), 2);
+        for (read, start) in reads {
+            let expected = kind
+                .filter(|_| start == code.find('$').unwrap())
+                .map(|kind| {
+                    (
+                        input,
+                        Scalar {
+                            kind,
+                            nullable: true,
+                        },
+                    )
+                });
+            assert_eq!(
+                checker
+                    .read_scalar_receiver_input(&reports, read, owner, Span::default())
+                    .unwrap(),
+                expected,
+                "{ty}"
+            );
+        }
+    }
+}
+
+#[test]
 pub(crate) fn receiver_inputs_keep_nested_scopes_owners_and_ordinary_initializer_exclusion() {
     for source in [
         "v:3.{nested:{copy:$;->$};inner:$.{->$};->$}",

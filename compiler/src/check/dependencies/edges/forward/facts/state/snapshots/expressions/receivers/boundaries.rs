@@ -78,13 +78,7 @@ pub(super) fn replay(
     obs.records.insert(dispatch, op.block);
     let receiver = match reports.record_receivers.get(&dispatch) {
         Some(record) => observations::Receiver::Record(record),
-        None => {
-            let crate::check::dependencies::bodies::completion::Shape::Scalar(kind) = op.receiver
-            else {
-                panic!()
-            };
-            observations::Receiver::Scalar(kind)
-        }
+        None => observations::Receiver::Scalar(op.scalar.unwrap()),
     };
     obs.dispatch_inputs.insert(
         op.block,
@@ -166,7 +160,12 @@ pub(crate) fn dispatch_receiver_publication_rejects_stale_histories() {
                     }
                     6 => {
                         obs.dispatch_inputs.values_mut().next().unwrap().receiver =
-                            observations::Receiver::Scalar(ScalarKind::Bool)
+                            observations::Receiver::Scalar(
+                                crate::check::dependencies::bodies::Scalar {
+                                    kind: ScalarKind::Bool,
+                                    nullable: false,
+                                },
+                            )
                     }
                     7 => {
                         obs.dispatch_inputs.values_mut().next().unwrap().source =

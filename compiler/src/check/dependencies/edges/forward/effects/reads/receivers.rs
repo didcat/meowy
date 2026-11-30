@@ -1,5 +1,9 @@
 use super::*;
-use crate::check::dependencies::{ScalarKind, bodies::completion::Shape, grouped::MAX_GROUPS};
+use crate::check::dependencies::{
+    ScalarKind,
+    bodies::{Scalar, completion::Shape},
+    grouped::MAX_GROUPS,
+};
 
 mod scope;
 mod shared;
@@ -11,11 +15,29 @@ pub(super) struct Receiver {
     pub(self) local: crate::hir::LocalId,
     pub(self) block: crate::hir::BlockId,
     pub(self) shape: Shape,
+    pub(self) scalar: Option<Scalar>,
     pub(self) shared_primary: Option<ScalarKind>,
     pub(self) span: Span,
 }
 
 impl Checker {
+    pub(in super::super::super) fn read_scalar_receiver_input(
+        &mut self,
+        reports: &Reports,
+        id: PointId,
+        owner: usize,
+        span: Span,
+    ) -> Result<Option<(PointId, Scalar)>> {
+        let Some(source) = self.receiver_read(reports, id, owner, span)? else {
+            return Ok(None);
+        };
+        let Some(scalar) = source.scalar else {
+            return Ok(None);
+        };
+        let input = self.receiver_input(reports, id, owner, source, span)?;
+        Ok(Some((input, scalar)))
+    }
+
     pub(in super::super::super) fn read_receiver_input(
         &mut self,
         reports: &Reports,
@@ -165,6 +187,7 @@ impl Checker {
             local: op.local,
             block: op.block,
             shape: op.receiver,
+            scalar: op.scalar,
             shared_primary,
             span: op.span,
         }))

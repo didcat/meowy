@@ -130,15 +130,14 @@ impl Checker {
                 }
                 Receiver::Record(record)
             }
-            Shape::Scalar(kind) => {
-                let scalar = Scalar {
-                    kind,
-                    nullable: false,
-                };
-                if scalar.shape().is_none() {
+            Shape::Scalar(_) => {
+                let Some(scalar) = op.scalar else {
                     return Ok(None);
+                };
+                if scalar.shape() != Some(op.receiver) {
+                    return Err(invalid(span));
                 }
-                Receiver::Scalar(kind)
+                Receiver::Scalar(scalar)
             }
             _ => return Ok(None),
         };

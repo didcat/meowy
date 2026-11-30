@@ -51,8 +51,8 @@ impl Snapshots {
         }
         let (block, kind, fact) =
             match observations.dispatch_input(dispatch, source_at_init, span)? {
-                observations::Receiver::Scalar(kind) => {
-                    (None, kind, self.expressions.get(&op.input))
+                observations::Receiver::Scalar(scalar) => {
+                    (None, scalar.kind, self.expressions.get(&op.input))
                 }
                 observations::Receiver::Record(input) => {
                     if !flow.spend(9) {
