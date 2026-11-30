@@ -1,0 +1,28 @@
+debug : @"debug"
+
+choose <uint8><null> : (present <boolean>) {
+    debug.print("choose")
+    | present | -> 255
+}
+
+show : (present <boolean>) {
+    number <uint8><null> := choose(present).{ -> $ }
+    saved : number.{
+        number = 7
+        -> $
+    }
+    | saved <null> | debug.print("absent")
+    | saved <uint8> | debug.print(saved)
+    | number <uint8> | debug.print(number)
+}
+
+show(false)
+show(true)
+
+flag <boolean><null> := false
+saved : flag.{
+    flag = null
+    -> $
+}
+| saved <boolean> | debug.print(saved)
+| flag <null> | debug.print("cleared")

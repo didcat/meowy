@@ -14,9 +14,9 @@ initialization has no receiver or dispatch result.
 
 ## Next steps
 
-1. Pin the runtime output for nullable booleans and integers across a source
-   write, including the saved value and panic code when the dispatch stops.
-2. Run both profiles and the full repository gate, then update the handoff.
+1. Link the structural evidence for nullable dispatch in the conformance
+   inventory and describe the supported receivers in the compiler notes.
+2. Run the full repository gate and update the project handoff.
 
 ## Validation
 
@@ -25,6 +25,11 @@ all supported integer widths, exact work and storage limits, stopped arguments,
 and the last read before a panic. Unsupported unions and missing input histories
 remain unknown. Root entry qualification requires a direct, initialized stopping
 dispatch and preserves the existing stopped binary-operand boundary.
+
+Both nullable dispatch fixtures and four existing dispatch cases passed in debug
+and release. The normal case prints the saved null, `255` and `false` values
+after source writes. The stopped case prints `-128` and exits with P006.
+The conformance catalog check passed for all 525 fixtures.
 
 The preceding full gate passed all 14 checks on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
 Conformance passed 504 required cases in both profiles, with 19 pinned gaps and

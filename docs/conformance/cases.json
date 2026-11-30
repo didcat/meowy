@@ -5538,6 +5538,28 @@
         "stdout": "receiver\n13\n7\n11\nfalse\nnull\n"
       },
       "reference": "../reference/values-and-blocks.md#dispatch"
+    },
+    {
+      "id": "dispatch_nullable_receiver",
+      "phase": "run",
+      "source": "sources/dispatch_nullable_receiver.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "choose\nabsent\n7\nchoose\n255\n7\nfalse\ncleared\n"
+      },
+      "reference": "../reference/values-and-blocks.md#dispatch"
+    },
+    {
+      "id": "dispatch_nullable_receiver_stop",
+      "phase": "run",
+      "source": "sources/dispatch_nullable_receiver_stop.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "-128\n",
+        "panic": "P006",
+        "exit": 1
+      },
+      "reference": "../reference/values-and-blocks.md#dispatch"
     }
   ]
 }

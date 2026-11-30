@@ -1,0 +1,11 @@
+debug : @"debug"
+
+number <int8><null> := -128
+number.{
+    number = null
+    saved : $
+    | saved <int8> | debug.print(saved)
+    debug.panic("stop")
+    debug.print("after panic")
+}
+debug.print("after dispatch")
