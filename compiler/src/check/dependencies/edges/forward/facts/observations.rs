@@ -24,9 +24,10 @@ pub(super) enum Receiver<'a> {
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(super) struct RecordEntry<'a> {
+pub(super) struct DispatchEntry<'a> {
     pub(super) point: PointId,
-    pub(super) record: &'a super::super::receivers::Record,
+    pub(super) source: &'a (usize, Effect),
+    pub(super) receiver: Receiver<'a>,
     pub(super) control: Option<bool>,
 }
 
@@ -38,7 +39,7 @@ pub(super) struct Observations<'a, 'd> {
     pub(super) forwarded: HashMap<Port, Forward>,
     pub(super) primaries: HashMap<Port, Primary>,
     pub(super) records: HashMap<PointId, hir::BlockId>,
-    pub(super) record_inputs: HashMap<hir::BlockId, RecordEntry<'a>>,
+    pub(super) dispatch_inputs: HashMap<hir::BlockId, DispatchEntry<'a>>,
     pub(super) guards: guards::Inputs,
     pub(super) logical: HashMap<Port, Logical>,
     pub(super) calls: Option<&'d super::super::arguments::Mutations>,
@@ -51,8 +52,8 @@ pub(super) struct Observations<'a, 'd> {
 
 impl<'a, 'd> Observations<'a, 'd> {
     pub(super) fn entry_control(&self, block: hir::BlockId) -> Option<(usize, Option<bool>)> {
-        if let Some(entry) = self.record_inputs.get(&block) {
-            return Some((entry.record.owner, entry.control));
+        if let Some(entry) = self.dispatch_inputs.get(&block) {
+            return Some((entry.source.0, entry.control));
         }
         self.completion
             .bodies
@@ -71,18 +72,21 @@ impl<'a, 'd> Observations<'a, 'd> {
         let (owner, Effect::Dispatch(op)) = source else {
             return Err(invalid(span));
         };
-        if !op.initialized {
+        let entry = self
+            .dispatch_inputs
+            .get(&op.block)
+            .ok_or_else(|| invalid(span))?;
+        if !op.initialized || entry.point != point || !std::ptr::eq(entry.source, source) {
             return Err(invalid(span));
         }
-        match (op.receiver, self.record_inputs.get(&op.block)) {
-            (Shape::Scalar(kind), None) => Ok(Receiver::Scalar(kind)),
-            (Shape::Record { .. }, Some(entry))
-                if entry.point == point
-                    && entry.record.owner == *owner
-                    && entry.record.input == op.input
-                    && entry.record.local == op.local =>
+        match (op.receiver, entry.receiver) {
+            (Shape::Scalar(kind), Receiver::Scalar(saved)) if kind == saved => Ok(entry.receiver),
+            (Shape::Record { .. }, Receiver::Record(record))
+                if record.owner == *owner
+                    && record.input == op.input
+                    && record.local == op.local =>
             {
-                Ok(Receiver::Record(entry.record))
+                Ok(entry.receiver)
             }
             _ => Err(invalid(span)),
         }
@@ -96,7 +100,7 @@ impl<'a, 'd> Observations<'a, 'd> {
             forwarded: HashMap::new(),
             primaries: HashMap::new(),
             records: HashMap::new(),
-            record_inputs: HashMap::new(),
+            dispatch_inputs: HashMap::new(),
             guards: guards::Inputs::new(),
             logical: HashMap::new(),
             calls: None,

@@ -19,8 +19,7 @@ impl Checker {
         if reports.results.len() > MAX_EDGES || !self.flow.spend(reports.results.len() + 1) {
             return Err(budget(span));
         }
-        self.record_dispatch_entries(reports, graph, observations, span, parts)?;
-        let count = observations.scopes.len();
+        self.scalar_dispatch_entries(reports, graph, observations, span, parts)?;
         for (&block, &(owner, ref result)) in &reports.results {
             let Some(point) = result.dispatch else {
                 continue;
@@ -40,47 +39,27 @@ impl Checker {
                 return Err(invalid(span));
             }
             let body = self.bodies.get(&block).ok_or_else(|| invalid(span))?;
-            let entry = observations.record_inputs.get(&block);
             let record_result = matches!(body.completion.result, Shape::Record { .. });
-            if !record_result && body.scalar.is_none() {
-                continue;
-            }
             let Some(scalar) = self.scalar_scope_type(block, span)? else {
                 continue;
             };
             self.validate_result_report(reports, block, owner, result, span)?;
-            if let Some(entry) = entry {
-                if entry.point != point || entry.record.owner != owner {
-                    return Err(invalid(span));
-                }
-            } else if matches!(op.receiver, Shape::Record { .. })
-                || !self.scalar_dispatch_receiver(reports, point, block, owner, span)?
-                || !self.scalar_dispatch_prefix(graph, point, block, owner, span)?
-            {
+            let Some(entry) = observations.dispatch_inputs.get(&block) else {
                 continue;
+            };
+            if entry.point != point || !std::ptr::eq(entry.source, source) {
+                return Err(invalid(span));
             }
             if !self.scalar_dispatch_end(graph, point, block, owner, span)? {
                 continue;
             }
-            let control = match entry {
-                Some(entry) => entry.control,
-                None => super::super::super::super::controls::dependency(
-                    point,
-                    owner,
-                    op.control,
-                    &self.points,
-                    &self.branch_inputs,
-                    &mut self.flow,
-                )
-                .map_err(|error| error.diagnostic("scalar-dispatch", span))?,
-            };
             let scope = scopes::Scope {
                 owner,
                 parent: Some(point),
                 scalar,
                 normal: true,
                 result: true,
-                control,
+                control: entry.control,
             };
             let operation = Port::Operation(point);
             let normal = Port::Normal(point);
@@ -94,13 +73,8 @@ impl Checker {
             {
                 return Err(invalid(span));
             }
-            *parts = parts
-                .checked_sub(2 + usize::from(entry.is_none()))
-                .ok_or_else(|| budget(span))?;
+            *parts = parts.checked_sub(2).ok_or_else(|| budget(span))?;
             self.insert_scalar_slot(graph, block, scope, &mut observations.slots, span, parts)?;
-            if entry.is_none() && observations.sources.insert(operation, source).is_some() {
-                return Err(invalid(span));
-            }
             observations.scopes.insert(block, scope);
             if record_result {
                 observations.records.insert(point, block);
@@ -115,7 +89,7 @@ impl Checker {
                 );
             }
         }
-        if observations.scopes.len() != count || !observations.record_inputs.is_empty() {
+        if !observations.dispatch_inputs.is_empty() {
             self.scalar_dispatch_reads(reports, graph, observations, span, parts)?;
         }
         Ok(())

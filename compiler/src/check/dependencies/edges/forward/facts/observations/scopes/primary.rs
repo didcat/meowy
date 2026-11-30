@@ -69,6 +69,7 @@ impl Checker {
                 .ok_or_else(|| invalid(span))?;
             return Ok(self
                 .scalar_dispatch_receiver(reports, point, slot.block, owner, span)?
+                .is_some()
                 .then_some(slot));
         }
         if reports.record_receivers.is_empty() {
@@ -77,14 +78,14 @@ impl Checker {
         self.receiver_primary_slot(reports, input, owner, kind, span)
     }
 
-    pub(in super::super::super) fn scalar_dispatch_receiver(
+    pub(in super::super::super) fn scalar_dispatch_receiver<'a>(
         &mut self,
-        reports: &Reports,
+        reports: &'a Reports,
         point: PointId,
         block: hir::BlockId,
         owner: usize,
         span: Span,
-    ) -> Result<bool> {
+    ) -> Result<Option<Receiver<'a>>> {
         if !self.flow.spend(
             reports.receivers.len().checked_ilog2().unwrap_or(0) as usize
                 + reports.effects.len().checked_ilog2().unwrap_or(0) as usize
@@ -99,9 +100,9 @@ impl Checker {
             return Err(invalid(span));
         }
         if !op.initialized {
-            return Ok(false);
+            return Ok(None);
         }
-        match op.receiver {
+        let receiver = match op.receiver {
             Shape::Record { .. } => {
                 if !self.flow.spend(
                     reports.record_receivers.len().checked_ilog2().unwrap_or(0) as usize
@@ -111,7 +112,7 @@ impl Checker {
                     return Err(budget(span));
                 }
                 let Some(record) = reports.record_receivers.get(&point) else {
-                    return Ok(false);
+                    return Ok(None);
                 };
                 if (record.owner, record.local, record.input) != (owner, op.local, op.input)
                     || self.record_input_block(reports, op.input, owner, record.kind, span)?
@@ -127,6 +128,7 @@ impl Checker {
                 {
                     return Err(invalid(span));
                 }
+                Receiver::Record(record)
             }
             Shape::Scalar(kind) => {
                 let scalar = Scalar {
@@ -134,18 +136,19 @@ impl Checker {
                     nullable: false,
                 };
                 if scalar.shape().is_none() {
-                    return Ok(false);
+                    return Ok(None);
                 }
+                Receiver::Scalar(kind)
             }
-            _ => return Ok(false),
-        }
-        let Some(receiver) = reports.receivers.get(&op.local) else {
-            return Ok(false);
+            _ => return Ok(None),
         };
-        if *receiver != (owner, point, None) {
+        let Some(registered) = reports.receivers.get(&op.local) else {
+            return Ok(None);
+        };
+        if *registered != (owner, point, None) {
             return Err(invalid(span));
         }
-        Ok(true)
+        Ok(Some(receiver))
     }
 }
 

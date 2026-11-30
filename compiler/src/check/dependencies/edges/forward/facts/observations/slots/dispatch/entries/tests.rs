@@ -2,6 +2,55 @@ use super::*;
 use crate::check::dependencies::edges::forward::facts::observations::tests::context;
 
 #[test]
+pub(crate) fn primitive_dispatch_entries_keep_initialization_and_scalar_results_independent() {
+    for (initialized, returned) in [(true, true), (true, false), (false, true), (false, false)] {
+        let (mut checker, mut reports, ports) = context("n:=7;out:n.{n=9;->$}");
+        let (&point, op) = checker.dispatch_ops.first_key_value().unwrap();
+        let block = op.block;
+        let (_, Effect::Dispatch(op)) = reports.effects.get_mut(&point).unwrap() else {
+            panic!()
+        };
+        op.initialized = initialized;
+        op.result = returned;
+        if !returned {
+            reports.results.remove(&block);
+        }
+        let (mut graph, _) = checker
+            .scalar_graph(&reports, ports, Span::default(), MAX_EDGES)
+            .unwrap();
+        for (stage, seen) in [
+            (Port::Operation(point), initialized),
+            (Port::Normal(point), returned),
+        ] {
+            if !seen {
+                graph.nodes.remove(&stage);
+            }
+        }
+        let defs = definitions::Definitions::default();
+        let (obs, _) = checker
+            .scalar_slot_observations(
+                &reports,
+                &graph,
+                Observations::new(&defs),
+                Span::default(),
+                MAX_EDGES,
+            )
+            .unwrap();
+        assert_eq!(obs.dispatch_inputs.contains_key(&block), initialized);
+        assert_eq!(
+            obs.sources.contains_key(&Port::Operation(point)),
+            initialized
+        );
+        assert_eq!(obs.slots.contains_key(&block), initialized && returned);
+        assert_eq!(
+            obs.forwarded.contains_key(&Port::Normal(point)),
+            initialized && returned
+        );
+        assert!(!obs.records.contains_key(&point));
+    }
+}
+
+#[test]
 pub(crate) fn record_entries_require_the_receiver_but_admit_it_before_a_stopped_tail() {
     for (tail, record) in [
         ("->3;->mark:false", Some(true)),
@@ -35,7 +84,7 @@ pub(crate) fn record_entries_require_the_receiver_but_admit_it_before_a_stopped_
                     MAX_EDGES,
                 )
                 .unwrap();
-            assert_eq!(obs.record_inputs.contains_key(&block), reached);
+            assert_eq!(obs.dispatch_inputs.contains_key(&block), reached);
             assert_eq!(obs.sources.contains_key(&init), reached);
             assert_eq!(
                 obs.records.contains_key(&point),

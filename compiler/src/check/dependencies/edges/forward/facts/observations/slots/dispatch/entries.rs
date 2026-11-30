@@ -1,7 +1,7 @@
 use super::*;
 
 impl Checker {
-    pub(super) fn record_dispatch_entries<'a>(
+    pub(super) fn scalar_dispatch_entries<'a>(
         &mut self,
         reports: &'a Reports,
         graph: &graph::Graph<'_>,
@@ -9,68 +9,88 @@ impl Checker {
         span: Span,
         parts: &mut usize,
     ) -> Result<()> {
-        if reports.record_receivers.is_empty() {
-            return Ok(());
-        }
-        if reports.record_receivers.len() > MAX_EDGES
-            || !self.flow.spend(reports.record_receivers.len() + 1)
-        {
+        if reports.receivers.len() > MAX_EDGES || !self.flow.spend(reports.receivers.len() + 1) {
             return Err(budget(span));
         }
-        for (&point, record) in &reports.record_receivers {
-            if !self
-                .flow
-                .spend(reports.effects.len().checked_ilog2().unwrap_or(0) as usize + 8)
-            {
+        for (&local, &(owner, point, shared)) in &reports.receivers {
+            if !self.flow.spend(
+                reports.effects.len().checked_ilog2().unwrap_or(0) as usize
+                    + self.dispatch_ops.len().checked_ilog2().unwrap_or(0) as usize
+                    + 9,
+            ) {
                 return Err(budget(span));
             }
-            let source = reports.effects.get(&point).ok_or_else(|| invalid(span))?;
-            let (owner, Effect::Dispatch(op)) = source else {
+            let captured = self.dispatch_ops.get(&point).ok_or_else(|| invalid(span))?;
+            if captured.local != local
+                || captured.owner != owner
+                || captured.shared_primary != shared
+            {
+                return Err(invalid(span));
+            }
+            let init = Port::Operation(point);
+            let normal = Port::Normal(point);
+            let Some(source) = reports.effects.get(&point) else {
+                if graph.nodes.contains_key(&init) || graph.nodes.contains_key(&normal) {
+                    return Err(invalid(span));
+                }
+                continue;
+            };
+            let (reported, Effect::Dispatch(op)) = source else {
                 return Err(invalid(span));
             };
-            let init = Port::Operation(point);
-            if op.initialized != graph.nodes.contains_key(&init)
-                || op.result != graph.nodes.contains_key(&Port::Normal(point))
+            if *reported != owner
+                || op.block != captured.block
+                || op.local != local
+                || op.initialized != graph.nodes.contains_key(&init)
+                || op.result != graph.nodes.contains_key(&normal)
             {
                 return Err(invalid(span));
             }
             if !op.initialized {
                 continue;
             }
-            self.dispatch_result_body(reports, point, *owner, span)?;
-            if !matches!(op.receiver, Shape::Record { .. }) {
-                return Err(invalid(span));
-            }
-            if !self.scalar_dispatch_receiver(reports, point, op.block, *owner, span)?
-                || !self.scalar_dispatch_prefix(graph, point, op.block, *owner, span)?
-            {
+            let Some(receiver) =
+                self.scalar_dispatch_receiver(reports, point, op.block, owner, span)?
+            else {
+                continue;
+            };
+            self.dispatch_result_body(reports, point, owner, span)?;
+            if !self.scalar_dispatch_prefix(graph, point, op.block, owner, span)? {
                 continue;
             }
             let control = super::super::super::super::super::controls::dependency(
                 point,
-                *owner,
+                owner,
                 op.control,
                 &self.points,
                 &self.branch_inputs,
                 &mut self.flow,
             )
-            .map_err(|error| error.diagnostic("record-receiver", span))?;
-            if observations.forwarded.contains_key(&init)
+            .map_err(|error| {
+                error.diagnostic(
+                    match receiver {
+                        Receiver::Scalar(_) => "scalar-dispatch",
+                        Receiver::Record(_) => "record-receiver",
+                    },
+                    span,
+                )
+            })?;
+            if observations.dispatch_inputs.contains_key(&op.block)
+                || observations.sources.contains_key(&init)
+                || observations.forwarded.contains_key(&init)
                 || observations.logical.contains_key(&init)
             {
                 return Err(invalid(span));
             }
             *parts = parts.checked_sub(2).ok_or_else(|| budget(span))?;
-            let entry = RecordEntry {
+            let entry = DispatchEntry {
                 point,
-                record,
+                source,
+                receiver,
                 control,
             };
-            if observations.record_inputs.insert(op.block, entry).is_some()
-                || observations.sources.insert(init, source).is_some()
-            {
-                return Err(invalid(span));
-            }
+            observations.dispatch_inputs.insert(op.block, entry);
+            observations.sources.insert(init, source);
         }
         Ok(())
     }

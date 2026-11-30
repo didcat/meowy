@@ -4,6 +4,41 @@ use super::*;
 pub(super) const SCALAR: &str = "n:=7;r:n.{n=9;->$;->tag:true}";
 pub(super) const RECORD: &str = "n:=7;r:{->n;->tag:false};r.{n=9;$;->3;->mark:true}";
 
+#[test]
+pub(crate) fn primitive_receiver_reads_survive_a_later_stop_without_a_dispatch_result() {
+    let code = "d:@\"debug\";f:(flag<boolean>){n:=7;|flag|n.{n=9;$;d.panic(\"stop\");$};n}";
+    let (mut checker, _, _, snapshots) = capture(code);
+    let (&point, op) = checker.dispatch_ops.first_key_value().unwrap();
+    let mut reads: Vec<_> = checker
+        .local_reads
+        .iter()
+        .filter(|(_, read)| read.local == op.local)
+        .collect();
+    reads.sort_by_key(|(_, read)| read.span.start);
+    assert_eq!(reads.len(), 2);
+    let first = snapshots.expressions[reads[0].0].value.as_ref().unwrap();
+    assert_eq!(
+        first.domain,
+        Domain::integer(7, &mut checker.flow, Span::default()).unwrap()
+    );
+    assert_eq!(
+        first.origin,
+        snapshots.expressions[&op.input]
+            .value
+            .as_ref()
+            .unwrap()
+            .origin
+    );
+    assert!(!snapshots.expressions.contains_key(reads[1].0));
+    assert!(!snapshots.expressions.contains_key(&point));
+
+    let (checker, _, _, snapshots) =
+        capture("d:@\"debug\";stop<never>:(){d.panic(\"stop\")};out:stop().{->7}");
+    let point = *checker.dispatch_ops.first_key_value().unwrap().0;
+    assert!(snapshots.after(Port::Operation(point)).is_none());
+    assert!(!snapshots.expressions.contains_key(&point));
+}
+
 pub(super) fn take_fact(snapshots: &mut Snapshots, read: PointId) -> (Option<hir::BlockId>, Fact) {
     if let Some((block, fact)) = snapshots.records.remove(&read) {
         (Some(block), fact)
@@ -41,16 +76,25 @@ pub(super) fn replay(
     let defs = definitions::Definitions::default();
     let mut obs = observations::Observations::new(&defs);
     obs.records.insert(dispatch, op.block);
-    if let Some(record) = reports.record_receivers.get(&dispatch) {
-        obs.record_inputs.insert(
-            op.block,
-            observations::RecordEntry {
-                point: dispatch,
-                record,
-                control: Some(false),
-            },
-        );
-    }
+    let receiver = match reports.record_receivers.get(&dispatch) {
+        Some(record) => observations::Receiver::Record(record),
+        None => {
+            let crate::check::dependencies::bodies::completion::Shape::Scalar(kind) = op.receiver
+            else {
+                panic!()
+            };
+            observations::Receiver::Scalar(kind)
+        }
+    };
+    obs.dispatch_inputs.insert(
+        op.block,
+        observations::DispatchEntry {
+            point: dispatch,
+            source: &reports.effects[&dispatch],
+            receiver,
+            control: Some(false),
+        },
+    );
     for point in [dispatch, read] {
         obs.sources
             .insert(Port::Operation(point), &reports.effects[&point]);
@@ -103,15 +147,12 @@ pub(crate) fn dispatch_receiver_publication_reserves_exact_work_and_payload() {
 #[test]
 pub(crate) fn dispatch_receiver_publication_rejects_stale_histories() {
     for source in [SCALAR, RECORD] {
-        for fault in 0..5 {
+        for fault in 0..6 {
             replay(source, |checker, snapshots, read, mut forward, obs| {
                 match fault {
                     0 => forward.owner += 1,
                     1 => forward.control = !forward.control,
-                    2 if source == RECORD => obs.record_inputs.clear(),
-                    2 => {
-                        obs.sources.remove(&forward.input);
-                    }
+                    2 => obs.dispatch_inputs.clear(),
                     3 => snapshots.rows.get_mut(&forward.input).unwrap().control = None,
                     4 => {
                         snapshots
@@ -119,6 +160,9 @@ pub(crate) fn dispatch_receiver_publication_rejects_stale_histories() {
                             .get_mut(&Port::Operation(read))
                             .unwrap()
                             .after = Value::Missing
+                    }
+                    5 => {
+                        obs.sources.remove(&forward.input);
                     }
                     _ => unreachable!(),
                 }
@@ -137,8 +181,11 @@ pub(crate) fn dispatch_receiver_publication_rejects_stale_histories() {
 pub(crate) fn record_receiver_publication_checks_source_identity_and_value() {
     for fault in 0..4 {
         replay(RECORD, |checker, snapshots, read, forward, obs| {
-            let entry = *obs.record_inputs.values().next().unwrap();
-            let input = entry.record.input;
+            let entry = obs.dispatch_inputs.values().next().unwrap();
+            let observations::Receiver::Record(record) = entry.receiver else {
+                panic!()
+            };
+            let input = record.input;
             match fault {
                 0 => {
                     snapshots.records.remove(&input);
@@ -169,7 +216,7 @@ pub(crate) fn record_receiver_publication_checks_source_identity_and_value() {
             if fault < 2 {
                 result.unwrap();
                 let (block, fact) = &snapshots.records[&read];
-                assert_eq!(*block, entry.record.block);
+                assert_eq!(*block, record.block);
                 assert!(fact.value.is_none());
                 assert!(!snapshots.expressions.contains_key(&read));
             } else {

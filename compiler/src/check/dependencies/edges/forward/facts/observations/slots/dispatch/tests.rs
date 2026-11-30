@@ -50,7 +50,7 @@ pub(crate) fn dispatch_record_slots_require_receiver_initialization_and_body_com
         );
         assert_eq!(
             obs.sources.contains_key(&Port::Operation(point)),
-            missing == 0
+            matches!(missing, 0 | 3 | 4)
         );
     }
 }
@@ -109,7 +109,15 @@ pub(crate) fn dispatch_record_slots_and_receiver_reads_share_exact_limits() {
     let work = checker.flow.work - start;
     let used = MAX_EDGES - left;
     assert_eq!(expected.slots.len(), 2);
-    assert_eq!(expected.record_inputs.len(), 1);
+    assert_eq!(expected.dispatch_inputs.len(), 2);
+    assert_eq!(
+        expected
+            .dispatch_inputs
+            .values()
+            .filter(|entry| matches!(entry.receiver, Receiver::Record(_)))
+            .count(),
+        1
+    );
     assert_eq!(expected.forwarded.len(), 2);
     for (room, short, pass) in [(used - 1, 0, false), (used, 1, false), (used, 0, true)] {
         checker.flow.work = crate::flow::MAX_PROOF_WORK - work + short;
