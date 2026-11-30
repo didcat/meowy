@@ -2408,19 +2408,26 @@ leave the value unavailable, and stale identities fail before publication.
 Wider unions, arithmetic, restarts and executable proof queries still need separate
 qualification.
 
-A dispatch with a null, boolean or supported integer receiver can publish its
-record's primary when every result slot has an immutable, supported scalar layout.
-The receiver must initialize and the body must complete through their original
-edges. The completed result uses the body's emitted primary, which can differ
-from the receiver. Stopped receivers and bodies publish no record result.
+A dispatch with a null, boolean or supported integer receiver can publish the
+body's emitted scalar or nullable scalar directly. It can also publish a record's
+primary when every result slot has an immutable, supported scalar layout.
+The result comes from the body's completed slot and can differ from the receiver.
 
-Inside that dispatch, `$` reads the value saved when its receiver initialized.
+Inside that dispatch, `$` reads the value and origin saved at receiver initialization.
 The read checks its current storage and control history as well as the saved
 input. A write to the source local leaves the saved domain and origin intact.
 Each nested dispatch has its own receiver. Whole-record copies and scalar or
 nullable conversions preserve the primary, including writes after emission.
 The required source case checks that the receiver runs once and that both
 conversions print the saved value. [Saved dispatch primary](../../docs/conformance/sources/dispatch_saved_primary.mwy)
+
+A normally completed empty body contributes null at its own dispatch point.
+When a guard can either emit or omit the primary, a nullable result includes
+both alternatives. If the body stops, earlier receiver reads retain their saved
+values. A missing storage or completion history leaves the result unavailable.
+The direct-result case checks nested receivers, writes before and after emission,
+an independent boolean result and an empty body.
+[Primitive dispatch results](../../docs/conformance/sources/dispatch_scalar_result.mwy)
 
 The scalar analysis qualifies an immutable record receiver when its producer
 and checked receiver type have the same complete layout. Every slot must be
