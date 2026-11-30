@@ -16,8 +16,8 @@ their body's emitted value. A later stop preserves earlier reads only.
 
 ## Next steps
 
-1. Register the saved record receiver as a required native source case.
-2. Refresh the structural evidence and run the full repository gate.
+1. Refresh the structural evidence for record receivers and the foundation guide.
+2. Run the full repository gate and update the handoff.
 
 ## Validation
 
@@ -25,8 +25,9 @@ The baseline reproduced a missing dispatch result for an immutable record input.
 All 3,836 library tests pass. Exact work and payload limits cover the receiver
 index, graph observations and record publication. A stale owner or source block
 fails before publication, and missing or incompatible values stay unavailable.
-The native example produced the expected inner `13`, saved outer `7` and updated
-local `11` in debug and release.
+The required `dispatch_saved_record_receiver` case produced the expected inner
+`13`, saved outer `7` and updated local `11` in debug and release. Both stopped
+dispatch cases and the wrong-type case passed their original expectations.
 
 The previous full gate passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
 Conformance passed 502 required cases in both profiles, with 19 pinned gaps and

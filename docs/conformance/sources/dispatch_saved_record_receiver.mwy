@@ -1,0 +1,33 @@
+debug : @"debug"
+
+number := 7
+row : {
+    -> number
+    -> marked : true
+    debug.print("saved")
+}
+copy : row
+number = 9
+other : { -> 13; -> marked : false }
+
+result : copy.{
+    number = 11
+    inner : other.{
+        value <int32> : $
+        -> value
+    }
+    debug.print(inner)
+
+    alias : $
+    plain <int32> : alias
+    maybe <int32><null> : $
+    debug.print(plain)
+    | maybe <int32> | debug.print(maybe)
+    -> plain
+    -> tag : true
+}
+
+final_value <int32> : result
+debug.print(final_value)
+debug.print(number)
+debug.print(row.marked)
