@@ -2408,9 +2408,10 @@ leave the value unavailable, and stale identities fail before publication.
 Wider unions, arithmetic, restarts and executable proof queries still need separate
 qualification.
 
-A dispatch with a null, boolean or supported integer receiver can publish the
-body's emitted scalar or nullable scalar directly. It can also publish a record's
-primary when every result slot has an immutable, supported scalar layout.
+A dispatch with a null, boolean, supported integer, nullable boolean or nullable
+integer receiver can publish the body's emitted scalar or nullable scalar
+directly. It can also publish a record's primary when every result slot has
+an immutable, supported scalar layout.
 The result comes from the body's completed slot and can differ from the receiver.
 
 Inside that dispatch, `$` reads the value and origin saved at receiver initialization.
@@ -2428,6 +2429,14 @@ values. A missing storage or completion history leaves the result unavailable.
 The direct-result case checks nested receivers, writes before and after emission,
 an independent boolean result and an empty body.
 [Primitive dispatch results](../../docs/conformance/sources/dispatch_scalar_result.mwy)
+
+For nullable receivers, the checked binding supplies the exact boolean or
+integer member type. At each `$` read the analysis can retain a known null,
+the non-null values, or their union across paths. An input that stops before
+initialization supplies no receiver. A direct dispatch that stops its enclosing
+function or program can still supply a saved value to a read before the panic.
+[Nullable receiver across writes](../../docs/conformance/sources/dispatch_nullable_receiver.mwy) ·
+[Saved read before panic](../../docs/conformance/sources/dispatch_nullable_receiver_stop.mwy)
 
 The scalar analysis qualifies an immutable record receiver when its producer
 and checked receiver type have the same complete layout. Every slot must be

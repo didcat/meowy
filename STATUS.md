@@ -2,10 +2,10 @@
 
 ## Active work
 
-The compiler tracks direct scalar and nullable results from dispatches with null,
-boolean and integer receivers. Each `$` read keeps the saved receiver across
-writes. The next slice covers nullable boolean and integer values used as
-receivers. [Compiler handoff](compiler/STATUS.md#next-steps)
+The compiler tracks nullable boolean and integer dispatch receivers. A `$`
+read keeps the value saved before a write to the source local. The next slice
+covers calls declared to return a nullable boolean or integer.
+[Compiler handoff](compiler/STATUS.md#next-steps)
 
 ## Project handoff
 
@@ -23,8 +23,8 @@ define the remaining scope.
 
 ## Verification
 
-`make test LOG_DIR=build/verification-primitive-dispatch-results` passed all 14 groups.
-The suite passed 3,849 library tests, 925 native tests and 86 Python tests. Runtime
+`make test LOG_DIR=build/verification-nullable-dispatch-receivers` passed all 14 groups.
+The suite passed 3,859 library tests, 925 native tests and 86 Python tests. Runtime
 debug, release and sanitizer profiles each passed 100 regular cases plus subprocess
-probes. In debug and release, 504 required conformance cases passed, 19 pinned
+probes. In debug and release, 506 required conformance cases passed, 19 pinned
 gaps remained and zero cases failed. `make test-strict` requires every case to pass.

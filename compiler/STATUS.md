@@ -14,9 +14,13 @@ initialization has no receiver or dispatch result.
 
 ## Next steps
 
-1. Link the structural evidence for nullable dispatch in the conformance
-   inventory and describe the supported receivers in the compiler notes.
-2. Run the full repository gate and update the project handoff.
+1. Capture the exact nullable boolean or integer return type from a checked
+   function signature. Test same-shape changes to the member type, width and
+   signedness. [Invocation metadata](src/check/dependencies/invocations.rs)
+2. Use the declared nullable domain for a completed call with qualified inputs.
+   Check independent call origins, stopped arguments, mixed unions and exact
+   budgets before qualifying a call used as a dispatch receiver.
+   [Call result observations](src/check/dependencies/edges/forward/facts/observations/call_results.rs)
 
 ## Validation
 
@@ -27,13 +31,14 @@ remain unknown. Root entry qualification requires a direct, initialized stopping
 dispatch and preserves the existing stopped binary-operand boundary.
 
 Both nullable dispatch fixtures and four existing dispatch cases passed in debug
-and release. The normal case prints the saved null, `255` and `false` values
-after source writes. The stopped case prints `-128` and exits with P006.
+and release. After source writes, the normal case prints `absent` for the null
+path, `255` for the present path and `false` for the boolean. The stopped case
+prints `-128` and exits with status 1 and panic P006.
 The conformance catalog check passed for all 525 fixtures.
 
-The preceding full gate passed all 14 checks on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
-Conformance passed 504 required cases in both profiles, with 19 pinned gaps and
-zero failures. Human review of the scalar analysis remains open.
+All 14 repository checks passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
+Conformance passed 506 required cases in debug and release, with 19 pinned
+gaps and zero failures. Human review of the scalar analysis remains open.
 [Full gate results](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
