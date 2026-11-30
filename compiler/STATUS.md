@@ -2,46 +2,41 @@
 
 ## Projected nullable conversions
 
-The active milestone tracks an immutable record's saved null, boolean or
-integer primary through conversion to a compatible nullable scalar. Completion
-requires the checked source and target types, independent projection, operation
-and result observations, and a result carrying the saved domain and origin.
-Unknown histories stay unavailable. Known unreachable states retain bottom.
+The checker records the exact primary and nullable target for null, boolean and
+all supported integer widths. For eligible immutable record layouts, it qualifies
+the original Projection → Operation → Normal edges independently. The result
+keeps the saved primary's domain, origin and control across copies and later
+writes. Call arguments consume the saved value. Calls keep their declared results.
 
-Projected Forward results and non-projecting nullable conversions already have
-structural coverage. The former use a saved primary without a storage version.
-The latter can retain a scalar local and its version. A projected conversion
-must read the projection's history even when the source was an immutable copy.
-Expected coercions now retain the exact nullable pair. Capture, replay and effect
-reports validate the source against the checked primary, including integer width
-and signedness. Composed emissions continue to forward whole records.
-The graph now validates each observed conversion edge independently. An observed
-operation preserves scalar storage when its projection has a qualified source.
-An observed result reads the saved projection through that operation. Typed
-bindings, copies and call arguments retain its domain and origin across writes.
-Calls keep their declared result domains.
+A missing history leaves the value unavailable. A known unreachable state yields
+bottom. Stopped paths publish no result. Broader layouts and record-valued
+dispatches still lack qualified primary histories. The
+[foundation guide](docs/FOUNDATION.md) describes the implemented transfers.
 
 ## Next steps
 
-1. Update the [foundation guide](docs/FOUNDATION.md) and structural evidence
-   for projected nullable conversions. Regenerate the coverage report.
-2. Run `make test` across the series. Check required source outcomes, capability
-   exceptions and the saved-primary example in debug and release.
+1. Pin the missing history for one dispatch whose body emits a record with an
+   immutable scalar primary. Start at `scalar_scope_type` and reuse the checked
+   receiver, body and result slot from `dispatch_primary_slot`.
+   [Scope eligibility](src/check/dependencies/edges/forward/facts/observations/scopes/primary.rs)
+   · [Dispatch primary lookup](src/check/dependencies/edges/forward/consumers/dispatch/primary.rs)
+2. Validate receiver and body completion independently, including stopped paths
+   and a later write to the source. Establish the saved domain and origin before
+   connecting a dispatch primary to scalar conversions. Run the library tests and
+   the full compiler gate for that slice.
 
 ## Validation
 
 All 35 tests selected by `cargo test --manifest-path compiler/Cargo.toml --lib conversions::`
-pass with result publication enabled. They cover saved origins, call results,
-bottom, stopped paths, opaque layouts, seven stage combinations and exact limits.
-Stale identities reject before publication. Missing or incompatible histories
-stay unavailable, and value, operation and completion control accumulate.
-The full library suite passed at the operation checkpoint (3,801 tests).
-The last full repository gate was `make test LOG_DIR=build/verification-projected-forward`.
-All 14 groups passed, including 3,797 library tests, 925 native tests and 86 Python
-tests. Source conformance had 501 required passes, 19 pinned gaps and zero failures
-across debug and release. Projected nullable results await the full gate.
-The current host matches the LLVM/Clang/LLD/ar 23.1.5 pin and runs
-Rust 1.100.0.
+pass. They cover saved values and origins, independent stages, missing and stale
+histories, control and exact work/payload limits. Twelve structural evidence links
+cover the new graph and snapshot tests. A native example printed the saved integer
+`7`, the updated local `9`, the record tag `true`, the null branch `empty`, and
+the saved boolean `false` in debug and release.
+
+All 14 repository checks passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
+The 19 pinned conformance gaps and human review of the scalar analysis remain open.
+[Full gate results](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
 
@@ -51,11 +46,10 @@ escape. Both compiler profiles and editor suites cover this behavior.
 
 ## Still outside this compiler
 
-- Complete transitive proof dependencies and per-query E225 qualification.
-  Restart headers/backedges, termination dependence, broader record layouts,
-  alias and dispatch histories, arithmetic and callee summaries remain open.
-  Descriptor construction and type inspection must use the retained logical
-  budgets before proof queries and flags can be enabled.
+- Transitive proof dependencies, per-query E225 checks, restart backedges,
+  termination dependence, alias and composition histories, arithmetic and callee
+  summaries remain open. Descriptor construction and type inspection must charge
+  retained logical budgets before proof outcomes and flags can be enabled.
 - General required evaluation, generic specialization, mixed union subtraction,
   first-class metatypes, package/manifest resolution, public FFI and broader
   ownership and deferred cleanup remain open.

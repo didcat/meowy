@@ -2317,8 +2317,8 @@ Non-projecting nullable conversions now retain exact source/target scalar descri
 from the checked outer HIR coercion. A compatible boolean/integer can enter its nullable
 type, and null can enter any supported nullable scalar type. Width and signedness remain
 exact. Capture/replay, effect reports and graph qualification validate the original point,
-owner, input, stages, control and type pair. Other unions, numeric/library conversions
-and primary projections remain outside this transfer.
+owner, input, stages, control and type pair. Projected conversions use the saved
+primary described below. Other unions and numeric/library conversions remain opaque.
 
 Independent operation/result observations preserve storage only at reached qualified
 operations. A result requires matching source/operation/result state and completion
@@ -2344,9 +2344,9 @@ Unary/binary/coercion projection qualification reuses original source-slot links
 producer stages, retaining exact owners, inputs, integer widths and explicit groups.
 Publication validates the source, completed block and projection rows before copying the
 saved emitted domain and origin. Later tail writes cannot replace that value, and no local
-storage version is attached. Projection facts remain distinct from whole-record values,
-operation results and projected conversions. Both binary steps are independent; a reached
-left projection can retain a value when the right operand stops.
+storage version is attached. Whole-record values and operation results have their own
+histories. Both binary steps are independent. A reached left projection can retain a
+value when the right operand stops.
 
 Missing/ambiguous slots, incompatible domains, unknown completion/control and unsupported
 histories remain unavailable. A wholly nonreturning entry retains its existing unknown
@@ -2393,10 +2393,21 @@ call arguments consume these facts; call results keep their declared domains.
 Missing projections, unavailable storage, unknown completion and incompatible domains
 remain unavailable. Known bottom stays distinct from unobserved/stopped execution.
 Sparse stages, stale owners/edges/histories, duplicate publication and exact work/payload
-limits have structural regressions. No proof query is evaluated. Projected nullable
-conversions still need exact source/target descriptor capture and independent operation
-history validation; numeric/library conversions, wider unions, dispatch/alias/composition
-histories, arithmetic and restarts remain separate.
+limits have structural regressions.
+
+Projected nullable conversions retain the exact checked primary and target types.
+A null primary can enter any supported nullable scalar type. Boolean and integer
+primaries can enter their own nullable type, preserving integer width and signedness.
+The graph checks the original Projection → Operation → Normal edges independently.
+When the projection qualifies, each observed downstream stage keeps its own history.
+
+Result publication requires matching owners, types, storage and completion histories.
+It reads the saved primary, preserves its domain and origin, and combines value,
+operation and completion control. A later write to the original local cannot change
+the saved value. A non-null primary stays non-null after conversion. Missing histories
+leave the value unavailable, and stale identities fail before publication.
+Record-valued dispatches, wider unions, arithmetic, restarts and executable proof
+queries still need separate qualification.
 
 Bind transfers initialize qualified uninitialized cells. Write transfers replace existing
 cells even when prior initialization or value facts are incomplete; a missing state or
