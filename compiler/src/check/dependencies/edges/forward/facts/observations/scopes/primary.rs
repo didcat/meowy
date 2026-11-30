@@ -128,15 +128,14 @@ impl Checker {
                     return Err(invalid(span));
                 }
             }
-            Shape::Scalar(kind)
-                if (Scalar {
+            Shape::Scalar(kind) => {
+                let scalar = Scalar {
                     kind,
                     nullable: false,
-                })
-                .shape()
-                .is_some() =>
-            {
-                ()
+                };
+                if scalar.shape().is_none() {
+                    return Ok(false);
+                }
             }
             _ => return Ok(false),
         }
