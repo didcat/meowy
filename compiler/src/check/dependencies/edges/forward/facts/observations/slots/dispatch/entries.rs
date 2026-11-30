@@ -16,7 +16,7 @@ impl Checker {
             if !self.flow.spend(
                 reports.effects.len().checked_ilog2().unwrap_or(0) as usize
                     + self.dispatch_ops.len().checked_ilog2().unwrap_or(0) as usize
-                    + 9,
+                    + 13,
             ) {
                 return Err(budget(span));
             }
@@ -39,8 +39,7 @@ impl Checker {
                 return Err(invalid(span));
             };
             if *reported != owner
-                || op.block != captured.block
-                || op.local != local
+                || !op.matches(captured)
                 || op.initialized != graph.nodes.contains_key(&init)
                 || op.result != graph.nodes.contains_key(&normal)
             {
@@ -54,7 +53,9 @@ impl Checker {
             else {
                 continue;
             };
-            self.dispatch_result_body(reports, point, owner, span)?;
+            if !self.validate_dispatch_effect(reports, owner, init, span)? {
+                return Err(invalid(span));
+            }
             if !self.scalar_dispatch_prefix(graph, point, op.block, owner, span)? {
                 continue;
             }

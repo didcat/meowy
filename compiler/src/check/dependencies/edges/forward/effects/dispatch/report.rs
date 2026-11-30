@@ -12,6 +12,20 @@ pub(crate) struct Observed {
     pub(crate) result: bool,
 }
 
+impl Observed {
+    pub(in super::super::super) fn matches(
+        &self,
+        op: &crate::check::dependencies::Dispatch,
+    ) -> bool {
+        self.input == op.input
+            && self.local == op.local
+            && self.block == op.block
+            && self.receiver == op.receiver
+            && self.normal == op.normal
+            && self.control == op.control
+    }
+}
+
 impl Checker {
     pub(in super::super) fn record_dispatch_effect(
         &mut self,
@@ -42,14 +56,7 @@ impl Checker {
             let Effect::Dispatch(prior) = effect else {
                 return Err(invalid());
             };
-            if *prior_owner != owner
-                || prior.input != op.input
-                || prior.local != op.local
-                || prior.block != op.block
-                || prior.receiver != op.receiver
-                || prior.normal != op.normal
-                || prior.control != op.control
-            {
+            if *prior_owner != owner || !prior.matches(op) {
                 return Err(invalid());
             }
         } else if effects.len() >= limit {

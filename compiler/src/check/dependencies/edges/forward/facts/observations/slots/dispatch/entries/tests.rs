@@ -2,6 +2,39 @@ use super::*;
 use crate::check::dependencies::edges::forward::facts::observations::tests::context;
 
 #[test]
+pub(crate) fn primitive_entry_qualification_cost_is_independent_of_result_observation() {
+    let mut costs = Vec::new();
+    for returned in [false, true] {
+        let (mut checker, mut reports, ports) = context("n:=7;out:n.{a:$;b:a;n=9;->b;n=11}");
+        let (&point, op) = checker.dispatch_ops.first_key_value().unwrap();
+        let block = op.block;
+        let (_, Effect::Dispatch(op)) = reports.effects.get_mut(&point).unwrap() else {
+            panic!()
+        };
+        op.result = returned;
+        if !returned {
+            reports.results.remove(&block);
+        }
+        let (mut graph, _) = checker
+            .scalar_graph(&reports, ports, Span::default(), MAX_EDGES)
+            .unwrap();
+        if !returned {
+            graph.nodes.remove(&Port::Normal(point));
+        }
+        let defs = definitions::Definitions::default();
+        let mut obs = Observations::new(&defs);
+        let mut parts = MAX_EDGES;
+        let start = checker.flow.work;
+        checker
+            .scalar_dispatch_entries(&reports, &graph, &mut obs, Span::default(), &mut parts)
+            .unwrap();
+        assert_eq!(obs.dispatch_inputs[&block].point, point);
+        costs.push((checker.flow.work - start, MAX_EDGES - parts));
+    }
+    assert_eq!(costs[0], costs[1]);
+}
+
+#[test]
 pub(crate) fn primitive_dispatch_entries_keep_initialization_and_scalar_results_independent() {
     for (initialized, returned) in [(true, true), (true, false), (false, true), (false, false)] {
         let (mut checker, mut reports, ports) = context("n:=7;out:n.{n=9;->$}");

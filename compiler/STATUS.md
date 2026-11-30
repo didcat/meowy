@@ -10,9 +10,8 @@ before a stopped body keep their saved value. A stopped receiver never initializ
 
 ## Next steps
 
-1. Validate the receiver prefix without repeating the completed body's checks.
-   Qualify the mixed dispatch and block edges for an empty body and check default
-   null, sparse stages and exact limits.
+1. Qualify the mixed dispatch and block edges for an empty body and check
+   default null, sparse stages and exact limits.
 2. Run a required source case in debug and release, update structural evidence
    and run the full repository gate.
 
@@ -20,7 +19,9 @@ before a stopped body keep their saved value. A stopped receiver never initializ
 
 All 3,841 library tests pass, including every supported integer width, saved
 origins, nullable bindings, independent stages, and reads before a panic.
-The full gate is pending.
+All 177 focused dispatch tests pass after entry validation was limited to the
+initialization operation. Its work and payload are identical whether or not the
+result was observed. The full gate is pending.
 
 The previous full gate passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
 Conformance passed 503 required cases in both profiles, with 19 pinned gaps and

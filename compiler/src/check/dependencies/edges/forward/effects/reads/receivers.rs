@@ -153,14 +153,7 @@ impl Checker {
         let Some((reported, Effect::Dispatch(observed))) = reports.effects.get(&dispatch) else {
             return Ok(None);
         };
-        if *reported != owner
-            || observed.input != op.input
-            || observed.local != op.local
-            || observed.block != op.block
-            || observed.receiver != op.receiver
-            || observed.normal != op.normal
-            || observed.control != op.control
-        {
+        if *reported != owner || !observed.matches(op) {
             return Err(invalid());
         }
         if !observed.initialized {

@@ -23,15 +23,7 @@ impl Checker {
             return Ok(None);
         };
         let op = self.dispatch_ops.get(&id).ok_or_else(invalid)?;
-        if *reported != owner
-            || op.owner != owner
-            || observed.input != op.input
-            || observed.local != op.local
-            || observed.block != op.block
-            || observed.receiver != op.receiver
-            || observed.normal != op.normal
-            || observed.control != op.control
-        {
+        if *reported != owner || op.owner != owner || !observed.matches(op) {
             return Err(invalid());
         }
         let block = op.block;

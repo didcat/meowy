@@ -10,7 +10,7 @@ pub(crate) use report::Observed;
 mod results;
 
 impl Checker {
-    pub(super) fn validate_dispatch_effect(
+    pub(in super::super) fn validate_dispatch_effect(
         &mut self,
         reports: &Reports,
         owner: usize,
