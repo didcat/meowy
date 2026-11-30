@@ -8,6 +8,7 @@ mod forwarded;
 mod logical;
 mod primaries;
 mod reads;
+mod receivers;
 mod records;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -82,6 +83,11 @@ impl Snapshots {
             if matches!(forward.input, Port::Projection { .. }) {
                 return self
                     .projected_expression(point, forward, observations, flow, span)
+                    .map(|()| Some(false));
+            }
+            if matches!(forward.input, Port::Operation(_)) {
+                return self
+                    .receiver_expression(point, forward, observations, flow, span)
                     .map(|()| Some(false));
             }
             return self

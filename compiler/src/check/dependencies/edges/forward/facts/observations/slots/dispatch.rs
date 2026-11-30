@@ -4,6 +4,8 @@ use crate::check::dependencies::{
     bodies::{Scalar, completion::Shape},
 };
 
+mod reads;
+
 impl Checker {
     pub(super) fn scalar_dispatch_slots<'a>(
         &mut self,
@@ -19,6 +21,7 @@ impl Checker {
         if reports.results.len() > MAX_EDGES || !self.flow.spend(reports.results.len() + 1) {
             return Err(budget(span));
         }
+        let count = observations.records.len();
         for (&block, &(owner, ref result)) in &reports.results {
             let Some(point) = result.dispatch else {
                 continue;
@@ -100,6 +103,9 @@ impl Checker {
             {
                 return Err(invalid(span));
             }
+        }
+        if observations.records.len() != count {
+            self.scalar_dispatch_reads(reports, graph, observations, span, parts)?;
         }
         Ok(())
     }

@@ -4,25 +4,26 @@
 
 An eligible record-valued dispatch now retains its body's emitted primary when
 the primitive receiver initializes and the body completes. The compiler checks
-the dispatch and block edges independently. A tail write preserves the saved
-domain and origin. Receiver reads and scalar conversion are the remaining steps.
+the dispatch and block edges independently. Scalar `$` reads recover the
+receiver's original domain and origin even after the source changes. Nested
+dispatches retain distinct receivers. Scalar conversion is the remaining step.
 Ordinary projected nullable conversions are described in the
 [foundation guide](docs/FOUNDATION.md).
 
 ## Next steps
 
-1. Link scalar receiver reads to the value saved at initialization, then connect
-   qualified dispatch primaries to scalar projection and nullable conversion.
-   Verify independent receiver/body completion, stopped paths, opaque layouts,
-   stale links and bounded work.
+1. Connect qualified dispatch primary slots to scalar projection and nullable
+   conversion, including immutable bindings and copies. Verify stopped paths,
+   opaque layouts, stale links and bounded work.
 2. Update structural evidence and run the library and full repository gates.
    Check the saved value and evaluation order with native debug and release runs.
 
 ## Validation
 
 The regression reproduced the missing dispatch record before the change.
-All 3,810 library tests pass, including stale edges, sparse stages and
-the saved outer-local primary. The full gate for this milestone is pending.
+All 3,813 library tests pass, including stale edges, sparse stages, the saved
+outer-local primary and receiver histories across writes and nested dispatches.
+The full gate for this milestone is pending.
 
 The previous full gate passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
 The 19 pinned conformance gaps and human review of the scalar analysis remain open.
