@@ -33,13 +33,8 @@ impl Checker {
             }
             self.scalar_port_site(port, owner, span)?;
         }
-        let mut snapshots = self.scalar_entry_snapshots_with(
-            graph,
-            entries,
-            Some(&observations.slots),
-            span,
-            parts,
-        )?;
+        let mut snapshots =
+            self.scalar_entry_snapshots_with(graph, entries, Some(observations), span, parts)?;
         for (&owner, order) in orders {
             if order.len() > MAX_EDGES
                 || !self

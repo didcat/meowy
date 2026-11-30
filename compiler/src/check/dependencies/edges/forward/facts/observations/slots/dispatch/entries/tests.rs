@@ -2,6 +2,87 @@ use super::*;
 use crate::check::dependencies::edges::forward::facts::observations::tests::context;
 
 #[test]
+pub(crate) fn only_a_direct_stopping_dispatch_qualifies_root_entry_control() {
+    let source = concat!(
+        "f<never>:(){true.{@\"debug\".panic(\"stop\")};7};",
+        "g<never>:(flag<boolean>){|flag|true.{@\"debug\".panic(\"stop\")};@\"debug\".panic(\"tail\")};",
+        "h<never>:(){true.{};@\"debug\".panic(\"tail\")}"
+    );
+    let (mut checker, reports, ports) = context(source);
+    let span = Span::default();
+    let (graph, _) = checker
+        .scalar_graph(&reports, ports, span, MAX_EDGES)
+        .unwrap();
+    let defs = definitions::Definitions::default();
+    let mut obs = Observations::new(&defs);
+    let mut room = MAX_EDGES;
+    let start = checker.flow.work;
+    checker
+        .scalar_dispatch_entries(&reports, &graph, &mut obs, span, &mut room)
+        .unwrap();
+    let used = MAX_EDGES - room;
+    let work = checker.flow.work - start;
+    let point = *checker
+        .dispatch_ops
+        .iter()
+        .find(|(_, op)| op.owner == 1)
+        .unwrap()
+        .0;
+    assert_eq!(
+        obs.stopped_roots,
+        HashMap::from([(reports.entries[&1].0, point)])
+    );
+
+    for (mut room, short, pass) in [(used, 0, true), (used - 1, 0, false), (used, 1, false)] {
+        checker.flow.work = crate::flow::MAX_PROOF_WORK - work + short;
+        checker.flow.full = false;
+        let mut obs = Observations::new(&defs);
+        let result = checker.scalar_dispatch_entries(&reports, &graph, &mut obs, span, &mut room);
+        if pass {
+            result.unwrap();
+            assert_eq!(room, 0);
+        } else {
+            assert!(result.unwrap_err().message.contains("budget"));
+        }
+    }
+}
+
+#[test]
+pub(crate) fn a_stopping_dispatch_rejects_a_stale_root_site_or_fabricated_result() {
+    let source = "7.{@\"debug\".panic(\"stop\")}";
+    for result in [false, true] {
+        let (mut checker, reports, ports) = context(source);
+        let span = Span::default();
+        let root = reports.entries[&0].0;
+        let (mut graph, _) = checker
+            .scalar_graph(&reports, ports, span, MAX_EDGES)
+            .unwrap();
+        let entry = graph.nodes.get_mut(&Port::BlockEntry(root)).unwrap();
+        if result {
+            let site = entry.site;
+            graph.nodes.insert(
+                Port::BlockResult(root),
+                graph::Node {
+                    site,
+                    incoming: vec![],
+                    outgoing: vec![],
+                },
+            );
+        } else {
+            entry.site.span.end += 1;
+        }
+        let defs = definitions::Definitions::default();
+        let mut obs = Observations::new(&defs);
+        let mut room = MAX_EDGES;
+        let error = checker
+            .scalar_dispatch_entries(&reports, &graph, &mut obs, span, &mut room)
+            .unwrap_err();
+        assert!(error.message.contains("identity"));
+        assert!(obs.stopped_roots.is_empty());
+    }
+}
+
+#[test]
 pub(crate) fn primitive_entry_qualification_cost_is_independent_of_result_observation() {
     let mut costs = Vec::new();
     for returned in [false, true] {

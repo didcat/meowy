@@ -114,6 +114,35 @@ pub(crate) fn nullable_receivers_distinguish_a_stopped_body_from_an_unknown_inpu
 }
 
 #[test]
+pub(crate) fn nullable_reads_survive_a_nonreturning_program_or_function() {
+    let body = "n<boolean><null>:=null;n.{n=true;a:$;@\"debug\".panic(\"stop\");b:$}";
+    for code in [body.to_owned(), format!("f<never>:(){{{body}}}")] {
+        let (checker, _, reports, snapshots) = capture(&code);
+        let (&point, op) = checker.dispatch_ops.first_key_value().unwrap();
+        let root = reports.entries[&op.owner].0;
+        assert!(!checker.bodies[&root].completion.normal);
+        assert_eq!(snapshots.rows[&Port::BlockEntry(root)].control, Some(false));
+        assert!(!snapshots.rows.contains_key(&Port::BlockResult(root)));
+        let input = snapshots.expressions[&op.input].value.as_ref().unwrap();
+        assert_eq!(input.domain, Domain::NULL);
+        assert!(input.origin.is_some());
+        let mut reads: Vec<_> = checker
+            .local_reads
+            .iter()
+            .filter(|(_, read)| read.local == op.local)
+            .collect();
+        reads.sort_by_key(|(_, read)| read.span.start);
+        assert_eq!(reads.len(), 2);
+        let saved = snapshots.expressions[reads[0].0].value.as_ref().unwrap();
+        assert_eq!(saved.domain, Domain::NULL);
+        assert_eq!(saved.origin, input.origin);
+        assert!(!saved.control);
+        assert!(!snapshots.expressions.contains_key(reads[1].0));
+        assert!(!snapshots.expressions.contains_key(&point));
+    }
+}
+
+#[test]
 pub(crate) fn a_stopped_argument_never_initializes_a_nullable_dispatch_receiver() {
     let code =
         "get<boolean><null>:(x<boolean>){->x};out:get(@\"debug\".panic(\"stop\")).{a:$;->true}";

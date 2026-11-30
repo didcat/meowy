@@ -2,40 +2,29 @@
 
 ## Nullable scalar dispatch receivers
 
-A completed dispatch with a null, boolean or supported integer receiver now
-publishes the scalar or nullable value emitted by its body. Each `$` read uses the
-receiver saved at initialization. A later write to the original local preserves
-that value. Reads reached before a panic retain their histories.
-An empty body yields null at its own dispatch point. A conditional emission can
-join its saved domain with null when both paths complete.
+The compiler tracks null, booleans, supported integers and nullable forms of
+those booleans and integers as dispatch receivers. Each `$` read keeps the
+domain and origin saved at initialization, including after a write to the
+source. The checked receiver type preserves integer width and signedness.
+The body's emission determines the dispatch result.
 
-The dispatch operation now keeps the checked binding's scalar type, including
-the nullable member, integer width and signedness. The receiver index checks it
-against the program local. Each dispatch effect retains the same descriptor.
-Reached `$` reads preserve the saved null, present or joined domain, origin and
-control. A completed dispatch uses its body's emission; an input that stops
-before initialization supplies no receiver read or result.
+When a direct dispatch statement stops its enclosing program or function,
+the compiler can retain reads before the panic. An input that stops before
+initialization has no receiver or dispatch result.
 
 ## Next steps
 
-1. Preserve control at a checked, nonreturning function or program entry with
-   no predecessors. Its absent result slot currently hides a saved read before
-   a panic. Verify missing evidence, bottom and restart inputs separately.
-   [Entry snapshots](src/check/dependencies/edges/forward/facts/state/snapshots.rs)
-2. Pin observable nullable dispatch behavior in source conformance, run both
-   compiler profiles and the full repository gate, then update the project handoff.
+1. Pin the runtime output for nullable booleans and integers across a source
+   write, including the saved value and panic code when the dispatch stops.
+2. Run both profiles and the full repository gate, then update the handoff.
 
 ## Validation
 
-All 3,856 library tests pass, including exact work and storage budgets and all
-nine nullable boolean/integer parameter domains. An unconditional panic in the
-enclosing body still loses the entry control. Tests distinguish nullable booleans
-and bytes from mixed or wider unions and exclude reads after a panic.
-The compiler rejects inconsistent receiver types,
-stale source identities and impossible completion reports before publishing a
-value. The required `dispatch_scalar_result` case printed the nested receiver
-`13`, saved value `7` and updated local `11` in debug and release. The two
-stopped dispatch fixtures and the saved record receiver fixture also passed.
+All 3,859 library tests pass. They cover known-null, present and joined values,
+all supported integer widths, exact work and storage limits, stopped arguments,
+and the last read before a panic. Unsupported unions and missing input histories
+remain unknown. Root entry qualification requires a direct, initialized stopping
+dispatch and preserves the existing stopped binary-operand boundary.
 
 The preceding full gate passed all 14 checks on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
 Conformance passed 504 required cases in both profiles, with 19 pinned gaps and

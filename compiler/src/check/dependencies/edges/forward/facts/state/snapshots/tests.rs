@@ -122,9 +122,11 @@ pub(crate) fn scalar_snapshots_distinguish_unvisited_missing_bottom_and_foreign_
         panic!()
     };
     assert_eq!(bottom.reach, FALSE);
+    assert_eq!(snapshots.rows[&never].control, None);
     let repeat = entries[&2].0;
     assert_eq!(snapshots.before(repeat), Some(View::Missing));
     assert_eq!(snapshots.after(repeat), Some(View::Missing));
+    assert_eq!(snapshots.rows[&repeat].control, None);
     assert_eq!(snapshots.seed(repeat).unwrap().reach, crate::flow::TRUE);
     let foreign = Value::Known(snapshots.seeds[&never]);
     let port = Port::BlockResult(reports.entries[&0].0);

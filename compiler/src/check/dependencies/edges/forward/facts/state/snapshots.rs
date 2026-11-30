@@ -1,4 +1,5 @@
 use super::*;
+use crate::check::dependencies::edges::forward::effects::Effect;
 
 mod branches;
 mod calls;
@@ -62,7 +63,7 @@ impl Checker {
         &mut self,
         graph: &graph::Graph<'_>,
         entries: &Entries,
-        slots: Option<&HashMap<hir::BlockId, observations::Slot>>,
+        observations: Option<&observations::Observations<'_, '_>>,
         span: Span,
         parts: usize,
     ) -> Result<Snapshots> {
@@ -94,7 +95,34 @@ impl Checker {
                 return Err(invalid(span));
             }
             snapshots.parts = snapshots.parts.checked_sub(1).ok_or_else(|| budget(span))?;
-            let slot = slots.and_then(|slots| slots.get(&node.site.block));
+            let slot = observations.and_then(|obs| obs.slots.get(&node.site.block));
+            let mut own = slot.and_then(|slot| slot.control);
+            if let Some(obs) = observations
+                && let Some(&point) = obs.stopped_roots.get(&node.site.block)
+            {
+                if !self.flow.spend(9) {
+                    return Err(budget(span));
+                }
+                let Some(source @ (reported, Effect::Dispatch(op))) =
+                    obs.sources.get(&Port::Operation(point)).copied()
+                else {
+                    return Err(invalid(span));
+                };
+                if *reported != owner
+                    || op.normal
+                    || op.result
+                    || slot.is_some()
+                    || !node.incoming.is_empty()
+                    || self
+                        .points
+                        .get(point)
+                        .is_none_or(|p| p.block != Some(node.site.block))
+                {
+                    return Err(invalid(span));
+                }
+                obs.dispatch_input(point, source, span)?;
+                own = Some(false);
+            }
             let seed = match slot {
                 Some(slot) if state.reach != FALSE => Some(
                     state
@@ -119,7 +147,7 @@ impl Checker {
             let (value, control) = snapshots.inputs(graph, *port, None, &mut self.flow, span)?;
             let control = match value {
                 Value::Known(id) if snapshots.states[id].reach != FALSE => {
-                    history::combine(control, slot.and_then(|slot| slot.control))
+                    history::combine(control, own)
                 }
                 _ => None,
             };
