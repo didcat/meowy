@@ -91,6 +91,48 @@ impl Integers {
         }
     }
 
+    pub(in super::super) fn equality(
+        &self,
+        other: &Self,
+        same: bool,
+        flow: &mut Flow,
+        span: Span,
+    ) -> Result<(bool, bool)> {
+        let size = self.weight().saturating_add(other.weight());
+        if !flow.spend(size.saturating_mul(2).saturating_add(4)) {
+            return Err(budget(span));
+        }
+        if !self.valid() || !other.valid() {
+            return Err(invalid(span));
+        }
+
+        let equal = match (self, other) {
+            (Self::Interval(a, b), Self::Interval(c, d)) => a <= d && c <= b,
+            (Self::Set(values), Self::Interval(low, high))
+            | (Self::Interval(low, high), Self::Set(values)) => {
+                values.iter().any(|value| low <= value && value <= high)
+            }
+            (Self::Set(left), Self::Set(right)) => Self::sets_overlap(left, right),
+        };
+        let singletons = matches!((self, other), (Self::Set(left), Self::Set(right))
+            if left.len() == 1 && right.len() == 1);
+
+        let different = !(same || equal && singletons);
+        Ok((equal, different))
+    }
+
+    pub(self) fn sets_overlap(left: &[i128], right: &[i128]) -> bool {
+        let (mut i, mut j) = (0, 0);
+        while i < left.len() && j < right.len() {
+            match left[i].cmp(&right[j]) {
+                std::cmp::Ordering::Less => i += 1,
+                std::cmp::Ordering::Greater => j += 1,
+                std::cmp::Ordering::Equal => return true,
+            }
+        }
+        false
+    }
+
     pub(super) fn join(&self, other: &Self, flow: &mut Flow, span: Span) -> Result<Self> {
         if !flow.spend(
             self.weight()

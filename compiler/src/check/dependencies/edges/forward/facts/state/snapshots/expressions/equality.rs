@@ -1,5 +1,5 @@
 use super::*;
-use crate::check::dependencies::BinaryClass;
+use crate::check::dependencies::{BinaryClass, ScalarKind};
 use domain::Values;
 
 impl Snapshots {
@@ -63,8 +63,14 @@ impl Snapshots {
                 } else if let (true, Some(left), Some(right), Some(_)) =
                     (entered, left, right, control)
                 {
-                    let nullable = op.types.inputs[0] == BinaryClass::NullableBool;
-                    Some(compare(left, right, nullable, op.op == "!=", span)?)
+                    Some(compare(
+                        left,
+                        right,
+                        op.types.inputs[0],
+                        op.op == "!=",
+                        flow,
+                        span,
+                    )?)
                 } else {
                     None
                 }
@@ -119,15 +125,36 @@ impl Snapshots {
 pub(super) fn compare(
     left: &Scalar,
     right: &Scalar,
-    nullable: bool,
+    ty: BinaryClass,
     negate: bool,
+    flow: &mut Flow,
     span: Span,
 ) -> Result<Domain> {
     let same = left.origin.is_some() && left.origin == right.origin;
-    let left = alternatives(&left.domain, nullable, span)?;
-    let right = alternatives(&right.domain, nullable, span)?;
-    let equal = left & right != 0;
-    let different = !same && left != 0 && right != 0 && (left != right || !left.is_power_of_two());
+    let (equal, different) = match ty {
+        BinaryClass::Scalar(kind @ ScalarKind::Int { .. }) => {
+            let declared = Domain::scalar(kind, flow, span)?.ok_or_else(|| invalid(span))?;
+            if !left.domain.fits(&declared, flow, span)?
+                || !right.domain.fits(&declared, flow, span)?
+            {
+                return Err(invalid(span));
+            }
+            match (&left.domain.values, &right.domain.values) {
+                (Some(Values::Int(a)), Some(Values::Int(b))) => a.equality(b, same, flow, span)?,
+                (None, _) | (_, None) => (false, false),
+                _ => return Err(invalid(span)),
+            }
+        }
+        BinaryClass::Scalar(ScalarKind::Bool) | BinaryClass::NullableBool => {
+            let nullable = ty == BinaryClass::NullableBool;
+            let left = alternatives(&left.domain, nullable, span)?;
+            let right = alternatives(&right.domain, nullable, span)?;
+            let different =
+                !same && left != 0 && right != 0 && (left != right || !left.is_power_of_two());
+            (left & right != 0, different)
+        }
+        _ => return Err(invalid(span)),
+    };
     let (yes, no) = if negate {
         (different, equal)
     } else {

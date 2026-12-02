@@ -15,6 +15,12 @@ or enclosing control propagates to a guard.
 
 ## Next steps
 
+Non-null integer domains now compute possible equality and inequality across
+sparse sets and inclusive intervals. Signedness and width constrain each
+operand. All 3,885 library tests passed, including enumeration, endpoint and
+exact work checks. Next, qualify checked binary observations, exercise their
+saved histories, then commit source conformance and run the full gate.
+
 1. For non-null integer equality, determine which pairs can match using the
    existing [sets and intervals](src/check/dependencies/edges/forward/facts/domain/integers.rs).
    Check sparse sets, interval endpoints, shared origins and bounded work.
