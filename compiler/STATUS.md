@@ -13,14 +13,26 @@ calls preserve distinct origins even across writes to their argument local.
 A stopped argument prevents the call and dispatch. A panic inside an initialized
 dispatch can still leave earlier reads available.
 
+## Boolean equality implementation and commit plan
+
+1. Distinguish nullable booleans from other two-member unions in binary capture
+   and report validation. Test same-count substitutions and stopped operands.
+2. Qualify the observed operand, operation and result edges for direct boolean
+   equality. Test partial reports, mismatched edges and exact budgets.
+3. Publish the comparison from the two saved operand domains and origins.
+   Exercise direct copies, independent calls, writes, unknown and stopped
+   histories, control dependence and storage limits.
+4. Pin observable source behavior in debug and release, update the evidence
+   and run the complete repository gate.
+
 ## Next steps
 
-1. Retain exact boolean and nullable boolean operand types for `==` and `!=`
-   in [binary type metadata](src/check/dependencies/binaries/types.rs). Test
-   same-count union substitutions and stopped operands before using their facts.
-2. Evaluate qualified equality operands in [scalar snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions.rs).
-   Compare a direct copy of one call result with two independent calls. Check
-   unknown histories, fresh comparison origins and exact work and storage limits.
+Binary capture and effect reports now retain nullable booleans as a distinct
+class. Both operand substitutions and either stopping position have regression
+coverage. All 3,870 library tests passed.
+
+Qualify the four edges for direct equality in the scalar observation pass.
+Preserve independent operation and result observations.
 
 ## Validation
 

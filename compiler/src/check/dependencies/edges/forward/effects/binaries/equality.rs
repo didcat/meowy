@@ -30,6 +30,10 @@ pub(crate) fn equality_effects_preserve_checked_whole_shape_categories_and_plain
             Class::Union { members: 2 },
         ),
         (
+            "a<boolean><null>:false;b<boolean><null>:null;x:a==b",
+            Class::NullableBool,
+        ),
+        (
             "m:@\"memory\";a:m.heap;b:m.heap;x:(&a)==(&b)",
             Class::Reference(crate::hir::ReferenceMode::Shared),
         ),
@@ -91,6 +95,23 @@ pub(crate) fn equality_effects_preserve_partial_projections_and_stopped_successo
             .keys()
             .all(|id| !reports.effects.contains_key(id))
     );
+}
+
+#[test]
+pub(crate) fn nullable_boolean_equality_keeps_operand_types_when_either_side_stops() {
+    for (expr, inputs) in [
+        ("a==stop()", [Class::NullableBool, Class::Never]),
+        ("stop()!=a", [Class::Never, Class::NullableBool]),
+    ] {
+        let source =
+            format!("stop<never>:(){{@\"debug\".panic(\"stop\")}};a<boolean><null>:null;{expr}");
+        let (checker, reports) = checked(&source, false);
+        let (&point, op) = checker.binaries.first_key_value().unwrap();
+        assert_eq!(op.types.inputs, inputs);
+        assert_eq!(op.types.result, Class::Never);
+        assert!(!op.plan.equality);
+        assert!(!reports.effects.contains_key(&point));
+    }
 }
 
 #[test]

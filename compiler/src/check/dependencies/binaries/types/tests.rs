@@ -215,6 +215,51 @@ pub(crate) fn binary_types_preserve_checked_equality_on_replay() {
 }
 
 #[test]
+pub(crate) fn nullable_boolean_equality_rejects_same_count_operand_substitutions_on_replay() {
+    for symbol in ["==", "!="] {
+        let (mut checker, body) = check(&format!(
+            "a<boolean><null>:true;b<boolean><null>:null;a{symbol}b"
+        ));
+        let crate::hir::Stmt::Expr(value) = body.stmts.last().unwrap() else {
+            panic!()
+        };
+        let (&point, op) = checker.binaries.first_key_value().unwrap();
+        let op = op.clone();
+        let counts = checker.edge_counts();
+        assert_eq!(op.types.inputs, [Class::NullableBool; 2]);
+        assert_eq!(
+            Class::of(&Type::Union(vec![Type::Null, Type::Bool])),
+            Class::NullableBool
+        );
+        checker
+            .binary_operation(point, op.inputs, op.plan, value, op.span)
+            .unwrap();
+        for ty in [
+            Type::Bool,
+            Type::Union(vec![Type::Null, Type::String]),
+            Type::Union(vec![Type::Bool, Type::String]),
+        ] {
+            for side in [0, 1] {
+                let mut changed = value.clone();
+                let crate::hir::ExprKind::Binary { left, right, .. } = &mut changed.kind else {
+                    panic!()
+                };
+                [left, right][side].ty = ty.clone();
+                assert!(
+                    checker
+                        .binary_operation(point, op.inputs, op.plan, &changed, op.span)
+                        .unwrap_err()
+                        .message
+                        .contains("identity")
+                );
+                assert_eq!(checker.binaries[&point], op);
+                assert_eq!(checker.edge_counts(), counts);
+            }
+        }
+    }
+}
+
+#[test]
 pub(crate) fn binary_shared_scalar_capture_rejects_stale_referents_with_fixed_work() {
     let mut costs = Vec::new();
     for source in ["n:1;p:&n;p==p", "n:true;p:&n;p==p", "n:1.5;p:&n;p==p"] {
