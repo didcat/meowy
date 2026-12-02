@@ -6,6 +6,7 @@ pub(crate) const MAX_BODY_RESULTS: usize = super::super::sequences::MAX_ITEMS;
 pub(crate) enum Shape {
     Never,
     Scalar(ScalarKind),
+    Nullable(ScalarKind),
     SharedScalar(ScalarKind),
     Record { fields: usize },
     List { capacity: usize },
@@ -66,6 +67,12 @@ impl Completion {
             return false;
         }
         match self.result {
+            Shape::Nullable(kind) => super::Scalar {
+                kind,
+                nullable: true,
+            }
+            .shape()
+            .is_some(),
             Shape::Scalar(ScalarKind::Int { bits, .. })
             | Shape::SharedScalar(ScalarKind::Int { bits, .. }) => matches!(bits, 8 | 16 | 32 | 64),
             Shape::Scalar(ScalarKind::Float { bits })

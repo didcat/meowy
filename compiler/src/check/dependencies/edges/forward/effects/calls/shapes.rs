@@ -5,6 +5,48 @@ mod boundaries;
 mod limits;
 
 #[test]
+pub(crate) fn nullable_call_reports_check_the_member_even_for_a_result_only_observation() {
+    let (mut checker, mut reports) = checked("f<uint8><null>:(){->null};f()", false);
+    let point = checker.invocations.first_key_value().unwrap().1.point;
+    let span = Span::default();
+    let (owner, effect) = reports.effects.get_mut(&point).unwrap();
+    let Effect::Call { operation, .. } = effect else {
+        panic!()
+    };
+    *operation = false;
+    let owner = *owner;
+    let original = effect.clone();
+    checker
+        .validate_call_report(&reports, point, owner, &original, span)
+        .unwrap();
+    for changed in [
+        Shape::Nullable(ScalarKind::Bool),
+        Shape::Nullable(ScalarKind::Int {
+            bits: 16,
+            signed: false,
+        }),
+        Shape::Nullable(ScalarKind::Int {
+            bits: 8,
+            signed: true,
+        }),
+        Shape::Union { members: 2 },
+    ] {
+        let mut stale = original.clone();
+        let Effect::Call { shape, .. } = &mut stale else {
+            panic!()
+        };
+        *shape = changed;
+        assert!(
+            checker
+                .validate_call_report(&reports, point, owner, &stale, span)
+                .unwrap_err()
+                .message
+                .contains("identity")
+        );
+    }
+}
+
+#[test]
 pub(crate) fn call_result_reports_keep_signature_shapes_after_function_hir_is_transferred() {
     let source = "f<uint8>:(n<uint8>){->n};alias:f;a<uint8><null>:f(1);b<uint8><null>:2.(alias);shared<&int32>:(p<&int32>){->p};n:1;p:shared(&n);row<{tag<boolean>}>:(){->tag:true};r:row();list<int32[3]>:(){->[1]};xs:list();choice<int32><null>:(){->null};u:choice();recur<uint8>:(n<uint8>){->recur(n)}";
     crate::compile(source).unwrap();
@@ -49,7 +91,10 @@ pub(crate) fn call_result_reports_keep_signature_shapes_after_function_hir_is_tr
         }),
         Shape::Record { fields: 1 },
         Shape::List { capacity: 3 },
-        Shape::Union { members: 2 },
+        Shape::Nullable(ScalarKind::Int {
+            bits: 32,
+            signed: true,
+        }),
     ] {
         assert!(shapes.contains(&shape));
     }

@@ -18,6 +18,12 @@ pub(crate) fn call_result_capture_rejects_invalid_shapes_and_stale_return_bounda
                 signed: true,
             }),
             Shape::Scalar(ScalarKind::Float { bits: 16 }),
+            Shape::Nullable(ScalarKind::Null),
+            Shape::Nullable(ScalarKind::String),
+            Shape::Nullable(ScalarKind::Int {
+                bits: 7,
+                signed: false,
+            }),
             Shape::SharedScalar(ScalarKind::Int {
                 bits: 128,
                 signed: false,
@@ -81,6 +87,42 @@ pub(crate) fn call_result_capture_rejects_invalid_shapes_and_stale_return_bounda
             .message
             .contains("identity")
     );
+}
+
+#[test]
+pub(crate) fn nullable_call_capture_checks_the_available_signature_before_inserting_edges() {
+    let mut checker = check("f<uint8><null>:(){->null};f()");
+    let call = checker.invocations.pop_first().unwrap().1;
+    checker.invocation_edges = 0;
+    let before = checker.edge_counts();
+    for shape in [
+        Shape::Nullable(ScalarKind::Bool),
+        Shape::Nullable(ScalarKind::Int {
+            bits: 16,
+            signed: false,
+        }),
+        Shape::Nullable(ScalarKind::Int {
+            bits: 8,
+            signed: true,
+        }),
+        Shape::Union { members: 2 },
+    ] {
+        let changed = Invocation {
+            shape,
+            ..call.clone()
+        };
+        assert!(changed.valid_result());
+        assert!(
+            checker
+                .invocation(changed)
+                .unwrap_err()
+                .message
+                .contains("identity")
+        );
+        assert!(checker.invocations.is_empty());
+        assert_eq!(checker.edge_counts(), before);
+    }
+    checker.invocation(call).unwrap();
 }
 
 #[test]

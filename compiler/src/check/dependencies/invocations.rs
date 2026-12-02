@@ -1,6 +1,6 @@
 use super::{
     PointKind,
-    bodies::{Completion, completion::Shape},
+    bodies::{Completion, Scalar, completion::Shape},
     edges::{Edge, Port, Route},
 };
 use crate::{
@@ -27,7 +27,13 @@ pub(crate) struct Invocation {
 
 impl Invocation {
     pub(crate) fn result_shape(ty: &hir::Type) -> Shape {
-        Completion::of(ty).result
+        match Scalar::of(ty) {
+            Some(Scalar {
+                kind,
+                nullable: true,
+            }) => Shape::Nullable(kind),
+            _ => Completion::of(ty).result,
+        }
     }
 
     pub(crate) fn valid_result(&self) -> bool {
@@ -48,18 +54,21 @@ impl Checker {
                 call.args.len() * (call.args.len().checked_ilog2().unwrap_or(0) as usize + 2)
                     + self.invocations.len().checked_ilog2().unwrap_or(0) as usize * 2
                     + self.proofs.calls.len().checked_ilog2().unwrap_or(0) as usize
-                    + 8,
+                    + 10,
             )
         {
             return Err(budget());
         }
         let point = self.points.get(call.point).ok_or_else(invalid)?;
+        let function = self.functions.get(call.function).ok_or_else(invalid)?;
         if !call.valid_result()
             || point.kind != PointKind::Expr
             || point.owner != self.owner
             || call.owner != self.owner
             || (!point.complete && self.point != Some(call.point))
-            || self.functions.get(call.function).is_none()
+            || function
+                .as_ref()
+                .is_some_and(|function| call.shape != Invocation::result_shape(&function.result))
             || call.site >= self.calls
             || !self.proofs.calls.contains_key(&call.site)
         {

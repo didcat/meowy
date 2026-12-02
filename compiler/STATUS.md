@@ -1,6 +1,17 @@
 # meowy compiler handoff
 
-## Nullable scalar dispatch receivers
+## Nullable scalar function results
+
+The active slice qualifies a completed direct call from its checked result
+type. A nullable boolean or integer must retain its full declared domain and
+a fresh call-site origin through a dispatch receiver. A missing argument
+history or a stopped call cannot supply a receiver value.
+
+Invocations and retained signatures now distinguish a nullable boolean and
+every supported integer width and signedness. Call effects and checked HIR
+use that same fixed-size result shape. Other unions retain their member count.
+
+## Qualified dispatch receivers
 
 The compiler tracks null, booleans, supported integers and nullable forms of
 those booleans and integers as dispatch receivers. Each `$` read keeps the
@@ -14,17 +25,17 @@ initialization has no receiver or dispatch result.
 
 ## Next steps
 
-1. Capture the exact nullable boolean or integer return type from a checked
-   function signature. Test same-shape changes to the member type, width and
-   signedness. [Invocation metadata](src/check/dependencies/invocations.rs)
-2. Use the declared nullable domain for a completed call with qualified inputs.
-   Check independent call origins, stopped arguments, mixed unions and exact
-   budgets before qualifying a call used as a dispatch receiver.
-   [Call result observations](src/check/dependencies/edges/forward/facts/observations/call_results.rs)
+1. Publish the declared domain in [call result observations](src/check/dependencies/edges/forward/facts/observations/call_results.rs)
+   and snapshots. Verify fresh origins, argument and entry control, mixed
+   unions, stopped inputs and exact budgets.
+2. Exercise calls as dispatch receivers in the checker and source conformance
+   in debug and release. Update the evidence and run the full repository gate.
 
 ## Validation
 
-All 3,859 library tests pass. They cover known-null, present and joined values,
+All 3,862 library tests pass, including rejection of same-count substitutions
+at invocation capture, HIR replay and result-only call effects. Receiver tests
+cover known-null, present and joined values,
 all supported integer widths, exact work and storage limits, stopped arguments,
 and the last read before a panic. Unsupported unions and missing input histories
 remain unknown. Root entry qualification requires a direct, initialized stopping
@@ -36,7 +47,7 @@ path, `255` for the present path and `false` for the boolean. The stopped case
 prints `-128` and exits with status 1 and panic P006.
 The conformance catalog check passed for all 525 fixtures.
 
-All 14 repository checks passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
+The previous receiver gate passed all 14 checks on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
 Conformance passed 506 required cases in debug and release, with 19 pinned
 gaps and zero failures. Human review of the scalar analysis remains open.
 [Full gate results](../STATUS.md#verification)

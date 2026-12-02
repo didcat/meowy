@@ -58,6 +58,58 @@ pub(crate) fn hir_call_index_rejects_duplicate_foreign_and_mismatched_calls() {
 }
 
 #[test]
+pub(crate) fn nullable_call_results_reject_same_size_signature_and_expression_changes() {
+    use crate::hir::Type;
+
+    let (mut checker, mut program) = checked("f<uint8><null>:(){->null};f()");
+    let span = Span::default();
+    let reports = checker.entry_reports(&program, span).unwrap();
+    let original = program.functions[0].result.clone();
+    for member in [
+        Type::Bool,
+        Type::Int {
+            bits: 8,
+            signed: true,
+        },
+        Type::Int {
+            bits: 16,
+            signed: false,
+        },
+        Type::String,
+    ] {
+        let changed = Type::Union(vec![member, Type::Null]);
+        program.functions[0].result = changed.clone();
+        assert!(
+            checker
+                .program_signatures(&program, &reports, span)
+                .is_err()
+        );
+        program.functions[0].result = original.clone();
+
+        let Stmt::Expr(expr) = &mut program.body.stmts[0] else {
+            panic!()
+        };
+        expr.ty = changed;
+        assert!(
+            checker
+                .program_calls(&program, &reports, span, MAX_EDGES)
+                .is_err()
+        );
+    }
+    let Stmt::Expr(expr) = &mut program.body.stmts[0] else {
+        panic!()
+    };
+    expr.ty = original;
+    assert_eq!(
+        checker
+            .program_calls(&program, &reports, span, MAX_EDGES)
+            .unwrap()
+            .len(),
+        1
+    );
+}
+
+#[test]
 pub(crate) fn hir_call_index_bounds_rows_and_exact_work() {
     let (mut checker, program) = checked("f:(){};f();f()");
     let reports = checker.entry_reports(&program, Span::default()).unwrap();

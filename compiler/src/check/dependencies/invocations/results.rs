@@ -49,7 +49,22 @@ pub(crate) fn call_signatures_keep_exact_scalar_reference_and_aggregate_result_s
             Shape::Record { fields: 2 },
         ),
         ("f<int32[3]>:(){->[1,2]};f()", Shape::List { capacity: 3 }),
-        ("f<int32><null>:(){->7};f()", Shape::Union { members: 2 }),
+        (
+            "f<int32><null>:(){->7};f()",
+            Shape::Nullable(ScalarKind::Int {
+                bits: 32,
+                signed: true,
+            }),
+        ),
+        (
+            "f<boolean><null>:(){->null};f()",
+            Shape::Nullable(ScalarKind::Bool),
+        ),
+        ("f<int32><boolean>:(){->7};f()", Shape::Union { members: 2 }),
+        (
+            "f<string><null>:(){->null};f()",
+            Shape::Union { members: 2 },
+        ),
         ("f<never>:(){'loop{'loop.restart()}};f()", Shape::Never),
     ] {
         crate::compile(source).unwrap();
@@ -59,7 +74,11 @@ pub(crate) fn call_signatures_keep_exact_scalar_reference_and_aggregate_result_s
         let function = checker.functions[call.function].as_ref().unwrap();
         let completion = Completion::of(&function.result);
         assert_eq!(function.id, call.function);
-        assert_eq!(completion.result, shape, "{source}");
+        let shallow = match shape {
+            Shape::Nullable(_) => Shape::Union { members: 2 },
+            shape => shape,
+        };
+        assert_eq!(completion.result, shallow, "{source}");
         assert_eq!(call.shape, shape);
         assert!(call.valid_result());
         assert!(completion.valid());
