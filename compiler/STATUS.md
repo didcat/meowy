@@ -1,45 +1,29 @@
 # meowy compiler handoff
 
-## Non-null integer equality
+## Nullable integer equality
 
-Direct `==` and `!=` use the saved operand domains for matching signed or
-unsigned 8-, 16-, 32- and 64-bit integers. Finite sets retain their gaps.
-Intervals use inclusive endpoints. Copies of one call result share an origin,
-while independent calls admit every pair in their declared domains.
+Direct `==` and `!=` retain the width and signedness of a nullable integer
+on both sides. Two independent operands can compare equal if they share an
+integer or both admit null. Null paired with a present integer compares
+unequal. A shared origin permits only matching alternatives.
 
-A write in the right operand preserves the earlier left-hand read. A stopped
-operand produces no comparison result. An unreachable comparison has no
-values, and missing histories leave its result unknown. The boolean and
-nullable boolean comparison rules continue to use the same evaluation order.
+Each comparison uses the values saved when its operands completed. A write
+during the right operand preserves the earlier read. Missing histories remain
+unknown, and a stopped operand produces no comparison result.
 
 ## Next steps
 
-Direct nullable integer equality is the active milestone. Binary capture now
-retains width and signedness in either member order. Stopped operands and
-same-count substitutions have regression coverage. All 3,890 library tests
-passed. The comparator now admits null/null pairs for either origin and
-mixed null/integer pairs for independent origins. All 15 focused equality
-tests passed, including an enumeration of every subset of null and three
-integers. Next, enable the checked observations and verify saved histories.
-
-1. Retain the exact width and signedness of nullable integer operands in
-   [binary type metadata](src/check/dependencies/binaries/types.rs).
-   Test substitutions that preserve the number of union members.
-2. Extend [equality snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/equality.rs)
-   to compare null alongside the admitted integers. Check known-null,
-   possibly-null and disjoint non-null domains, shared origins and budgets.
+1. Verify the two nullable integer fixtures with the updated compiler in
+   debug and release, and regenerate the conformance evidence.
+2. Update the foundation documentation and run the full repository gate.
 
 ## Validation
 
-All 3,889 library tests passed. Integer comparison tests cover all supported
-widths, sparse joins, operand writes, stopped and missing histories, and exact
-work and storage limits. The source fixtures exercise adjacent maximum-width
-unsigned values, P002 for a right-hand underflow and E213 for mixed signedness.
-
-All 14 repository checks passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
-In debug and release, 514 required conformance cases passed, with 19 pinned
-gaps and zero failures. Human review of the scalar analysis remains open.
-[Project verification](../STATUS.md#verification)
+All 3,896 library tests passed. Coverage includes every integer width, both
+union member orders, stale signedness and width, known null, disjoint numbers
+with a shared null alternative, source writes, and exact work and storage
+limits. The prior non-null integer slice received human review. The nullable
+slice awaits the full gate and human review. [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
 

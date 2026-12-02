@@ -211,3 +211,6 @@ mod integers;
 
 #[cfg(test)]
 mod nullable_pairs;
+
+#[cfg(test)]
+mod nullable_integers;

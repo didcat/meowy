@@ -48,7 +48,7 @@ pub(crate) fn boolean_comparison_boundaries_keep_bottom_stops_and_unsupported_ty
     for code in [
         "stop<never>:(){@\"debug\".panic(\"stop\")};a<boolean><null>:null;a==stop()",
         "stop<never>:(){@\"debug\".panic(\"stop\")};a<boolean><null>:null;stop()!=a",
-        "a<int8><null>:null;a==a",
+        "a<float32><null>:null;a==a",
         "a<boolean><int8>:true;a!=a",
         "r:{->false;->tag:1};r==true",
     ] {
