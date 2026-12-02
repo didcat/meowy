@@ -14,17 +14,23 @@ nullable boolean comparison rules continue to use the same evaluation order.
 
 ## Next steps
 
-1. Update the foundation documentation for integer equality.
-2. Run `make test LOG_DIR=build/verification-integer-equality` across the series.
+1. Retain the exact width and signedness of nullable integer operands in
+   [binary type metadata](src/check/dependencies/binaries/types.rs).
+   Test substitutions that preserve the number of union members.
+2. Extend [equality snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/equality.rs)
+   to compare null alongside the admitted integers. Check known-null,
+   possibly-null and disjoint non-null domains, shared origins and budgets.
 
 ## Validation
 
-All 3,885 library tests passed at integration. Four additional snapshot tests
-passed for all supported widths, sparse joins, operand writes, stopped or
-missing histories, and exact work and storage limits. The updated compiler
-passed all three new fixtures in debug and release, including P002 for a
-right-hand underflow and E213 for mismatched signedness. The regenerated
-catalog validates 533 fixtures. The full gate and human review are pending.
+All 3,889 library tests passed. Integer comparison tests cover all supported
+widths, sparse joins, operand writes, stopped and missing histories, and exact
+work and storage limits. The source fixtures exercise adjacent maximum-width
+unsigned values, P002 for a right-hand underflow and E213 for mixed signedness.
+
+All 14 repository checks passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
+In debug and release, 514 required conformance cases passed, with 19 pinned
+gaps and zero failures. Human review of the scalar analysis remains open.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation

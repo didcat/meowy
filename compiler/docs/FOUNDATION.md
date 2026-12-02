@@ -2556,6 +2556,16 @@ for incompatible normalized union types.
 [Stopped operands](../../docs/conformance/sources/boolean_equality_stopped.mwy) ·
 [Incompatible union types](../../docs/conformance/sources/boolean_equality_union_type.mwy)
 
+Direct comparisons of non-null integers use the checked width and signedness
+of both operands. For example, an integer known to be either 1 or 3 compares
+unequal to 2. Two inclusive intervals that meet at one endpoint can compare
+equal there. The analysis checks overlap without enumerating an interval.
+Copies with the same origin compare only matching values. Independent call
+results admit all pairs, including when the callee returns a constant.
+[Integer calls and a right-hand write](../../docs/conformance/sources/integer_equality_calls.mwy) ·
+[Right-hand underflow](../../docs/conformance/sources/integer_equality_stopped.mwy) ·
+[Mixed signedness](../../docs/conformance/sources/integer_equality_signedness.mwy)
+
 Capture, qualification and authority publication share existing work/payload limits.
 Late identity, invalid boolean shape, duplicate publication and exact-budget failures
 expose no partial result. Block statement duplicate checks use bounded hash membership
