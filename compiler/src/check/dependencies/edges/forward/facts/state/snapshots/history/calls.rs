@@ -6,6 +6,7 @@ pub(crate) fn scalar_completion_calls_retain_independent_scalar_tail_history() {
     for source in [
         "f:(){};v:{->7;f()}",
         "f<boolean>:(flag<boolean>){->flag};v:{->7;f(true)}",
+        "f:(flag<boolean>){};v:{->7;f(1==1)}",
         "f<int32>:(){->f()};v:{->7;f()}",
     ] {
         let (checker, _, _, snapshots) = capture(source);
@@ -67,7 +68,7 @@ pub(crate) fn scalar_completion_calls_do_not_infer_dependencies_from_callee_bodi
     for source in [
         "f:(text<string>){};v:{->7;f(\"cat\")}",
         "f:(){->field:1};v:{->7;f()}",
-        "f:(flag<boolean>){};v:{->7;f(1==1)}",
+        "f:(flag<boolean>){};v:{->7;f(1.0==1.0)}",
     ] {
         let (checker, _, _, snapshots) = capture(source);
         let call = checker.invocations.values().next().unwrap();

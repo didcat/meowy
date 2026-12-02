@@ -19,7 +19,7 @@ impl Snapshots {
         let [left, right] = op.inputs;
         let operation = Port::Operation(point);
         if input.point != point
-            || !op.direct_boolean_equality()
+            || !op.direct_scalar_equality()
             || !op.result
             || !matches!(op.op, "==" | "!=")
             || left == right

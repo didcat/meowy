@@ -18,8 +18,13 @@ or enclosing control propagates to a guard.
 Non-null integer domains now compute possible equality and inequality across
 sparse sets and inclusive intervals. Signedness and width constrain each
 operand. All 3,885 library tests passed, including enumeration, endpoint and
-exact work checks. Next, qualify checked binary observations, exercise their
-saved histories, then commit source conformance and run the full gate.
+exact work checks. Direct integer equality now reaches guards, calls and
+short-circuit results. Its integration commit includes both consumers of the
+shared eligibility predicate and the five suites that previously used
+integer equality as an unknown input. Splitting that switch would leave
+inconsistent consumers or failing expectations. All 3,885 library tests
+passed after integration. Next, exercise saved call results and writes at
+each integer width, then complete conformance and the full repository gate.
 
 1. For non-null integer equality, determine which pairs can match using the
    existing [sets and intervals](src/check/dependencies/edges/forward/facts/domain/integers.rs).

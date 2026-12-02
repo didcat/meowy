@@ -15,7 +15,7 @@ pub(super) fn setup() -> (Checker, Snapshots, Edge, Value) {
 
 #[test]
 pub(crate) fn scalar_branches_select_constant_edges_and_join_independent_matcher_writes() {
-    for (condition, expected) in [("true", 1), ("false", 0)] {
+    for (condition, expected) in [("true", 1), ("false", 0), ("1==1", 1), ("1!=1", 0)] {
         let source = format!("x:=0;|{condition}|x=1;after:x");
         let (mut checker, _, _, snapshots) = capture(&source);
         let read = *checker.local_reads.keys().next().unwrap();
@@ -26,7 +26,7 @@ pub(crate) fn scalar_branches_select_constant_edges_and_join_independent_matcher
         let (&point, fact) = snapshots.guards.iter().next().unwrap();
         let source = snapshots.rows[&Port::Normal(point)].after;
         assert_ne!(snapshots.view(source).unwrap(), View::Missing);
-        for (arm, allowed) in [(0, condition == "true"), (1, condition == "false")] {
+        for (arm, allowed) in [(0, expected == 1), (1, expected == 0)] {
             let Some(View::Known(state)) = snapshots.before(Port::Entry(fact.input.arms[arm]))
             else {
                 panic!()
@@ -113,7 +113,7 @@ pub(crate) fn scalar_branches_keep_unknown_dependencies_and_unreached_predecesso
 pub(crate) fn scalar_branches_do_not_restore_facts_under_incomplete_guard_evidence() {
     for source in [
         "x:=0;flag:=false;|(!flag)|x=1;after:x",
-        "x:=0;flag:1==1;|flag|x=1;after:x",
+        "x:=0;flag:1.0==1.0;|flag|x=1;after:x",
     ] {
         let (checker, _, _, snapshots) = capture(source);
         let read = *checker.local_reads.keys().next_back().unwrap();

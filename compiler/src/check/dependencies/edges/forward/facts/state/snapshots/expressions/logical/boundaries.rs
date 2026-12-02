@@ -35,8 +35,12 @@ pub(crate) fn scalar_logical_boundaries_keep_skipped_unknowns_stopped_inputs_and
     for (source, expected) in [
         ("false&&(1==1)", Some(false)),
         ("true||(1==1)", Some(true)),
-        ("true&&(1==1)", None),
-        ("false||(1==1)", None),
+        ("true&&(1==1)", Some(true)),
+        ("false||(1==1)", Some(true)),
+        ("false&&(1.0==1.0)", Some(false)),
+        ("true||(1.0==1.0)", Some(true)),
+        ("true&&(1.0==1.0)", None),
+        ("false||(1.0==1.0)", None),
         ("f<boolean>:(){->true};true||f()", Some(true)),
         (
             "d:@\"debug\";stop<never>:(){d.panic(\"stop\")};false&&stop()",

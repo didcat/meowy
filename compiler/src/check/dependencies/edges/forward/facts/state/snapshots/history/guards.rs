@@ -13,9 +13,12 @@ pub(crate) fn scalar_completion_controls_follow_guards_leaves_and_historical_cop
             Some(false),
         ),
         ("v:{->7;|true|1}", Some(false)),
-        ("v:{->7;|1==1|1}", None),
+        ("v:{->7;|1==1|1}", Some(false)),
         ("v:{->7;false&&(1==1)}", Some(false)),
-        ("v:{->7;true&&(1==1)}", None),
+        ("v:{->7;true&&(1==1)}", Some(false)),
+        ("v:{->7;|1.0==1.0|1}", None),
+        ("v:{->7;false&&(1.0==1.0)}", Some(false)),
+        ("v:{->7;true&&(1.0==1.0)}", None),
     ] {
         let (checker, _, _, snapshots) = capture(source);
         let target = checker.emissions.values().next().unwrap().targets[0].block;

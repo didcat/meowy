@@ -66,7 +66,9 @@ pub(crate) fn scalar_guard_authority_uses_historical_reads_and_copies() {
 pub(crate) fn scalar_guard_authority_keeps_unknown_bottom_and_stopped_inputs_distinct() {
     for (source, expected) in [
         ("f<boolean>:(){->true};|f()|1", Authority::Boolean(3)),
-        ("|1==1|1", Authority::Unknown),
+        ("|1==1|1", Authority::Boolean(2)),
+        ("|1!=1|1", Authority::Boolean(1)),
+        ("|1.0==1.0|1", Authority::Unknown),
     ] {
         let (_, _, _, snapshots) = capture(source);
         assert_eq!(
