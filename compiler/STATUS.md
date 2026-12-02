@@ -2,14 +2,14 @@
 
 ## Nullable scalar function results
 
-The active slice qualifies a completed direct call from its checked result
-type. A nullable boolean or integer must retain its full declared domain and
-a fresh call-site origin through a dispatch receiver. A missing argument
-history or a stopped call cannot supply a receiver value.
-
 Invocations and retained signatures now distinguish a nullable boolean and
 every supported integer width and signedness. Call effects and checked HIR
 use that same fixed-size result shape. Other unions retain their member count.
+
+Completed calls publish the full declared nullable domain with a fresh
+call-site origin. Independent results require known argument and entry
+control. A stopped argument prevents the call. The remaining integration
+check follows the call origin through saved receiver reads and source writes.
 
 ## Qualified dispatch receivers
 
@@ -25,17 +25,17 @@ initialization has no receiver or dispatch result.
 
 ## Next steps
 
-1. Publish the declared domain in [call result observations](src/check/dependencies/edges/forward/facts/observations/call_results.rs)
-   and snapshots. Verify fresh origins, argument and entry control, mixed
-   unions, stopped inputs and exact budgets.
-2. Exercise calls as dispatch receivers in the checker and source conformance
-   in debug and release. Update the evidence and run the full repository gate.
+1. Check a second call and a source write inside dispatch while tracking the
+   original call through [receiver reads](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/receivers/nullable.rs).
+   Pin observable evaluation order and a stopped argument in debug and release.
+2. Update the evidence and run the full repository gate.
 
 ## Validation
 
-All 3,862 library tests pass, including rejection of same-count substitutions
-at invocation capture, HIR replay and result-only call effects. Receiver tests
-cover known-null, present and joined values,
+All 3,867 library tests pass. Call tests cover same-count type substitutions,
+all supported nullable types, fresh origins, argument/entry dependencies,
+missing and stopped inputs, mixed unions, and exact work and storage limits.
+Receiver tests cover known-null, present and joined values,
 all supported integer widths, exact work and storage limits, stopped arguments,
 and the last read before a panic. Unsupported unions and missing input histories
 remain unknown. Root entry qualification requires a direct, initialized stopping

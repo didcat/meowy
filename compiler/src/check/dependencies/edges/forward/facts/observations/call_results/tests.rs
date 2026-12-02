@@ -156,7 +156,8 @@ pub(crate) fn scalar_call_results_qualify_entry_control_without_argument_authori
 
 #[test]
 pub(crate) fn scalar_call_results_reserve_exact_observation_work_and_payload() {
-    let (mut checker, reports, ports) = context("f<boolean>:(){->true};f();f()");
+    let (mut checker, reports, ports) =
+        context("f<boolean>:(){->true};g<uint8><null>:(){->null};f();g()");
     let (graph, _) = checker
         .scalar_graph(&reports, ports, Span::default(), MAX_EDGES)
         .unwrap();

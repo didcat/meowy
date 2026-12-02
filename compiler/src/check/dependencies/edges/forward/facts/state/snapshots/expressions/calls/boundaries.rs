@@ -1,9 +1,10 @@
 use super::super::super::capture::tests::capture;
 use super::*;
 
-pub(super) fn setup() -> (Checker, Reports, Snapshots, PointId, PointId) {
-    let (checker, _, reports, mut snapshots) =
-        capture("f<boolean>:(a<boolean>,b<boolean>){->a};f(false,true)");
+pub(super) const BOOLEANS: &str = "f<boolean>:(a<boolean>,b<boolean>){->a};f(false,true)";
+
+pub(super) fn setup(source: &str) -> (Checker, Reports, Snapshots, PointId, PointId) {
+    let (checker, _, reports, mut snapshots) = capture(source);
     let call = checker.invocations.values().next().unwrap();
     let (point, arg) = (call.point, call.args[1]);
     snapshots.expressions.remove(&point).unwrap();
@@ -13,7 +14,7 @@ pub(super) fn setup() -> (Checker, Reports, Snapshots, PointId, PointId) {
 #[test]
 pub(crate) fn scalar_call_value_boundaries_reject_late_stale_metadata_without_publication() {
     for fault in 0..13 {
-        let (mut checker, mut reports, mut snapshots, point, arg) = setup();
+        let (mut checker, mut reports, mut snapshots, point, arg) = setup(BOOLEANS);
         let source = reports.effects.get_mut(&point).unwrap();
         let Effect::Call {
             result,
@@ -79,7 +80,7 @@ pub(crate) fn scalar_call_value_boundaries_reject_late_stale_metadata_without_pu
 #[test]
 pub(crate) fn scalar_call_value_boundaries_do_not_recover_missing_inputs_or_result_only_state() {
     for fault in 0..6 {
-        let (mut checker, mut reports, mut snapshots, point, arg) = setup();
+        let (mut checker, mut reports, mut snapshots, point, arg) = setup(BOOLEANS);
         let mut control = Some(false);
         match fault {
             0 => {
@@ -264,7 +265,17 @@ pub(crate) fn scalar_call_value_boundaries_preserve_transitive_argument_dependen
 
 #[test]
 pub(crate) fn scalar_call_value_boundaries_precharge_exact_work_payload_and_argument_limits() {
-    let (mut checker, mut reports, mut snapshots, point, _) = setup();
+    for source in [
+        BOOLEANS,
+        "f<boolean><null>:(a<boolean>,b<boolean>){->a};f(false,true)",
+        "f<int8><null>:(a<boolean>,b<boolean>){->null};f(false,true)",
+    ] {
+        check_limits(source);
+    }
+}
+
+pub(super) fn check_limits(source: &str) {
+    let (mut checker, mut reports, mut snapshots, point, _) = setup(source);
     let definitions = definitions::Definitions::default();
     let observations = observations::Observations {
         sources: [(Port::Normal(point), &reports.effects[&point])]

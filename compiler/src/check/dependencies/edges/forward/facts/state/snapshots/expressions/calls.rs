@@ -1,5 +1,8 @@
 use super::*;
-use crate::check::dependencies::{bodies::completion::Shape, sequences::MAX_ITEMS};
+use crate::check::dependencies::{
+    bodies::{Scalar as ScalarType, completion::Shape},
+    sequences::MAX_ITEMS,
+};
 
 impl Snapshots {
     pub(super) fn call_expression(
@@ -14,7 +17,7 @@ impl Snapshots {
             owner,
             Effect::Call {
                 args,
-                shape: Shape::Scalar(kind),
+                shape,
                 may_return: true,
                 result: true,
                 operation,
@@ -28,12 +31,24 @@ impl Snapshots {
         if args.len() > MAX_ITEMS || !flow.spend(args.len() + 9) {
             return Err(budget(span));
         }
+        let ty = match *shape {
+            Shape::Scalar(kind) => ScalarType {
+                kind,
+                nullable: false,
+            },
+            Shape::Nullable(kind) => ScalarType {
+                kind,
+                nullable: true,
+            },
+            _ => return Err(invalid(span)),
+        };
         let row = self
             .rows
             .get(&Port::Normal(point))
             .ok_or_else(|| invalid(span))?;
         let op = self.rows.get(&Port::Operation(point));
-        if *direct && control != Some(true)
+        if ty.nullable && ty.shape().is_none()
+            || *direct && control != Some(true)
             || row.owner != *owner
             || row.before != row.after
             || *operation != op.is_some()
@@ -93,25 +108,29 @@ impl Snapshots {
                 _ => None,
             };
         }
-        let value = match state {
-            None => None,
-            Some(state) if state.reach == FALSE => Some(Scalar {
+        let value = match (state, control) {
+            (Some(state), _) if state.reach == FALSE => Some(Scalar {
                 domain: Domain::BOTTOM,
                 local: None,
                 version: None,
                 origin: None,
                 control: control.unwrap_or(true),
             }),
-            Some(_) => match control {
-                None => None,
-                Some(control) => Domain::scalar(*kind, flow, span)?.map(|domain| Scalar {
+            (Some(_), Some(control)) => {
+                let domain = if ty.nullable {
+                    Domain::from_scalar(ty, flow, span)?
+                } else {
+                    Domain::scalar(ty.kind, flow, span)?
+                };
+                domain.map(|domain| Scalar {
                     domain,
                     local: None,
                     version: None,
                     origin: Some(Origin::Expression(*owner, point)),
                     control,
-                }),
-            },
+                })
+            }
+            _ => None,
         };
         self.record_expression(
             point,
@@ -131,3 +150,6 @@ mod tests;
 
 #[cfg(test)]
 mod boundaries;
+
+#[cfg(test)]
+mod nullable;

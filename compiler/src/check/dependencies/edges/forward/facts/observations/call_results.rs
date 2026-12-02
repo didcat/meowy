@@ -39,7 +39,7 @@ impl Checker {
             {
                 return Err(invalid(span));
             }
-            if !result || !matches!(shape, Shape::Scalar(_)) {
+            if !result || !matches!(shape, Shape::Scalar(_) | Shape::Nullable(_)) {
                 continue;
             }
             let node = &graph.nodes[&port];

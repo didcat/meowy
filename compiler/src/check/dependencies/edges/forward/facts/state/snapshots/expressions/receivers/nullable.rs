@@ -110,6 +110,13 @@ pub(crate) fn nullable_receivers_distinguish_a_stopped_body_from_an_unknown_inpu
 
     let (checker, _, _, snapshots) = capture("get<boolean><null>:(){->true};out:get().{->$}");
     let point = checker.dispatch_ops.first_key_value().unwrap().0;
+    let value = snapshots.expressions[point].value.as_ref().unwrap();
+    assert!(value.domain.null);
+    assert_eq!(value.domain.values, Some(domain::Values::Bool(3)));
+
+    let (checker, _, _, snapshots) =
+        capture("get<boolean><null>:(x<int32>){->true};out:get(1+2).{->$}");
+    let point = checker.dispatch_ops.first_key_value().unwrap().0;
     assert!(snapshots.expressions[point].value.is_none());
 }
 
