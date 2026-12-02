@@ -8,6 +8,7 @@ pub(crate) enum Class {
     Never,
     Scalar(ScalarKind),
     NullableBool,
+    NullableInt { bits: u32, signed: bool },
     SharedScalar(ScalarKind),
     Record { fields: usize },
     List { capacity: usize },
@@ -43,17 +44,19 @@ impl Class {
             Type::Reference(ty) => ScalarKind::of(ty)
                 .map_or(Self::Reference(ReferenceMode::Shared), Self::SharedScalar),
             Type::Exclusive(_) => Self::Reference(ReferenceMode::Exclusive),
-            Type::Union(members)
-                if matches!(
-                    members.as_slice(),
-                    [Type::Bool, Type::Null] | [Type::Null, Type::Bool]
-                ) =>
-            {
-                Self::NullableBool
+            Type::Union(members) if (2..=MAX_COUNT).contains(&members.len()) => {
+                match members.as_slice() {
+                    [Type::Bool, Type::Null] | [Type::Null, Type::Bool] => Self::NullableBool,
+                    [Type::Int { bits, signed }, Type::Null]
+                    | [Type::Null, Type::Int { bits, signed }] => Self::NullableInt {
+                        bits: *bits,
+                        signed: *signed,
+                    },
+                    _ => Self::Union {
+                        members: members.len(),
+                    },
+                }
             }
-            Type::Union(members) if (2..=MAX_COUNT).contains(&members.len()) => Self::Union {
-                members: members.len(),
-            },
             _ => Self::Other,
         }
     }

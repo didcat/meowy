@@ -14,6 +14,12 @@ nullable boolean comparison rules continue to use the same evaluation order.
 
 ## Next steps
 
+Direct nullable integer equality is the active milestone. Binary capture now
+retains width and signedness in either member order. Stopped operands and
+same-count substitutions have regression coverage. All 3,890 library tests
+passed. Next, verify the null and integer alternatives, qualify saved
+comparisons, pin source conformance and run the full gate.
+
 1. Retain the exact width and signedness of nullable integer operands in
    [binary type metadata](src/check/dependencies/binaries/types.rs).
    Test substitutions that preserve the number of union members.

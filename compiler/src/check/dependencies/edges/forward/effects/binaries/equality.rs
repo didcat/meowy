@@ -27,6 +27,13 @@ pub(crate) fn equality_effects_preserve_checked_whole_shape_categories_and_plain
         ),
         (
             "a<int32><null>:1;b<int32><null>:null;x:a!=b",
+            Class::NullableInt {
+                bits: 32,
+                signed: true,
+            },
+        ),
+        (
+            "a<int32><boolean>:1;b<int32><boolean>:true;x:a!=b",
             Class::Union { members: 2 },
         ),
         (
@@ -98,19 +105,37 @@ pub(crate) fn equality_effects_preserve_partial_projections_and_stopped_successo
 }
 
 #[test]
-pub(crate) fn nullable_boolean_equality_keeps_operand_types_when_either_side_stops() {
-    for (expr, inputs) in [
-        ("a==stop()", [Class::NullableBool, Class::Never]),
-        ("stop()!=a", [Class::Never, Class::NullableBool]),
+pub(crate) fn nullable_scalar_equality_keeps_operand_types_when_either_side_stops() {
+    for (ty, class) in [
+        ("boolean", Class::NullableBool),
+        (
+            "int16",
+            Class::NullableInt {
+                bits: 16,
+                signed: true,
+            },
+        ),
+        (
+            "uint8",
+            Class::NullableInt {
+                bits: 8,
+                signed: false,
+            },
+        ),
     ] {
-        let source =
-            format!("stop<never>:(){{@\"debug\".panic(\"stop\")}};a<boolean><null>:null;{expr}");
-        let (checker, reports) = checked(&source, false);
-        let (&point, op) = checker.binaries.first_key_value().unwrap();
-        assert_eq!(op.types.inputs, inputs);
-        assert_eq!(op.types.result, Class::Never);
-        assert!(!op.plan.equality);
-        assert!(!reports.effects.contains_key(&point));
+        for (expr, inputs) in [
+            ("a==stop()", [class, Class::Never]),
+            ("stop()!=a", [Class::Never, class]),
+        ] {
+            let source =
+                format!("stop<never>:(){{@\"debug\".panic(\"stop\")}};a<{ty}><null>:null;{expr}");
+            let (checker, reports) = checked(&source, false);
+            let (&point, op) = checker.binaries.first_key_value().unwrap();
+            assert_eq!(op.types.inputs, inputs);
+            assert_eq!(op.types.result, Class::Never);
+            assert!(!op.plan.equality);
+            assert!(!reports.effects.contains_key(&point));
+        }
     }
 }
 

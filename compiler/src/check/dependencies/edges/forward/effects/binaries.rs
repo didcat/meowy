@@ -59,6 +59,7 @@ pub(super) fn signature(op: &str, types: BinaryTypes, plan: BinaryPlan) -> bool 
     for ty in types.inputs.into_iter().chain([types.result]) {
         match ty {
             Class::Scalar(ScalarKind::Int { bits, .. })
+            | Class::NullableInt { bits, .. }
             | Class::SharedScalar(ScalarKind::Int { bits, .. })
                 if !matches!(bits, 8 | 16 | 32 | 64) =>
             {

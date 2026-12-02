@@ -68,6 +68,13 @@ pub(crate) fn binary_types_keep_stopped_and_nonscalar_operands_distinct() {
         ),
         (
             "a<int32><null>:1;b<int32><null>:null;x:a==b",
+            Class::NullableInt {
+                bits: 32,
+                signed: true,
+            },
+        ),
+        (
+            "a<int32><boolean>:1;b<int32><boolean>:true;x:a==b",
             Class::Union { members: 2 },
         ),
     ] {
@@ -215,45 +222,87 @@ pub(crate) fn binary_types_preserve_checked_equality_on_replay() {
 }
 
 #[test]
-pub(crate) fn nullable_boolean_equality_rejects_same_count_operand_substitutions_on_replay() {
-    for symbol in ["==", "!="] {
-        let (mut checker, body) = check(&format!(
-            "a<boolean><null>:true;b<boolean><null>:null;a{symbol}b"
-        ));
-        let crate::hir::Stmt::Expr(value) = body.stmts.last().unwrap() else {
-            panic!()
-        };
-        let (&point, op) = checker.binaries.first_key_value().unwrap();
-        let op = op.clone();
-        let counts = checker.edge_counts();
-        assert_eq!(op.types.inputs, [Class::NullableBool; 2]);
-        assert_eq!(
-            Class::of(&Type::Union(vec![Type::Null, Type::Bool])),
-            Class::NullableBool
-        );
-        checker
-            .binary_operation(point, op.inputs, op.plan, value, op.span)
-            .unwrap();
-        for ty in [
-            Type::Bool,
-            Type::Union(vec![Type::Null, Type::String]),
-            Type::Union(vec![Type::Bool, Type::String]),
-        ] {
-            for side in [0, 1] {
-                let mut changed = value.clone();
-                let crate::hir::ExprKind::Binary { left, right, .. } = &mut changed.kind else {
-                    panic!()
-                };
-                [left, right][side].ty = ty.clone();
-                assert!(
-                    checker
-                        .binary_operation(point, op.inputs, op.plan, &changed, op.span)
-                        .unwrap_err()
-                        .message
-                        .contains("identity")
-                );
-                assert_eq!(checker.binaries[&point], op);
-                assert_eq!(checker.edge_counts(), counts);
+pub(crate) fn nullable_integer_classes_preserve_width_and_signedness_in_either_order() {
+    assert_eq!(
+        Class::of(&Type::Union(vec![Type::Null, Type::Bool])),
+        Class::NullableBool
+    );
+    for bits in [8, 16, 32, 64] {
+        for signed in [false, true] {
+            let int = Type::Int { bits, signed };
+            for ty in [
+                Type::Union(vec![int.clone(), Type::Null]),
+                Type::Union(vec![Type::Null, int]),
+            ] {
+                assert_eq!(Class::of(&ty), Class::NullableInt { bits, signed });
+            }
+        }
+    }
+}
+
+#[test]
+pub(crate) fn nullable_equality_rejects_same_count_operand_substitutions_on_replay() {
+    for (name, literal, class) in [
+        ("boolean", "true", Class::NullableBool),
+        (
+            "uint8",
+            "1",
+            Class::NullableInt {
+                bits: 8,
+                signed: false,
+            },
+        ),
+    ] {
+        for symbol in ["==", "!="] {
+            let (mut checker, body) = check(&format!(
+                "a<{name}><null>:{literal};b<{name}><null>:null;a{symbol}b"
+            ));
+            let crate::hir::Stmt::Expr(value) = body.stmts.last().unwrap() else {
+                panic!()
+            };
+            let (&point, op) = checker.binaries.first_key_value().unwrap();
+            let op = op.clone();
+            let counts = checker.edge_counts();
+            assert_eq!(op.types.inputs, [class; 2]);
+            checker
+                .binary_operation(point, op.inputs, op.plan, value, op.span)
+                .unwrap();
+
+            for ty in [
+                Type::Bool,
+                Type::Union(vec![Type::Null, Type::String]),
+                Type::Union(vec![Type::Bool, Type::String]),
+                Type::Union(vec![
+                    Type::Int {
+                        bits: 8,
+                        signed: true,
+                    },
+                    Type::Null,
+                ]),
+                Type::Union(vec![
+                    Type::Int {
+                        bits: 16,
+                        signed: false,
+                    },
+                    Type::Null,
+                ]),
+            ] {
+                for side in [0, 1] {
+                    let mut changed = value.clone();
+                    let crate::hir::ExprKind::Binary { left, right, .. } = &mut changed.kind else {
+                        panic!()
+                    };
+                    [left, right][side].ty = ty.clone();
+                    assert!(
+                        checker
+                            .binary_operation(point, op.inputs, op.plan, &changed, op.span)
+                            .unwrap_err()
+                            .message
+                            .contains("identity")
+                    );
+                    assert_eq!(checker.binaries[&point], op);
+                    assert_eq!(checker.edge_counts(), counts);
+                }
             }
         }
     }

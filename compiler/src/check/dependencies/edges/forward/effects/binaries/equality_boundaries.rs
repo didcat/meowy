@@ -3,7 +3,7 @@ use super::{super::tests::checked, *};
 #[test]
 pub(crate) fn equality_effects_reject_corrupt_categories_counts_and_checked_flags() {
     for result in [false, true] {
-        for fault in 0..16 {
+        for fault in 0..17 {
             let (mut checker, mut reports) = checked("a<int32[2]>:[1];b<int32[2]>:[1];a==b", false);
             let id = *checker.binaries.first_key_value().unwrap().0;
             let op = checker.binaries.get_mut(&id).unwrap();
@@ -46,6 +46,12 @@ pub(crate) fn equality_effects_reject_corrupt_categories_counts_and_checked_flag
                 }
                 14 => op.types.inputs = [Class::Scalar(ScalarKind::Float { bits: 16 }); 2],
                 15 => op.types.inputs[1] = Class::List { capacity: 1 },
+                16 => {
+                    op.types.inputs = [Class::NullableInt {
+                        bits: 7,
+                        signed: false,
+                    }; 2]
+                }
                 _ => unreachable!(),
             }
             let before = reports.effects.clone();
