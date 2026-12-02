@@ -15,8 +15,10 @@ or enclosing control propagates to a guard.
 
 ## Next steps
 
-1. Update the foundation documentation for direct boolean equality.
-2. Run `make test LOG_DIR=build/verification-boolean-equality` across the series.
+1. Run `make test LOG_DIR=build/verification-boolean-equality` across the series.
+2. For direct non-null integer `==` and `!=`, use the checked operand width
+   and signedness and the existing [integer domain](src/check/dependencies/edges/forward/facts/domain/integers.rs).
+   Test singleton, disjoint and overlapping set/interval pairs and shared origins.
 
 ## Validation
 
@@ -26,7 +28,9 @@ saved reads across writes, guard dependence and exact work and storage limits.
 The three new fixtures passed in debug and release. They pin the output across
 a right-hand write, the P006 panic after `left` and `stop`, and E222 for
 incompatible two-member unions. The regenerated catalog validates 530 fixtures.
-The full equality gate and human review are pending.
+The runtime and sanitizer checks passed. Clippy passed for all targets with
+warnings denied after correcting helper visibility. The full gate rerun and
+human review are pending.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation

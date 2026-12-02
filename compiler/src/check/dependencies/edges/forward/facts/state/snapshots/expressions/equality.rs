@@ -116,7 +116,7 @@ impl Snapshots {
     }
 }
 
-pub(self) fn compare(
+pub(super) fn compare(
     left: &Scalar,
     right: &Scalar,
     nullable: bool,
@@ -144,7 +144,7 @@ pub(self) fn compare(
     })
 }
 
-pub(self) fn alternatives(domain: &Domain, nullable: bool, span: Span) -> Result<u8> {
+pub(super) fn alternatives(domain: &Domain, nullable: bool, span: Span) -> Result<u8> {
     if domain.null && !nullable {
         return Err(invalid(span));
     }
