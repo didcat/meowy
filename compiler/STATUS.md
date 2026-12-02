@@ -8,8 +8,8 @@ use that same fixed-size result shape. Other unions retain their member count.
 
 Completed calls publish the full declared nullable domain with a fresh
 call-site origin. Independent results require known argument and entry
-control. A stopped argument prevents the call. The remaining integration
-check follows the call origin through saved receiver reads and source writes.
+control. A stopped argument prevents the call. Nested dispatch retains both
+call origins independently across a write to their shared argument local.
 
 ## Qualified dispatch receivers
 
@@ -25,10 +25,9 @@ initialization has no receiver or dispatch result.
 
 ## Next steps
 
-1. Check a second call and a source write inside dispatch while tracking the
-   original call through [receiver reads](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/receivers/nullable.rs).
-   Pin observable evaluation order and a stopped argument in debug and release.
-2. Update the evidence and run the full repository gate.
+1. Update the compiler foundation's description of nullable call results.
+2. Run `make test LOG_DIR=build/verification-nullable-call-results` across
+   the complete series and record the outcome in both handoffs.
 
 ## Validation
 
@@ -40,12 +39,13 @@ all supported integer widths, exact work and storage limits, stopped arguments,
 and the last read before a panic. Unsupported unions and missing input histories
 remain unknown. Root entry qualification requires a direct, initialized stopping
 dispatch and preserves the existing stopped binary-operand boundary.
+The additional nested-call receiver regression passed in isolation.
 
-Both nullable dispatch fixtures and four existing dispatch cases passed in debug
-and release. After source writes, the normal case prints `absent` for the null
-path, `255` for the present path and `false` for the boolean. The stopped case
-prints `-128` and exits with status 1 and panic P006.
-The conformance catalog check passed for all 525 fixtures.
+Both new fixtures and both existing nullable receiver fixtures passed in debug
+and release. Nested calls print `second absent` and retain the outer `-128`.
+The stopped argument prints `first` and `stop`, then exits with status 1 and
+panic P006. The regenerated catalog validates all 527 fixtures and 37 reference
+coverage records.
 
 The previous receiver gate passed all 14 checks on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.0.
 Conformance passed 506 required cases in debug and release, with 19 pinned

@@ -1,0 +1,21 @@
+debug : @"debug"
+
+read <int8><null> : (value <int8><null>) {
+    debug.print("read")
+    -> value
+}
+
+number <int8><null> := -128
+saved : read(number).{
+    number = null
+    read(number).{
+        second : $
+        | second <null> | debug.print("second absent")
+    }
+    first : $
+    | first <int8> | debug.print(first)
+    -> $
+}
+
+| saved <int8> | debug.print(saved)
+| number <null> | debug.print("cleared")

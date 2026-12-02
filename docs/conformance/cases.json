@@ -5560,6 +5560,28 @@
         "exit": 1
       },
       "reference": "../reference/values-and-blocks.md#dispatch"
+    },
+    {
+      "id": "dispatch_nullable_calls",
+      "phase": "run",
+      "source": "sources/dispatch_nullable_calls.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "read\nread\nsecond absent\n-128\n-128\ncleared\n"
+      },
+      "reference": "../reference/values-and-blocks.md#dispatch"
+    },
+    {
+      "id": "dispatch_nullable_call_stopped_argument",
+      "phase": "run",
+      "source": "sources/dispatch_nullable_call_stopped_argument.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "first\nstop\n",
+        "panic": "P006",
+        "exit": 1
+      },
+      "reference": "../reference/values-and-blocks.md#dispatch"
     }
   ]
 }

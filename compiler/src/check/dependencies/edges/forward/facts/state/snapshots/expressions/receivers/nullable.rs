@@ -168,6 +168,60 @@ pub(crate) fn a_stopped_argument_never_initializes_a_nullable_dispatch_receiver(
 }
 
 #[test]
+pub(crate) fn nested_nullable_call_receivers_keep_each_call_origin_across_a_write() {
+    let source = "echo<uint8><null>:(n<uint8><null>){->n};n<uint8><null>:=255;saved:echo(n).{before:$;n=null;later:echo(n).{->$};after:$;->$};saved;n";
+    let (mut checker, program, _, snapshots) = capture(source);
+    let span = Span::default();
+    let declared = Domain::declared(&program.functions[0].result, &mut checker.flow, span)
+        .unwrap()
+        .unwrap();
+    let present = Domain::integer(255, &mut checker.flow, span).unwrap();
+    let outer = checker
+        .invocations
+        .values()
+        .min_by_key(|call| call.span.start)
+        .unwrap();
+    let origin = Some(Origin::Expression(outer.owner, outer.point));
+    assert_eq!(checker.invocations.len(), 2);
+    assert_eq!(checker.dispatch_ops.len(), 2);
+    for (&point, op) in &checker.dispatch_ops {
+        let call = checker
+            .invocations
+            .values()
+            .find(|call| call.point == op.input)
+            .unwrap();
+        let first = call.point == outer.point;
+        let arg = snapshots.expressions[&call.args[0]].value.as_ref().unwrap();
+        assert_eq!(&arg.domain, if first { &present } else { &Domain::NULL });
+        let input = snapshots.expressions[&op.input].value.as_ref().unwrap();
+        assert_eq!(input.domain, declared);
+        assert_eq!(
+            input.origin,
+            Some(Origin::Expression(call.owner, call.point))
+        );
+        let reads: Vec<_> = checker
+            .local_reads
+            .iter()
+            .filter(|(_, read)| read.local == op.local)
+            .map(|(&read, _)| read)
+            .collect();
+        assert_eq!(reads.len(), if first { 3 } else { 1 });
+        for read in reads.into_iter().chain([point]) {
+            assert_eq!(snapshots.expressions[&read].value.as_ref(), Some(input));
+        }
+    }
+    let saved = checker
+        .local_reads
+        .iter()
+        .find(|(_, read)| read.span.start == source.rfind("saved").unwrap())
+        .unwrap()
+        .0;
+    let value = snapshots.expressions[saved].value.as_ref().unwrap();
+    assert_eq!(value.origin, origin);
+    assert_eq!(value.domain, declared);
+}
+
+#[test]
 pub(crate) fn nullable_parameter_dispatches_retain_each_integer_width_and_boolean_domain() {
     for ty in [
         "boolean", "int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64",

@@ -1,0 +1,27 @@
+debug : @"debug"
+
+first <boolean> : () {
+    debug.print("first")
+    -> true
+}
+
+stop <never> : () {
+    debug.print("stop")
+    debug.panic("stopped argument")
+}
+
+last <boolean> : () {
+    debug.print("last")
+    -> false
+}
+
+choose <boolean><null> : (a <boolean>, b <boolean>, c <boolean>) {
+    debug.print("choose")
+    -> a
+}
+
+choose(first(), stop(), last()).{
+    debug.print("dispatch")
+    -> $
+}
+debug.print("after dispatch")
