@@ -119,7 +119,13 @@ impl Checker {
                     if let Effect::Binary(op) = effect
                         && op.direct_boolean_equality()
                     {
-                        self.scalar_equality_edges(graph, *owner, point, op.inputs, span)?;
+                        self.scalar_equality_observation(
+                            graph,
+                            (point, source),
+                            &mut observations,
+                            span,
+                            &mut parts,
+                        )?;
                     }
                     continue;
                 }

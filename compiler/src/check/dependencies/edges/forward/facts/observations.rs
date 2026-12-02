@@ -13,6 +13,7 @@ mod scopes;
 mod slots;
 mod wrappers;
 pub(super) use emissions::Emission;
+pub(super) use equality::Equality;
 pub(super) use logical::Logical;
 pub(super) use slots::Slot;
 pub(super) use wrappers::Forward;
@@ -44,6 +45,7 @@ pub(super) struct Observations<'a, 'd> {
     pub(super) stopped_roots: HashMap<hir::BlockId, PointId>,
     pub(super) guards: guards::Inputs,
     pub(super) logical: HashMap<Port, Logical>,
+    pub(super) equalities: HashMap<PointId, Equality<'a>>,
     pub(super) calls: Option<&'d super::super::arguments::Mutations>,
     pub(super) call_controls: HashMap<Port, Option<bool>>,
     pub(super) scopes: HashMap<hir::BlockId, scopes::Scope>,
@@ -111,6 +113,7 @@ impl<'a, 'd> Observations<'a, 'd> {
             stopped_roots: HashMap::new(),
             guards: guards::Inputs::new(),
             logical: HashMap::new(),
+            equalities: HashMap::new(),
             calls: None,
             call_controls: HashMap::new(),
             scopes: HashMap::new(),

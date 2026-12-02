@@ -35,8 +35,13 @@ Direct equality verifies the four ordered graph edges and qualifies operation
 and result observations independently. All 3,872 library tests passed,
 including partial stages, corrupt edges and the exact work boundary.
 
-Use these observations to publish boolean comparison values from saved
-operand histories. Check correlation, control and atomic budget failures.
+Direct boolean and nullable boolean comparisons publish a fresh boolean result.
+Two reads with a shared origin compare only matching alternatives. Separate
+calls compare all admitted pairs. All 3,875 library tests passed, including
+every boolean/null domain combination and a write inside the right operand.
+
+Check guard consumption, missing and stopped histories, corrupt observations
+and one-short work/storage budgets. Then run the source fixtures and full gate.
 
 ## Validation
 

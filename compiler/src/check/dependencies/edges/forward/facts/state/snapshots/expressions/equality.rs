@@ -1,0 +1,151 @@
+use super::*;
+use crate::check::dependencies::BinaryClass;
+use domain::Values;
+
+impl Snapshots {
+    pub(super) fn equality_expression(
+        &mut self,
+        point: PointId,
+        input: &observations::Equality<'_>,
+        flow: &mut Flow,
+        span: Span,
+    ) -> Result<Option<bool>> {
+        if !flow.spend(30) {
+            return Err(budget(span));
+        }
+        let (owner, Effect::Binary(op)) = input.source else {
+            return Err(invalid(span));
+        };
+        let [left, right] = op.inputs;
+        let operation = Port::Operation(point);
+        if !op.direct_boolean_equality()
+            || !op.result
+            || !matches!(op.op, "==" | "!=")
+            || left == right
+            || op.inputs.contains(&point)
+            || op.operation != self.rows.contains_key(&operation)
+            || op.control && input.control != Some(true)
+        {
+            return Err(invalid(span));
+        }
+        let row = self.expression_history(*owner, operation, Port::Normal(point), span)?;
+        if op.operation {
+            self.expression_history(*owner, Port::Normal(right), operation, span)?;
+        }
+        let entered = self.rows.contains_key(&Port::Entry(right));
+        if entered {
+            self.expression_history(*owner, Port::Normal(left), Port::Entry(right), span)?;
+        }
+        let left = self.equality_operand(*owner, left, span)?;
+        let right = self.equality_operand(*owner, right, span)?;
+        let mut control = history::combine(input.control, row.control);
+        for operand in [left, right] {
+            control = history::combine(control, operand.map(|value| value.control));
+        }
+        let domain = match row.after {
+            Value::Missing => None,
+            Value::Known(id) => {
+                let state = self.states.get(id).ok_or_else(|| invalid(span))?;
+                if state.owner() != *owner {
+                    return Err(invalid(span));
+                }
+                if state.reach == FALSE {
+                    Some(Domain::BOTTOM)
+                } else if let (true, Some(left), Some(right), Some(_)) =
+                    (entered, left, right, control)
+                {
+                    let nullable = op.types.inputs[0] == BinaryClass::NullableBool;
+                    Some(compare(left, right, nullable, op.op == "!=", span)?)
+                } else {
+                    None
+                }
+            }
+        };
+        if domain.is_none() {
+            control = history::combine(control, None);
+        }
+        let value = domain.map(|domain| Scalar {
+            origin: (domain != Domain::BOTTOM).then_some(Origin::Expression(*owner, point)),
+            domain,
+            local: None,
+            version: None,
+            control: control.unwrap_or(true),
+        });
+        self.record_expression(
+            point,
+            Fact {
+                owner: *owner,
+                value,
+            },
+            flow,
+            span,
+        )?;
+        Ok(control)
+    }
+
+    pub(self) fn equality_operand(
+        &self,
+        owner: usize,
+        point: PointId,
+        span: Span,
+    ) -> Result<Option<&Scalar>> {
+        let row = self.rows.get(&Port::Normal(point));
+        let fact = self.expressions.get(&point);
+        if row.is_some_and(|row| row.owner != owner || row.before != row.after)
+            || fact.is_some_and(|fact| fact.owner != owner || row.is_none())
+        {
+            return Err(invalid(span));
+        }
+        let Some(Value::Known(id)) = row.map(|row| row.after) else {
+            return Ok(None);
+        };
+        let state = self.states.get(id).ok_or_else(|| invalid(span))?;
+        if state.owner() != owner {
+            return Err(invalid(span));
+        }
+        Ok(fact.and_then(|fact| fact.value.as_ref()))
+    }
+}
+
+pub(self) fn compare(
+    left: &Scalar,
+    right: &Scalar,
+    nullable: bool,
+    negate: bool,
+    span: Span,
+) -> Result<Domain> {
+    let same = left.origin.is_some() && left.origin == right.origin;
+    let left = alternatives(&left.domain, nullable, span)?;
+    let right = alternatives(&right.domain, nullable, span)?;
+    let equal = left & right != 0;
+    let different = !same && left != 0 && right != 0 && (left != right || !left.is_power_of_two());
+    let (yes, no) = if negate {
+        (different, equal)
+    } else {
+        (equal, different)
+    };
+    Ok(match (yes, no) {
+        (true, true) => Domain {
+            values: Some(Values::Bool(3)),
+            null: false,
+        },
+        (true, false) => Domain::boolean(true),
+        (false, true) => Domain::boolean(false),
+        (false, false) => Domain::BOTTOM,
+    })
+}
+
+pub(self) fn alternatives(domain: &Domain, nullable: bool, span: Span) -> Result<u8> {
+    if domain.null && !nullable {
+        return Err(invalid(span));
+    }
+    let values = match &domain.values {
+        None => 0,
+        Some(Values::Bool(values @ 1..=3)) => *values,
+        _ => return Err(invalid(span)),
+    };
+    Ok(values | (u8::from(domain.null) << 2))
+}
+
+#[cfg(test)]
+mod tests;

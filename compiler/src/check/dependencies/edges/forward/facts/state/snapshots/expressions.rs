@@ -4,6 +4,7 @@ use super::*;
 mod blocks;
 mod calls;
 mod conversions;
+mod equality;
 mod forwarded;
 mod logical;
 mod primaries;
@@ -51,6 +52,21 @@ impl Snapshots {
         let Port::Normal(point) = port else {
             return Ok(Some(false));
         };
+        if !observations.equalities.is_empty() {
+            if !flow.spend(1) {
+                return Err(budget(span));
+            }
+            if let Some(input) = observations.equalities.get(&point) {
+                if observations.sources.contains_key(&port)
+                    || observations.forwarded.contains_key(&port)
+                    || observations.logical.contains_key(&port)
+                    || observations.records.contains_key(&point)
+                {
+                    return Err(invalid(span));
+                }
+                return self.equality_expression(point, input, flow, span);
+            }
+        }
         if !observations.records.is_empty() {
             if !flow.spend(1) {
                 return Err(budget(span));
@@ -168,6 +184,26 @@ impl Snapshots {
         };
         self.record_expression(point, fact, flow, span)
             .map(|()| Some(false))
+    }
+
+    pub(self) fn expression_history(
+        &self,
+        owner: usize,
+        from: Port,
+        to: Port,
+        span: Span,
+    ) -> Result<&Row> {
+        let row = self.rows.get(&to).ok_or_else(|| invalid(span))?;
+        let input = self.rows.get(&from);
+        if row.owner != owner
+            || row.before != row.after
+            || input.is_some_and(|input| input.owner != owner || input.before != input.after)
+            || row.before != input.map_or(Value::Missing, |input| input.after)
+            || row.control != input.and_then(|input| input.control)
+        {
+            return Err(invalid(span));
+        }
+        Ok(row)
     }
 
     pub(super) fn record_expression(

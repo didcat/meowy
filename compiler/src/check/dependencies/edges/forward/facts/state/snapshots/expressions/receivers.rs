@@ -69,8 +69,8 @@ impl Snapshots {
                 (Some(input.block), ty, source.map(|(_, fact)| fact))
             }
         };
-        let init = self.receiver_history(owner, Port::Normal(op.input), forward.input, span)?;
-        let result = self.receiver_history(owner, read, Port::Normal(point), span)?;
+        let init = self.expression_history(owner, Port::Normal(op.input), forward.input, span)?;
+        let result = self.expression_history(owner, read, Port::Normal(point), span)?;
         let value = self.saved_receiver_value(
             owner,
             (ty, fact),
@@ -143,26 +143,6 @@ impl Snapshots {
             version: None,
             control: value.control || control || entry || current,
         }))
-    }
-
-    pub(self) fn receiver_history(
-        &self,
-        owner: usize,
-        from: Port,
-        to: Port,
-        span: Span,
-    ) -> Result<&Row> {
-        let row = self.rows.get(&to).ok_or_else(|| invalid(span))?;
-        let input = self.rows.get(&from);
-        if row.owner != owner
-            || row.before != row.after
-            || input.is_some_and(|input| input.owner != owner || input.before != input.after)
-            || row.before != input.map_or(Value::Missing, |input| input.after)
-            || row.control != input.and_then(|input| input.control)
-        {
-            return Err(invalid(span));
-        }
-        Ok(row)
     }
 }
 
