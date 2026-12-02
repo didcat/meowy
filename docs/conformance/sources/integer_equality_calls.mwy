@@ -1,0 +1,16 @@
+debug : @"debug"
+
+read <uint64> : (value <uint64>) {
+    debug.print(value)
+    -> value
+}
+
+source <uint64> := 18446744073709551615
+saved : read(source)
+copy : saved
+debug.print(saved == copy)
+debug.print(read(source) != {
+    source = 18446744073709551614
+    -> read(source)
+})
+debug.print(saved == source)

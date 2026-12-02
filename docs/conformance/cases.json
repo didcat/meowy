@@ -5614,6 +5614,38 @@
         "code": "E222"
       },
       "reference": "../reference/types.md#ordinary-operator-domains"
+    },
+    {
+      "id": "integer_equality_calls",
+      "phase": "run",
+      "source": "sources/integer_equality_calls.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "18446744073709551615\ntrue\n18446744073709551615\n18446744073709551614\ntrue\nfalse\n"
+      },
+      "reference": "../reference/types.md#ordinary-operator-domains"
+    },
+    {
+      "id": "integer_equality_stopped",
+      "phase": "run",
+      "source": "sources/integer_equality_stopped.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "left\nright\n",
+        "panic": "P002",
+        "exit": 1
+      },
+      "reference": "../reference/syntax.md#operators-and-evaluation-order"
+    },
+    {
+      "id": "integer_equality_signedness",
+      "phase": "check",
+      "source": "sources/integer_equality_signedness.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E213"
+      },
+      "reference": "../reference/types.md#ordinary-operator-domains"
     }
   ]
 }

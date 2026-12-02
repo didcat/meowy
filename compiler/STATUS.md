@@ -14,16 +14,18 @@ nullable boolean comparison rules continue to use the same evaluation order.
 
 ## Next steps
 
-1. Execute the three integer equality fixtures with the updated compiler,
-   regenerate the conformance report and commit the source evidence.
-2. Update the foundation documentation and run the complete repository gate.
+1. Update the foundation documentation for integer equality.
+2. Run `make test LOG_DIR=build/verification-integer-equality` across the series.
 
 ## Validation
 
 All 3,885 library tests passed at integration. Four additional snapshot tests
 passed for all supported widths, sparse joins, operand writes, stopped or
-missing histories, and exact work and storage limits. The full gate and human
-review are pending. [Project verification](../STATUS.md#verification)
+missing histories, and exact work and storage limits. The updated compiler
+passed all three new fixtures in debug and release, including P002 for a
+right-hand underflow and E213 for mismatched signedness. The regenerated
+catalog validates 533 fixtures. The full gate and human review are pending.
+[Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
 
