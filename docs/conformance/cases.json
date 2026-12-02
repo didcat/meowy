@@ -5646,6 +5646,26 @@
         "code": "E213"
       },
       "reference": "../reference/types.md#ordinary-operator-domains"
+    },
+    {
+      "id": "nullable_integer_equality_values",
+      "phase": "run",
+      "source": "sources/nullable_integer_equality_values.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "true\nfalse\ntrue\ntrue\nfalse\n"
+      },
+      "reference": "../reference/types.md#ordinary-operator-domains"
+    },
+    {
+      "id": "nullable_integer_equality_signedness",
+      "phase": "check",
+      "source": "sources/nullable_integer_equality_signedness.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E222"
+      },
+      "reference": "../reference/types.md#ordinary-operator-domains"
     }
   ]
 }

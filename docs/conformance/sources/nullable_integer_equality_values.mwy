@@ -1,0 +1,19 @@
+debug : @"debug"
+
+read <null><int64> : (value <int64><null>) { -> value }
+
+source <int64><null> := null
+absent : read(source)
+copy : absent
+debug.print(absent == copy)
+debug.print(source == {
+    source = 0
+    -> read(source)
+})
+
+zero : read(source)
+debug.print(zero == read(source))
+source = -9223372036854775808
+debug.print(zero != read(source))
+source = null
+debug.print(absent != read(source))

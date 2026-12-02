@@ -13,16 +13,18 @@ unknown, and a stopped operand produces no comparison result.
 
 ## Next steps
 
-1. Verify the two nullable integer fixtures with the updated compiler in
-   debug and release, and regenerate the conformance evidence.
-2. Update the foundation documentation and run the full repository gate.
+1. Update the foundation documentation for nullable integer equality.
+2. Run `make test LOG_DIR=build/verification-nullable-integer-equality`.
 
 ## Validation
 
 All 3,896 library tests passed. Coverage includes every integer width, both
 union member orders, stale signedness and width, known null, disjoint numbers
 with a shared null alternative, source writes, and exact work and storage
-limits. The prior non-null integer slice received human review. The nullable
+limits. The two new fixtures passed in debug and release. They cover null,
+zero, the signed 64-bit minimum, and E222 for incompatible nullable integer
+types. The catalog validates all 535 fixtures and 37 reference records.
+The prior non-null integer slice received human review. The nullable
 slice awaits the full gate and human review. [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
