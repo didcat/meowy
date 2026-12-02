@@ -31,8 +31,12 @@ Binary capture and effect reports now retain nullable booleans as a distinct
 class. Both operand substitutions and either stopping position have regression
 coverage. All 3,870 library tests passed.
 
-Qualify the four edges for direct equality in the scalar observation pass.
-Preserve independent operation and result observations.
+Direct equality verifies the four ordered graph edges and qualifies operation
+and result observations independently. All 3,872 library tests passed,
+including partial stages, corrupt edges and the exact work boundary.
+
+Use these observations to publish boolean comparison values from saved
+operand histories. Check correlation, control and atomic budget failures.
 
 ## Validation
 

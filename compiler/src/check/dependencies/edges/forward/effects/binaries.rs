@@ -37,6 +37,18 @@ pub(crate) struct Observed {
     pub(crate) result: bool,
 }
 
+impl Observed {
+    pub(in super::super) fn direct_boolean_equality(&self) -> bool {
+        self.plan.equality
+            && self.plan.primary == [false; 2]
+            && matches!(
+                self.types.inputs[0],
+                Class::Scalar(ScalarKind::Bool) | Class::NullableBool
+            )
+            && self.types.inputs[0] == self.types.inputs[1]
+    }
+}
+
 pub(super) fn signature(op: &str, types: BinaryTypes, plan: BinaryPlan) -> bool {
     for ty in types.inputs.into_iter().chain([types.result]) {
         match ty {

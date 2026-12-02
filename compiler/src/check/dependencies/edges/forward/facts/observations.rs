@@ -6,6 +6,7 @@ mod call_results;
 mod calls;
 mod completion;
 mod emissions;
+mod equality;
 mod logical;
 mod reads;
 mod scopes;

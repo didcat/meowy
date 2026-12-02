@@ -116,6 +116,11 @@ impl Checker {
                         span,
                         &mut parts,
                     )?;
+                    if let Effect::Binary(op) = effect
+                        && op.direct_boolean_equality()
+                    {
+                        self.scalar_equality_edges(graph, *owner, point, op.inputs, span)?;
+                    }
                     continue;
                 }
                 Effect::Narrowing(op) => {
