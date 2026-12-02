@@ -2,9 +2,10 @@
 
 ## Active work
 
-The scalar analysis tracks equality and inequality for non-null integers,
-booleans and nullable booleans. Integer comparisons preserve gaps in finite
-sets and include interval endpoints. The next slice covers nullable integers.
+The scalar analysis tracks equality and inequality for booleans, integers
+and their nullable forms. Integer comparisons preserve gaps in finite sets,
+inclusive interval endpoints and the separate null alternative. The next
+slice covers ordering comparisons for non-null integers.
 [Compiler handoff](compiler/STATUS.md#next-steps)
 
 ## Project handoff
@@ -23,8 +24,8 @@ define the remaining scope.
 
 ## Verification
 
-`make test LOG_DIR=build/verification-integer-equality` passed all 14 groups.
-The suite passed 3,889 library tests, 925 native tests and 86 Python tests. Runtime
+`make test LOG_DIR=build/verification-nullable-integer-equality` passed all 14 groups.
+The suite passed 3,896 library tests, 925 native tests and 86 Python tests. Runtime
 debug, release and sanitizer profiles each passed 100 regular cases plus subprocess
-probes. In debug and release, 514 required conformance cases passed, 19 pinned
+probes. In debug and release, 516 required conformance cases passed, 19 pinned
 gaps remained and zero cases failed. `make test-strict` requires every case to pass.

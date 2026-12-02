@@ -13,8 +13,12 @@ unknown, and a stopped operand produces no comparison result.
 
 ## Next steps
 
-1. Update the foundation documentation for nullable integer equality.
-2. Run `make test LOG_DIR=build/verification-nullable-integer-equality`.
+1. In the [integer domain](src/check/dependencies/edges/forward/facts/domain/integers.rs),
+   determine possible outcomes of `<`, `<=`, `>` and `>=` for non-null
+   integers. Test touching endpoints, extrema and shared origins under bounded work.
+2. Connect direct matching-width, matching-signedness ordering comparisons
+   to [saved operands](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/equality.rs).
+   Verify guard use, right-hand writes, stopped operands and exact budgets.
 
 ## Validation
 
@@ -24,8 +28,12 @@ with a shared null alternative, source writes, and exact work and storage
 limits. The two new fixtures passed in debug and release. They cover null,
 zero, the signed 64-bit minimum, and E222 for incompatible nullable integer
 types. The catalog validates all 535 fixtures and 37 reference records.
-The prior non-null integer slice received human review. The nullable
-slice awaits the full gate and human review. [Project verification](../STATUS.md#verification)
+
+All 14 repository checks passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
+In debug and release, 516 required conformance cases passed, with 19 pinned
+gaps and zero failures. The prior non-null integer slice received human
+review. Nullable integer equality awaits human review.
+[Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
 

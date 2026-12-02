@@ -2566,6 +2566,14 @@ results admit all pairs, including when the callee returns a constant.
 [Right-hand underflow](../../docs/conformance/sources/integer_equality_stopped.mwy) ·
 [Mixed signedness](../../docs/conformance/sources/integer_equality_signedness.mwy)
 
+Nullable integer equality checks the same width and signedness on both sides.
+The integer alternatives use the same set and interval comparison. Null equals
+null and differs from every integer, including zero. For example, independent
+operands admitting `1` or null and `3` or null can compare equal only when
+both are null. Copies of one result compare equal for every admitted value.
+[Nullable values across calls and writes](../../docs/conformance/sources/nullable_integer_equality_values.mwy) ·
+[Incompatible nullable integer types](../../docs/conformance/sources/nullable_integer_equality_signedness.mwy)
+
 Capture, qualification and authority publication share existing work/payload limits.
 Late identity, invalid boolean shape, duplicate publication and exact-budget failures
 expose no partial result. Block statement duplicate checks use bounded hash membership
