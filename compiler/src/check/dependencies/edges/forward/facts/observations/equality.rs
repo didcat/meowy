@@ -2,6 +2,7 @@ use super::*;
 
 #[derive(Clone, Copy, Debug)]
 pub(in super::super) struct Equality<'a> {
+    pub(in super::super) point: PointId,
     pub(in super::super) source: &'a (usize, Effect),
     pub(in super::super) control: Option<bool>,
 }
@@ -46,9 +47,14 @@ impl Checker {
                 &mut self.flow,
             )
             .map_err(|error| error.diagnostic("scalar-equality", span))?;
-            observations
-                .equalities
-                .insert(point, Equality { source, control });
+            observations.equalities.insert(
+                point,
+                Equality {
+                    point,
+                    source,
+                    control,
+                },
+            );
         }
         if op.operation {
             observations.sources.insert(operation, source);

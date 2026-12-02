@@ -61,6 +61,10 @@ impl Snapshots {
                     || observations.forwarded.contains_key(&port)
                     || observations.logical.contains_key(&port)
                     || observations.records.contains_key(&point)
+                    || observations
+                        .sources
+                        .get(&Port::Operation(point))
+                        .is_some_and(|source| !std::ptr::eq(*source, input.source))
                 {
                     return Err(invalid(span));
                 }

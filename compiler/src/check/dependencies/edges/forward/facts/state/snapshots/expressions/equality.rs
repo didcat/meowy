@@ -10,7 +10,7 @@ impl Snapshots {
         flow: &mut Flow,
         span: Span,
     ) -> Result<Option<bool>> {
-        if !flow.spend(30) {
+        if !flow.spend(36) {
             return Err(budget(span));
         }
         let (owner, Effect::Binary(op)) = input.source else {
@@ -18,7 +18,8 @@ impl Snapshots {
         };
         let [left, right] = op.inputs;
         let operation = Port::Operation(point);
-        if !op.direct_boolean_equality()
+        if input.point != point
+            || !op.direct_boolean_equality()
             || !op.result
             || !matches!(op.op, "==" | "!=")
             || left == right
@@ -32,9 +33,17 @@ impl Snapshots {
         if op.operation {
             self.expression_history(*owner, Port::Normal(right), operation, span)?;
         }
-        let entered = self.rows.contains_key(&Port::Entry(right));
-        if entered {
-            self.expression_history(*owner, Port::Normal(left), Port::Entry(right), span)?;
+        let mut entered = true;
+        for (from, to) in [
+            (Port::Entry(point), Port::Entry(left)),
+            (Port::Normal(left), Port::Entry(right)),
+        ] {
+            if self.rows.contains_key(&to) {
+                let entry = self.expression_history(*owner, from, to, span)?;
+                entered &= matches!(entry.after, Value::Known(_));
+            } else {
+                entered = false;
+            }
         }
         let left = self.equality_operand(*owner, left, span)?;
         let right = self.equality_operand(*owner, right, span)?;
@@ -149,3 +158,6 @@ pub(self) fn alternatives(domain: &Domain, nullable: bool, span: Span) -> Result
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod boundaries;

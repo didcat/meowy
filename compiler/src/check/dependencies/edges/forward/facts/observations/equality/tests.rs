@@ -63,9 +63,18 @@ pub(crate) fn boolean_equality_observations_validate_partial_stages_and_exact_wo
             }
         }
         let definitions = definitions::Definitions::default();
-        checker
+        let (observations, _) = checker
             .scalar_observations(&reports, &graph, &definitions, span, MAX_EDGES)
             .unwrap();
+        assert_eq!(
+            observations.sources.contains_key(&Port::Operation(point)),
+            operation
+        );
+        assert_eq!(observations.equalities.contains_key(&point), result);
+        if let Some(input) = observations.equalities.get(&point) {
+            assert_eq!((input.point, input.control), (point, Some(false)));
+            assert!(std::ptr::eq(input.source, &reports.effects[&point]));
+        }
         let before = checker.flow.work;
         checker
             .scalar_equality_edges(&graph, owner, point, inputs, span)
@@ -80,5 +89,37 @@ pub(crate) fn boolean_equality_observations_validate_partial_stages_and_exact_wo
                 assert!(checked.unwrap_err().message.contains("budget"));
             }
         }
+    }
+}
+
+#[test]
+pub(crate) fn boolean_equality_observations_reserve_both_stages_before_publishing() {
+    let (mut checker, reports, ports) = context(CODE);
+    let point = *checker.binaries.first_key_value().unwrap().0;
+    let source = (point, &reports.effects[&point]);
+    let span = Span::default();
+    let definitions = definitions::Definitions::default();
+    let (graph, _) = checker
+        .scalar_graph(&reports, ports, span, MAX_EDGES)
+        .unwrap();
+    let mut observations = Observations::new(&definitions);
+    let mut parts = 2;
+    let start = checker.flow.work;
+    checker
+        .scalar_equality_observation(&graph, source, &mut observations, span, &mut parts)
+        .unwrap();
+    let cost = checker.flow.work - start;
+    assert_eq!(parts, 0);
+    for (available, short, pass) in [(1, 0, false), (2, 1, false), (2, 0, true)] {
+        let mut room = available;
+        let mut observations = Observations::new(&definitions);
+        checker.flow.work = crate::flow::MAX_PROOF_WORK - cost + short;
+        checker.flow.full = false;
+        let result =
+            checker.scalar_equality_observation(&graph, source, &mut observations, span, &mut room);
+        assert_eq!(result.is_ok(), pass);
+        assert_eq!(observations.sources.len(), usize::from(pass));
+        assert_eq!(observations.equalities.len(), usize::from(pass));
+        assert_eq!(room, if pass { 0 } else { available });
     }
 }
