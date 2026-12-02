@@ -1,5 +1,5 @@
 use super::*;
-use crate::check::dependencies::{BinaryClass, ScalarKind};
+use crate::check::dependencies::{BinaryClass, ScalarKind, bodies::Scalar as ScalarType};
 use domain::Values;
 
 impl Snapshots {
@@ -132,18 +132,13 @@ pub(super) fn compare(
 ) -> Result<Domain> {
     let same = left.origin.is_some() && left.origin == right.origin;
     let (equal, different) = match ty {
-        BinaryClass::Scalar(kind @ ScalarKind::Int { .. }) => {
-            let declared = Domain::scalar(kind, flow, span)?.ok_or_else(|| invalid(span))?;
-            if !left.domain.fits(&declared, flow, span)?
-                || !right.domain.fits(&declared, flow, span)?
-            {
-                return Err(invalid(span));
-            }
-            match (&left.domain.values, &right.domain.values) {
-                (Some(Values::Int(a)), Some(Values::Int(b))) => a.equality(b, same, flow, span)?,
-                (None, _) | (_, None) => (false, false),
-                _ => return Err(invalid(span)),
-            }
+        BinaryClass::Scalar(ScalarKind::Int { bits, signed })
+        | BinaryClass::NullableInt { bits, signed } => {
+            let scalar = ScalarType {
+                kind: ScalarKind::Int { bits, signed },
+                nullable: matches!(ty, BinaryClass::NullableInt { .. }),
+            };
+            integer_pairs(&left.domain, &right.domain, scalar, same, flow, span)?
         }
         BinaryClass::Scalar(ScalarKind::Bool) | BinaryClass::NullableBool => {
             let nullable = ty == BinaryClass::NullableBool;
@@ -171,6 +166,28 @@ pub(super) fn compare(
     })
 }
 
+pub(super) fn integer_pairs(
+    left: &Domain,
+    right: &Domain,
+    ty: ScalarType,
+    same: bool,
+    flow: &mut Flow,
+    span: Span,
+) -> Result<(bool, bool)> {
+    let declared = Domain::from_scalar(ty, flow, span)?.ok_or_else(|| invalid(span))?;
+    if !left.fits(&declared, flow, span)? || !right.fits(&declared, flow, span)? {
+        return Err(invalid(span));
+    }
+    let (equal, different) = match (&left.values, &right.values) {
+        (Some(Values::Int(a)), Some(Values::Int(b))) => a.equality(b, same, flow, span)?,
+        (None, _) | (_, None) => (false, false),
+        _ => return Err(invalid(span)),
+    };
+    let both_null = left.null && right.null;
+    let mixed = (left.null && right.values.is_some()) || (right.null && left.values.is_some());
+    Ok((equal || both_null, different || (!same && mixed)))
+}
+
 pub(super) fn alternatives(domain: &Domain, nullable: bool, span: Span) -> Result<u8> {
     if domain.null && !nullable {
         return Err(invalid(span));
@@ -191,3 +208,6 @@ mod boundaries;
 
 #[cfg(test)]
 mod integers;
+
+#[cfg(test)]
+mod nullable_pairs;
