@@ -1,0 +1,3 @@
+flag <boolean><null> : null
+number <uint8><null> : null
+flag == number

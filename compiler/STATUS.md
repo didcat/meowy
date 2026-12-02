@@ -15,18 +15,19 @@ or enclosing control propagates to a guard.
 
 ## Next steps
 
-1. Run the new source fixtures for copies, independent calls, operand order
-   and incompatible union types in debug and release.
-2. Update the conformance evidence and foundation documentation, then run
-   the full repository gate.
+1. Update the foundation documentation for direct boolean equality.
+2. Run `make test LOG_DIR=build/verification-boolean-equality` across the series.
 
 ## Validation
 
 All 3,881 library tests passed. Structural tests cover every pair of
 boolean/null domains, stale type and point identities, partial observations,
 saved reads across writes, guard dependence and exact work and storage limits.
-The last full repository gate covers nullable calls. The equality gate and
-human review are pending. [Project verification](../STATUS.md#verification)
+The three new fixtures passed in debug and release. They pin the output across
+a right-hand write, the P006 panic after `left` and `stop`, and E222 for
+incompatible two-member unions. The regenerated catalog validates 530 fixtures.
+The full equality gate and human review are pending.
+[Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
 

@@ -1,0 +1,19 @@
+debug : @"debug"
+
+read <boolean><null> : (value <boolean><null>) {
+    debug.print("read")
+    -> value
+}
+
+source <boolean><null> := null
+saved : read(source)
+copy : saved
+| saved == copy | debug.print("same")
+
+source = false
+debug.print(saved != read(source))
+debug.print(source == {
+    source = true
+    -> source
+})
+debug.print(source == read(source))

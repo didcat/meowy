@@ -1,0 +1,19 @@
+debug : @"debug"
+
+left <boolean><null> : () {
+    debug.print("left")
+    -> null
+}
+
+stop <never> : () {
+    debug.print("stop")
+    debug.panic("stopped comparison")
+}
+
+late <boolean><null> : () {
+    debug.print("late")
+    -> false
+}
+
+left() == (stop() != late())
+debug.print("after comparison")
