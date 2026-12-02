@@ -2,16 +2,17 @@
 
 ## Active work
 
-The compiler tracks nullable boolean and integer dispatch receivers. A `$`
-read keeps the value saved before a write to the source local. The next slice
-covers calls declared to return a nullable boolean or integer.
+The compiler tracks the full declared domain of nullable boolean and integer
+function results. Each call site has its own origin, which a saved dispatch
+receiver keeps across later calls and writes. The next slice covers boolean
+and nullable boolean equality for copies and independent calls.
 [Compiler handoff](compiler/STATUS.md#next-steps)
 
 ## Project handoff
 
 | Area | Current state and outstanding work |
 | --- | --- |
-| Compiler | The bootstrap builds native Linux x86-64 programs. Scalar storage, immutable record primaries, dispatch receivers and scalar dispatch results have structural tests. Executable proof queries and transitive proof-dependency checks remain open. |
+| Compiler | The bootstrap builds native Linux x86-64 programs. Structural tests cover scalar storage, immutable record primaries, nullable call results and saved dispatch receivers. Executable proof queries and transitive proof-dependency checks remain open. |
 | Documentation tools | Checked links, signatures, examples and file graphs are supported. Multi-file documentation commands and indexes remain open. |
 | Editors | Vim and Neovim cover numeric names, explicit ascriptions, dispatch receivers and task-group syntax. Task-group execution is pending. |
 | Standard library | Integer bit functions and the numeric, boolean and null forms of `core.literal` execute. Proof queries and Net/HTTP need further compiler and library work. |
@@ -23,8 +24,8 @@ define the remaining scope.
 
 ## Verification
 
-`make test LOG_DIR=build/verification-nullable-dispatch-receivers` passed all 14 groups.
-The suite passed 3,859 library tests, 925 native tests and 86 Python tests. Runtime
+`make test LOG_DIR=build/verification-nullable-call-results` passed all 14 groups.
+The suite passed 3,868 library tests, 925 native tests and 86 Python tests. Runtime
 debug, release and sanitizer profiles each passed 100 regular cases plus subprocess
-probes. In debug and release, 506 required conformance cases passed, 19 pinned
+probes. In debug and release, 508 required conformance cases passed, 19 pinned
 gaps remained and zero cases failed. `make test-strict` requires every case to pass.

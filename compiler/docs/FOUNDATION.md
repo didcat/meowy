@@ -1784,11 +1784,12 @@ runtime completion, termination, values, loan authority or proof outcomes. Call 
 sources and callee summaries remain separate.
 Each invocation and Call report also retains a bounded shallow result shape from its
 checked signature, including inferred local function results. Capture precedes outer
-coercion and reuses the existing Shape/Completion rules. It retains exact scalar kinds,
-widths and signedness, shared-scalar referents, reference category, record field count,
-list capacity, union member count or an opaque Other category. Runtime values, field
-contents and list lengths remain unknown. This fixed-size header survives transfer of
-function HIR without copying a type tree or reading the callee body's completion/layout.
+coercion. Scalar result shapes retain the kind, width and signedness, including the
+non-null member of a nullable boolean or integer. Other shapes retain shared-scalar
+referents, reference category, record field count, list capacity, union member count
+or an opaque Other category. Runtime values, field contents and list lengths remain
+unknown. This fixed-size header survives transfer of function HIR without copying a
+type tree or reading the callee body's completion/layout.
 
 Shape validity and `may_return` agreement are checked before invocation publication and
 at call indexing, stage qualification, aggregation and graph validation. Stage and
@@ -2555,12 +2556,21 @@ observation cannot create an operation or restore unavailable storage.
 
 At the scheduled Normal port, saved argument expression facts supply data/control
 dependencies independently of call-entry control. Later argument mutation cannot replace
-an earlier argument's history. Known dependency dominates unknown input; missing independence
-evidence keeps the value unavailable. Supported null, boolean and integer results use full
-declared domains with fresh expression origins and no local/version association. Direct
-copies and transparent wrappers preserve those origins; separate calls remain distinct.
+an earlier argument's history. A known dependency propagates even when another
+argument's history is missing. Independence requires known entry and argument
+control. Null, boolean and supported integer results use
+their full declared domains. A nullable boolean or integer adds null to the entire
+non-null domain, even when a callee always emits the same value. Each call site
+supplies a fresh expression origin with no associated local or storage version.
+Direct copies, transparent wrappers and saved dispatch receivers preserve that origin.
 Constant, empty, recursive and normally typed aborting bodies supply no specialization or
 termination evidence. Missing state remains unavailable; known bottom has no origin.
+
+The nested-call fixture reads the outer signed byte after the argument local has
+been cleared and a second call has returned null. The stopped-argument fixture
+checks the output prefix before the panic during argument evaluation.
+[Nested nullable calls](../../docs/conformance/sources/dispatch_nullable_calls.mwy) ·
+[Stopped call argument](../../docs/conformance/sources/dispatch_nullable_call_stopped_argument.mwy)
 
 Reference/opaque arguments without scalar facts, float/string domains and non-scalar result
 shapes retain conservative fallback. Owners, normal histories and operation/result agreement
