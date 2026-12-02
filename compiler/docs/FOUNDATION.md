@@ -2540,6 +2540,22 @@ Both operand control marks and enclosing captured control survive into later gua
 Operand/result owners, normal histories and boolean shapes are checked before atomic
 publication; earlier reads and copied snapshots remain unchanged.
 
+Direct `==` and `!=` comparisons on booleans and nullable booleans use the
+value saved at the end of each operand. Null is a third alternative. If both
+operands have the same known origin, only matching alternatives can reach the
+comparison. For example, two copies of one nullable call result compare equal
+even when the result could be false, true or null. Calls at distinct sites use
+all pairs admitted by their domains.
+
+A completed comparison gives its boolean result a fresh origin. A write in
+the right operand preserves the earlier left-hand read. Missing input histories
+leave the comparison unknown, and a stopped operand prevents its result. The
+source fixtures check ordinary evaluation order and the required E222 diagnostic
+for incompatible normalized union types.
+[Copies and independent calls](../../docs/conformance/sources/boolean_equality_calls.mwy) ·
+[Stopped operands](../../docs/conformance/sources/boolean_equality_stopped.mwy) ·
+[Incompatible union types](../../docs/conformance/sources/boolean_equality_union_type.mwy)
+
 Capture, qualification and authority publication share existing work/payload limits.
 Late identity, invalid boolean shape, duplicate publication and exact-budget failures
 expose no partial result. Block statement duplicate checks use bounded hash membership

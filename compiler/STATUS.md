@@ -15,10 +15,12 @@ or enclosing control propagates to a guard.
 
 ## Next steps
 
-1. Run `make test LOG_DIR=build/verification-boolean-equality` across the series.
-2. For direct non-null integer `==` and `!=`, use the checked operand width
-   and signedness and the existing [integer domain](src/check/dependencies/edges/forward/facts/domain/integers.rs).
-   Test singleton, disjoint and overlapping set/interval pairs and shared origins.
+1. For non-null integer equality, determine which pairs can match using the
+   existing [sets and intervals](src/check/dependencies/edges/forward/facts/domain/integers.rs).
+   Check sparse sets, interval endpoints, shared origins and bounded work.
+2. Apply those results to direct `==` and `!=` with matching integer width
+   and signedness in [scalar snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions.rs).
+   Exercise copies, independent calls and a stopped right operand.
 
 ## Validation
 
@@ -28,9 +30,9 @@ saved reads across writes, guard dependence and exact work and storage limits.
 The three new fixtures passed in debug and release. They pin the output across
 a right-hand write, the P006 panic after `left` and `stop`, and E222 for
 incompatible two-member unions. The regenerated catalog validates 530 fixtures.
-The runtime and sanitizer checks passed. Clippy passed for all targets with
-warnings denied after correcting helper visibility. The full gate rerun and
-human review are pending.
+All 14 repository checks passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
+Conformance passed 511 required cases in debug and release, with 19 pinned
+gaps and zero failures. Human review of the scalar analysis remains open.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
