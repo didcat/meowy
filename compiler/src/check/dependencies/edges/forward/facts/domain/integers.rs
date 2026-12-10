@@ -2,6 +2,9 @@ use super::{budget, invalid};
 use crate::{ast::Span, check::Result, flow::Flow};
 use std::cmp::Ordering;
 
+#[cfg(test)]
+mod constraints;
+
 pub(super) const LIMIT: usize = 16;
 
 #[derive(Clone, Debug, PartialEq, Eq)]

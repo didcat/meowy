@@ -1,29 +1,33 @@
 # meowy compiler handoff
 
-## Non-null integer ordering
+## Stable non-null integer guards
 
 Direct `<`, `<=`, `>` and `>=` classify the boolean outcomes of two saved
 operands of the same non-null integer type. Independent operands admit all
 pairs. A shared origin admits only equal pairs in the intersection. A write
 during the right operand preserves the earlier left read. Missing inputs
 stay unknown, and a stopped operand produces no comparison result.
-Guard tests now check the writes reachable on true and false edges, dependent
-control and missing histories. Exact work and storage tests cover both
-singleton and two-valued ordered results.
+The integer domain now intersects a set or inclusive interval with either
+edge of a comparison against a constant. Removing an interior interval value
+preserves its hull. A remaining interval of at most 16 values becomes a set.
+The next slice connects this operation to stable local reads.
 
 ## Next steps
 
-1. Implement intersection with a compatible integer constant in the
-   [integer domain](src/check/dependencies/edges/forward/facts/domain/integers.rs).
-   Test both guard edges, canonical sets, interval endpoints, interior
-   exclusions for `!=` and extreme bounds within the work budget.
-2. Apply those constraints to a stable local in the
+1. Qualify the direct comparison, the compatible constant and the saved
+   local read for a two-valued, independent guard.
+2. Apply its constraint to the current local in the
    [branch transfer](src/check/dependencies/edges/forward/facts/state/snapshots/branches.rs).
    Verify the saved read still identifies the current cell after evaluating
    the other operand. Cover reversed operands, intervening writes and dependent
    control against the [guard contract](../docs/reference/stdlib/proof.md#transfers-and-guards).
+3. Exercise short-circuit and matcher paths, check the source conformance
+   evidence, and run the full repository gate before updating both handoffs.
 
 ## Validation
+
+All 19 scalar domain tests passed, including enumeration of both constraints,
+extreme endpoints, input validation and exact work limits.
 
 All 513 scalar fact tests passed, including guard use, exact publication limits
 and rejection of stale width or signedness on either side. Four source
