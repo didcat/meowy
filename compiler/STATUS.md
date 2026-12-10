@@ -10,24 +10,27 @@ stay unknown, and a stopped operand produces no comparison result.
 The integer domain now intersects a set or inclusive interval with either
 edge of a comparison against a constant. Removing an interior interval value
 preserves its hull. A remaining interval of at most 16 values becomes a set.
-The next slice connects this operation to stable local reads.
+Two-valued, independent guards now retain the operand read, constant and
+comparison direction when the constant has a checked integer literal origin.
+Groups and unchanged ascriptions preserve a direct test. Reading a saved
+boolean supplies its value without reapplying the original comparison.
 
 ## Next steps
 
-1. Qualify the direct comparison, the compatible constant and the saved
-   local read for a two-valued, independent guard.
-2. Apply its constraint to the current local in the
+1. Apply the qualified constraint to the current local in the
    [branch transfer](src/check/dependencies/edges/forward/facts/state/snapshots/branches.rs).
    Verify the saved read still identifies the current cell after evaluating
    the other operand. Cover reversed operands, intervening writes and dependent
    control against the [guard contract](../docs/reference/stdlib/proof.md#transfers-and-guards).
-3. Exercise short-circuit and matcher paths, check the source conformance
+2. Exercise short-circuit and matcher paths, check the source conformance
    evidence, and run the full repository gate before updating both handoffs.
 
 ## Validation
 
 All 19 scalar domain tests passed, including enumeration of both constraints,
 extreme endpoints, input validation and exact work limits.
+All eight guard snapshot tests passed, including qualification of reversed
+operands, wrapped comparisons, copied booleans and dependent control.
 
 All 513 scalar fact tests passed, including guard use, exact publication limits
 and rejection of stale width or signedness on either side. Four source

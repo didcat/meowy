@@ -3,7 +3,7 @@ use super::*;
 
 mod blocks;
 mod calls;
-mod comparisons;
+pub(super) mod comparisons;
 mod conversions;
 #[cfg(test)]
 mod equality;

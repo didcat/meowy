@@ -91,7 +91,7 @@ impl Snapshots {
         Ok(control)
     }
 
-    pub(self) fn comparison_operand(
+    pub(in super::super) fn comparison_operand(
         &self,
         owner: usize,
         point: PointId,
@@ -115,6 +115,18 @@ impl Snapshots {
     }
 }
 
+pub(in super::super) fn predicate(op: &str, span: Span) -> Result<(Ordering, bool)> {
+    Ok(match op {
+        "==" => (Ordering::Equal, false),
+        "!=" => (Ordering::Equal, true),
+        "<" => (Ordering::Less, false),
+        ">=" => (Ordering::Less, true),
+        ">" => (Ordering::Greater, false),
+        "<=" => (Ordering::Greater, true),
+        _ => return Err(invalid(span)),
+    })
+}
+
 pub(super) fn compare(
     left: &Scalar,
     right: &Scalar,
@@ -123,15 +135,7 @@ pub(super) fn compare(
     flow: &mut Flow,
     span: Span,
 ) -> Result<Domain> {
-    let (order, negate) = match op {
-        "==" => (Ordering::Equal, false),
-        "!=" => (Ordering::Equal, true),
-        "<" => (Ordering::Less, false),
-        ">=" => (Ordering::Less, true),
-        ">" => (Ordering::Greater, false),
-        "<=" => (Ordering::Greater, true),
-        _ => return Err(invalid(span)),
-    };
+    let (order, negate) = predicate(op, span)?;
     let same = left.origin.is_some() && left.origin == right.origin;
     let (yes, no) = match ty {
         BinaryClass::Scalar(ScalarKind::Int { bits, signed })

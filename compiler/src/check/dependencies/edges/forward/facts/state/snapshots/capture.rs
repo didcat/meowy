@@ -224,7 +224,7 @@ impl Checker {
                         return Err(budget(span));
                     }
                     if let Some(input) = observations.guards.get(&port) {
-                        snapshots.guard(port, input, &mut self.flow, span)?;
+                        snapshots.observe_guard(port, input, observations, &mut self.flow, span)?;
                     }
                 }
             }

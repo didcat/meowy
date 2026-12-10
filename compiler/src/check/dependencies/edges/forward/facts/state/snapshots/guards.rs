@@ -2,6 +2,9 @@ use super::super::super::guards::Input;
 use super::*;
 use domain::Values;
 
+mod integers;
+pub(super) use integers::Constraint;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Authority {
     Unknown,
@@ -14,13 +17,15 @@ pub(super) enum Authority {
 pub(super) struct Fact {
     pub(super) input: Input,
     pub(super) authority: Authority,
+    pub(super) integer: Option<Constraint>,
 }
 
 impl Snapshots {
-    pub(super) fn guard(
+    pub(super) fn observe_guard(
         &mut self,
         port: Port,
         input: &Input,
+        observations: &observations::Observations<'_, '_>,
         flow: &mut Flow,
         span: Span,
     ) -> Result<()> {
@@ -28,9 +33,6 @@ impl Snapshots {
             return Err(budget(span));
         }
         let Port::Normal(point) = port else {
-            return Err(invalid(span));
-        };
-        let std::collections::hash_map::Entry::Vacant(entry) = self.guards.entry(point) else {
             return Err(invalid(span));
         };
         let row = self.rows.get(&port).ok_or_else(|| invalid(span))?;
@@ -79,7 +81,19 @@ impl Snapshots {
         } else {
             values.map_or(Authority::Unknown, Authority::Boolean)
         };
-        let parts = self.parts.checked_sub(1).ok_or_else(|| budget(span))?;
+        let integer = match (authority, value) {
+            (Authority::Boolean(3), Some(value)) => {
+                self.integer_constraint(input, value, observations, flow, span)?
+            }
+            _ => None,
+        };
+        let std::collections::hash_map::Entry::Vacant(entry) = self.guards.entry(point) else {
+            return Err(invalid(span));
+        };
+        let parts = self
+            .parts
+            .checked_sub(1 + usize::from(integer.is_some()))
+            .ok_or_else(|| budget(span))?;
         let row = self.rows.get_mut(&port).ok_or_else(|| invalid(span))?;
         let control = match authority {
             Authority::Dependent => Some(true),
@@ -89,6 +103,7 @@ impl Snapshots {
         entry.insert(Fact {
             input: *input,
             authority,
+            integer,
         });
         row.control = history::combine(row.control, control);
         self.parts = parts;
