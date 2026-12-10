@@ -1,24 +1,24 @@
 # meowy compiler handoff
 
-## Nullable integer equality
+## Non-null integer ordering
 
-Direct `==` and `!=` retain the width and signedness of a nullable integer
-on both sides. Two independent operands can compare equal if they share an
-integer or both admit null. Null paired with a present integer compares
-unequal. A shared origin permits only matching alternatives.
-
-Each comparison uses the values saved when its operands completed. A write
-during the right operand preserves the earlier read. Missing histories remain
-unknown, and a stopped operand produces no comparison result.
+Direct `<`, `<=`, `>` and `>=` should classify the boolean outcomes of two
+completed operands of the same integer type. Independent operands admit all
+pairs. A shared origin admits only equal pairs in the intersection. The
+analysis must respect the work budget and each operand's evaluation time.
+The integer domain now classifies equality and strict ordering. The eight
+integer-domain tests passed, including exhaustive small pairs, extreme
+endpoints, noncanonical operands and exact work limits.
 
 ## Next steps
 
-1. In the [integer domain](src/check/dependencies/edges/forward/facts/domain/integers.rs),
-   determine possible outcomes of `<`, `<=`, `>` and `>=` for non-null
-   integers. Test touching endpoints, extrema and shared origins under bounded work.
-2. Connect direct matching-width, matching-signedness ordering comparisons
-   to [saved operands](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/equality.rs).
-   Verify guard use, right-hand writes, stopped operands and exact budgets.
+1. Share the existing equality observation and saved-operand path with integer
+   ordering. Preserve equality qualification and its tests during the refactor.
+2. Qualify matching integer operands, evaluate each operator on the saved
+   values, and verify guards, right-hand writes, stopped operands and exact budgets.
+3. Pin source execution and type rejection in the conformance catalog, verify
+   both profiles and regenerate coverage. Document the analysis boundary and
+   run the full repository gate.
 
 ## Validation
 

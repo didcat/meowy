@@ -1,5 +1,6 @@
 use super::{budget, invalid};
 use crate::{ast::Span, check::Result, flow::Flow};
+use std::cmp::Ordering;
 
 pub(super) const LIMIT: usize = 16;
 
@@ -91,9 +92,10 @@ impl Integers {
         }
     }
 
-    pub(in super::super) fn equality(
+    pub(in super::super) fn compare(
         &self,
         other: &Self,
+        order: Ordering,
         same: bool,
         flow: &mut Flow,
         span: Span,
@@ -106,28 +108,46 @@ impl Integers {
             return Err(invalid(span));
         }
 
-        let equal = match (self, other) {
+        if order == Ordering::Equal {
+            let equal = self.overlaps(other);
+            let singletons = matches!((self, other), (Self::Set(left), Self::Set(right))
+                if left.len() == 1 && right.len() == 1);
+
+            return Ok((equal, !(same || equal && singletons)));
+        }
+        if same {
+            return Ok((false, self.overlaps(other)));
+        }
+
+        let (left, right) = if order == Ordering::Less {
+            (self, other)
+        } else {
+            (other, self)
+        };
+        let (low, high) = left.bounds();
+        let (other_low, other_high) = right.bounds();
+
+        Ok((low < other_high, high >= other_low))
+    }
+
+    pub(self) fn overlaps(&self, other: &Self) -> bool {
+        match (self, other) {
             (Self::Interval(a, b), Self::Interval(c, d)) => a <= d && c <= b,
             (Self::Set(values), Self::Interval(low, high))
             | (Self::Interval(low, high), Self::Set(values)) => {
                 values.iter().any(|value| low <= value && value <= high)
             }
             (Self::Set(left), Self::Set(right)) => Self::sets_overlap(left, right),
-        };
-        let singletons = matches!((self, other), (Self::Set(left), Self::Set(right))
-            if left.len() == 1 && right.len() == 1);
-
-        let different = !(same || equal && singletons);
-        Ok((equal, different))
+        }
     }
 
     pub(self) fn sets_overlap(left: &[i128], right: &[i128]) -> bool {
         let (mut i, mut j) = (0, 0);
         while i < left.len() && j < right.len() {
             match left[i].cmp(&right[j]) {
-                std::cmp::Ordering::Less => i += 1,
-                std::cmp::Ordering::Greater => j += 1,
-                std::cmp::Ordering::Equal => return true,
+                Ordering::Less => i += 1,
+                Ordering::Greater => j += 1,
+                Ordering::Equal => return true,
             }
         }
         false

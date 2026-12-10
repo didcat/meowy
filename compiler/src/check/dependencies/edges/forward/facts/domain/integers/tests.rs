@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-pub(crate) fn integer_equality_matches_enumeration_for_sets_and_intervals() {
+pub(crate) fn integer_comparisons_match_enumeration_for_sets_and_intervals() {
     let mut domains = Vec::new();
     for mask in 1..16 {
         let values: Vec<_> = [-19, -2, 4, 18]
@@ -18,72 +18,101 @@ pub(crate) fn integer_equality_matches_enumeration_for_sets_and_intervals() {
     for (left, a) in &domains {
         for (right, b) in &domains {
             for same in [false, true] {
-                let mut expected = (false, false);
-                for x in a {
-                    for y in b {
-                        if x == y {
-                            expected.0 = true;
-                        } else if !same {
-                            expected.1 = true;
+                for order in [Ordering::Less, Ordering::Equal, Ordering::Greater] {
+                    let mut expected = (false, false);
+                    for x in a {
+                        for y in b {
+                            if same && x != y {
+                                continue;
+                            }
+                            if x.cmp(y) == order {
+                                expected.0 = true;
+                            } else {
+                                expected.1 = true;
+                            }
                         }
                     }
+                    let actual = left
+                        .compare(right, order, same, &mut Flow::default(), Span::default())
+                        .unwrap();
+                    assert_eq!(actual, expected, "{left:?} {order:?} {right:?} {same}");
                 }
-                let actual = left
-                    .equality(right, same, &mut Flow::default(), Span::default())
-                    .unwrap();
-                assert_eq!(actual, expected, "{left:?} {right:?} {same}");
             }
         }
     }
 }
 
 #[test]
-pub(crate) fn integer_equality_bounds_work_at_extreme_endpoints() {
+pub(crate) fn integer_comparisons_bound_work_at_extreme_endpoints() {
     let span = Span::default();
-    for (left, right, expected) in [
+    for (left, right, equal, less, greater) in [
         (
             Integers::Set(vec![i128::MIN, i128::MAX]),
             Integers::Interval(i128::MIN + 1, i128::MAX - 1),
             false,
+            true,
+            true,
         ),
         (
             Integers::Interval(i128::MIN, 0),
             Integers::Interval(0, i128::MAX),
             true,
+            true,
+            false,
         ),
         (
             Integers::Set(vec![i128::MAX]),
             Integers::Interval(i128::MIN, i128::MAX),
+            true,
+            false,
             true,
         ),
         (
             Integers::Set((0..16).map(|n| n * 2).collect()),
             Integers::Set((0..16).map(|n| n * 2 + 1).collect()),
             false,
+            true,
+            true,
         ),
     ] {
-        let mut flow = Flow::default();
-        assert_eq!(
-            left.equality(&right, false, &mut flow, span).unwrap(),
-            (expected, true)
-        );
-        let cost = flow.work;
-        assert!(cost <= (LIMIT + 1) * 4 + 4);
-        for short in [0, 1] {
-            flow.work = crate::flow::MAX_PROOF_WORK - cost + short;
-            flow.full = false;
-            let result = left.equality(&right, true, &mut flow, span);
-            if short == 0 {
-                assert_eq!(result.unwrap(), (expected, false));
-            } else {
-                assert!(result.unwrap_err().message.contains("budget"));
+        for (order, possible) in [
+            (Ordering::Less, less),
+            (Ordering::Equal, equal),
+            (Ordering::Greater, greater),
+        ] {
+            for same in [false, true] {
+                let expected = if same {
+                    (
+                        equal && order == Ordering::Equal,
+                        equal && order != Ordering::Equal,
+                    )
+                } else {
+                    (possible, true)
+                };
+                let mut flow = Flow::default();
+                assert_eq!(
+                    left.compare(&right, order, same, &mut flow, span).unwrap(),
+                    expected
+                );
+                let cost = flow.work;
+                assert!(cost <= (LIMIT + 1) * 4 + 4);
+                for short in [0, 1] {
+                    flow.work = crate::flow::MAX_PROOF_WORK - cost + short;
+                    flow.full = false;
+                    let result = left.compare(&right, order, same, &mut flow, span);
+                    if short == 0 {
+                        assert_eq!(result.unwrap(), expected);
+                    } else {
+                        assert!(result.unwrap_err().message.contains("budget"));
+                    }
+                }
             }
         }
     }
 }
 
 #[test]
-pub(crate) fn integer_equality_rejects_noncanonical_operands_in_either_position() {
+pub(crate) fn integer_comparisons_reject_noncanonical_operands_in_either_position() {
     let valid = Integers::Set(vec![0]);
     for invalid in [
         Integers::Set(vec![]),
@@ -94,10 +123,12 @@ pub(crate) fn integer_equality_rejects_noncanonical_operands_in_either_position(
         Integers::Interval(0, 15),
     ] {
         for (left, right) in [(&valid, &invalid), (&invalid, &valid)] {
-            let error = left
-                .equality(right, true, &mut Flow::default(), Span::default())
-                .unwrap_err();
-            assert!(error.message.contains("identity"));
+            for order in [Ordering::Less, Ordering::Equal, Ordering::Greater] {
+                let error = left
+                    .compare(right, order, true, &mut Flow::default(), Span::default())
+                    .unwrap_err();
+                assert!(error.message.contains("identity"));
+            }
         }
     }
 }

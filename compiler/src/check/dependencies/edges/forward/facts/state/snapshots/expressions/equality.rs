@@ -179,7 +179,9 @@ pub(super) fn integer_pairs(
         return Err(invalid(span));
     }
     let (equal, different) = match (&left.values, &right.values) {
-        (Some(Values::Int(a)), Some(Values::Int(b))) => a.equality(b, same, flow, span)?,
+        (Some(Values::Int(a)), Some(Values::Int(b))) => {
+            a.compare(b, std::cmp::Ordering::Equal, same, flow, span)?
+        }
         (None, _) | (_, None) => (false, false),
         _ => return Err(invalid(span)),
     };
