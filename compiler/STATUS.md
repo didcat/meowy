@@ -13,18 +13,16 @@ singleton and two-valued ordered results.
 
 ## Next steps
 
-1. Pin source execution and type rejection in the conformance catalog, verify
-   both profiles and regenerate coverage. Document the analysis boundary and
-   run the full repository gate.
+1. Document the supported comparison facts and run the full repository gate.
 
 ## Validation
 
 All 513 scalar fact tests passed, including guard use, exact publication limits
-and rejection of stale width or signedness on either side. The preceding full
-library run passed 3,903 tests. Ordering coverage includes all eight integer
-types, independent calls, copies, right-hand writes, wide intervals, sparse
-intersections, inclusive endpoints and exact domain work limits. The current
-catalog validates 535 fixtures and 37 reference records.
+and rejection of stale width or signedness on either side. Four source
+fixtures passed in debug and release. They cover signed and unsigned extrema,
+a right-hand write, P002 before a comparison returns, E213 for mixed
+signedness and E222 for nullable ordering. The regenerated catalog validates
+539 fixtures and 37 reference records.
 
 The previous full gate passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
 In debug and release, 516 required conformance cases passed, with 19 pinned

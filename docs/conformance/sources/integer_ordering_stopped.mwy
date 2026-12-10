@@ -1,0 +1,14 @@
+debug : @"debug"
+
+left <int8> : () {
+    debug.print("left")
+    -> 127
+}
+
+right <int8> : (value <int8>) {
+    debug.print("right")
+    -> value + 1
+}
+
+debug.print(left() <= right(127))
+debug.print("after comparison")

@@ -1,0 +1,15 @@
+debug : @"debug"
+
+low <int64> : -9223372036854775808
+high <int64> : 9223372036854775807
+debug.print(low < high)
+debug.print(high <= low)
+debug.print(low > low)
+debug.print(high >= high)
+
+current <uint64> := 18446744073709551615
+debug.print(current > {
+    current = 0
+    -> current
+})
+| current < 1 | debug.print("updated")

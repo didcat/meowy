@@ -5666,6 +5666,48 @@
         "code": "E222"
       },
       "reference": "../reference/types.md#ordinary-operator-domains"
+    },
+    {
+      "id": "integer_ordering_values",
+      "phase": "run",
+      "source": "sources/integer_ordering_values.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "true\nfalse\nfalse\ntrue\ntrue\nupdated\n"
+      },
+      "reference": "../reference/types.md#ordinary-operator-domains"
+    },
+    {
+      "id": "integer_ordering_stopped",
+      "phase": "run",
+      "source": "sources/integer_ordering_stopped.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "left\nright\n",
+        "panic": "P002",
+        "exit": 1
+      },
+      "reference": "../reference/syntax.md#operators-and-evaluation-order"
+    },
+    {
+      "id": "integer_ordering_signedness",
+      "phase": "check",
+      "source": "sources/integer_ordering_signedness.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E213"
+      },
+      "reference": "../reference/types.md#ordinary-operator-domains"
+    },
+    {
+      "id": "integer_ordering_nullable",
+      "phase": "check",
+      "source": "sources/integer_ordering_nullable.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E222"
+      },
+      "reference": "../reference/types.md#ordinary-operator-domains"
     }
   ]
 }
