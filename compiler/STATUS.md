@@ -24,7 +24,7 @@ existing state.
 
 ## Next steps
 
-1. Pin ordinary branch execution and the outstanding descriptor queries
+1. Pin the outstanding range and interior-exclusion descriptor queries
    for the [guard contract](../docs/reference/stdlib/proof.md#transfers-and-guards).
 2. Run the full repository gate and update both handoffs.
 
@@ -41,6 +41,9 @@ All 524 scalar fact tests passed. Short-circuit operands receive their
 edge's domain, nested matcher arms narrow to the exact set 0 through 9,
 and separate joins with identical values keep their own histories. Both
 new and reused branch states passed exact work and storage checks.
+The required integer guard fixture matched stdout in debug and release for
+both range endpoints, fallthrough and a write in the right operand. The
+catalog validates 540 fixtures and 37 reference records.
 
 All 14 repository checks passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1,
 including 3,906 library tests and 925 native tests. In debug and release,

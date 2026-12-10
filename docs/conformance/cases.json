@@ -5708,6 +5708,16 @@
         "code": "E222"
       },
       "reference": "../reference/types.md#ordinary-operator-domains"
+    },
+    {
+      "id": "integer_guard_paths",
+      "phase": "run",
+      "source": "sources/integer_guard_paths.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "outside\n0\n9\noutside\ntaken\n42\n42\n"
+      },
+      "reference": "../reference/stdlib/proof.md#transfers-and-guards"
     }
   ]
 }

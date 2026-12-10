@@ -1,0 +1,22 @@
+debug : @"debug"
+
+classify <null> : (n <int8>) {
+    | 0 <= n && n <= 9 | debug.print(n)
+    | n < 0 || 9 < n | debug.print("outside")
+}
+
+replace <null> : (n <int8>) {
+    x := n
+    | x < {
+        x = 42
+        -> 5
+    } | debug.print("taken")
+    debug.print(x)
+}
+
+classify(-1)
+classify(0)
+classify(9)
+classify(10)
+replace(4)
+replace(5)
