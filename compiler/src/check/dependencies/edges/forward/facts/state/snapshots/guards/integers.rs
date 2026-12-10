@@ -56,7 +56,7 @@ impl Snapshots {
             let Port::Normal(inner) = forward.input else {
                 return Ok(None);
             };
-            if forward.owner != owner || forward.control || inner == current {
+            if forward.owner != owner || forward.control || inner <= current {
                 return Err(invalid(span));
             }
             current = inner;
@@ -64,7 +64,7 @@ impl Snapshots {
 
         let [left, right] = op.inputs;
         let (order, negate) = predicate(op.op, span)?;
-        for (read, bound, order) in [(left, right, order), (right, left, order.reverse())] {
+        for (read, other, order) in [(left, right, order), (right, left, order.reverse())] {
             if !flow.spend(12) {
                 return Err(budget(span));
             }
@@ -75,7 +75,7 @@ impl Snapshots {
                 continue;
             }
             let bound = self
-                .comparison_operand(owner, bound, span)?
+                .comparison_operand(owner, other, span)?
                 .ok_or_else(|| invalid(span))?;
             let Some(Origin::Expression(source, literal)) = bound.origin else {
                 continue;
@@ -98,6 +98,9 @@ impl Snapshots {
                 || bound.domain != Domain::integer(value, flow, span)?
             {
                 return Err(invalid(span));
+            }
+            if !observations.literal_operand(owner, other, literal, flow, span)? {
+                continue;
             }
 
             return Ok(Some(Constraint {

@@ -34,9 +34,10 @@ pub(crate) fn integer_guard_evidence_identifies_the_read_and_orients_the_compari
         ("k < ((n)~<int8>)", Greater, false),
         ("n <= k", Greater, true),
         ("k <= n", Less, true),
+        ("n < {->copy}", Less, false),
     ] {
         let (checker, program, _, snapshots) =
-            capture(&format!("f:(n<int8>){{k<int8>:7;| {expr} | n}}"));
+            capture(&format!("f:(n<int8>){{k<int8>:7;copy:k;| {expr} | n}}"));
         let guard = snapshots.guards.values().next().unwrap();
         assert_eq!(guard.authority, Authority::Boolean(3));
         let constraint = guard.integer.unwrap();
@@ -58,6 +59,9 @@ pub(crate) fn integer_guard_evidence_identifies_the_read_and_orients_the_compari
 pub(crate) fn integer_guard_evidence_requires_a_direct_independent_integer_test_and_constant() {
     for code in [
         "f:(n<int8>,m<int8>){|n < m| n}",
+        "f:(n<int8>){k<int8>:=7;|n < k| n}",
+        "f:(n<int8>){k<int8>:=7;copy:k;|n < copy| n}",
+        "f:(n<int8>){k<int8>:=7;|n < {->k}| n}",
         "f:(n<int8>){flag:n < 4;|flag| n}",
         "f:(n<int8>){|{->n < 4}| n}",
         "f:(n<int8><null>){k<int8><null>:4;|n == k| n}",
@@ -73,6 +77,13 @@ pub(crate) fn integer_guard_evidence_requires_a_direct_independent_integer_test_
             "{code}"
         );
     }
+    let (_, _, _, snapshots) = capture("f:(n<int8>,k<int8>){|k==7| {|n < k| n}}");
+    let inner = snapshots
+        .guards
+        .values()
+        .max_by_key(|guard| guard.input.point)
+        .unwrap();
+    assert!(inner.integer.is_none());
     for control in [Some(true), None] {
         let (_, _, _, snapshots) =
             super::super::capture::tests::capture_with("f:(n<uint64>){| n >= 5 | n}", |obs| {

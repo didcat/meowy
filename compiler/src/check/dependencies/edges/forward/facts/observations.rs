@@ -36,6 +36,7 @@ pub(super) struct DispatchEntry<'a> {
 #[derive(Debug)]
 pub(super) struct Observations<'a, 'd> {
     pub(super) definitions: &'d definitions::Definitions,
+    pub(super) reports: Option<&'a Reports>,
     pub(super) sources: HashMap<Port, &'a (usize, Effect)>,
     pub(super) declared: HashMap<hir::LocalId, domain::Domain>,
     pub(super) forwarded: HashMap<Port, Forward>,
@@ -104,6 +105,7 @@ impl<'a, 'd> Observations<'a, 'd> {
     pub(super) fn new(definitions: &'d definitions::Definitions) -> Self {
         Self {
             definitions,
+            reports: None,
             sources: HashMap::new(),
             declared: HashMap::new(),
             forwarded: HashMap::new(),
@@ -138,6 +140,7 @@ impl Checker {
         }
         let mut parts = parts.min(MAX_EDGES);
         let mut observations = Observations::new(definitions);
+        observations.reports = Some(reports);
         for (&point, source) in &reports.effects {
             let (owner, Effect::Scalar(observed)) = source else {
                 continue;

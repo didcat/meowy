@@ -12,6 +12,9 @@ edge of a comparison against a constant. Removing an interior interval value
 preserves its hull. A remaining interval of at most 16 values becomes a set.
 Two-valued, independent guards now retain the operand read, constant and
 comparison direction when the constant has a checked integer literal origin.
+Named constants follow qualified immutable initializers. A block can supply
+its single observed primary emission. A mutable read or a copy sourced from
+it cannot qualify a bound.
 Groups and unchanged ascriptions preserve a direct test. Reading a saved
 boolean supplies its value without reapplying the original comparison.
 Both guard edges intersect the current cell after checking the saved read.

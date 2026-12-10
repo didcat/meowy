@@ -1,5 +1,7 @@
 use super::*;
 
+mod constants;
+
 #[derive(Clone, Copy, Debug)]
 pub(in super::super) struct Comparison<'a> {
     pub(in super::super) point: PointId,
