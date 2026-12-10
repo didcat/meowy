@@ -21,11 +21,9 @@ existing state.
 
 ## Next steps
 
-1. Verify short-circuit and nested matcher use, merged read histories and
-   exact branch publication limits against the
-   [guard contract](../docs/reference/stdlib/proof.md#transfers-and-guards).
-2. Link source conformance evidence and outstanding proof obligations, then
-   run the full repository gate and update both handoffs.
+1. Pin ordinary branch execution and the outstanding descriptor queries
+   for the [guard contract](../docs/reference/stdlib/proof.md#transfers-and-guards).
+2. Run the full repository gate and update both handoffs.
 
 ## Validation
 
@@ -36,12 +34,10 @@ operands, wrapped comparisons, copied booleans and dependent control.
 All 19 branch tests passed, including both operand orders for every operator
 across the full `int8` range, replacement writes and sparse merged locals.
 
-All 513 scalar fact tests passed, including guard use, exact publication limits
-and rejection of stale width or signedness on either side. Four source
-fixtures passed in debug and release. They cover signed and unsigned extrema,
-a right-hand write, P002 before a comparison returns, E213 for mixed
-signedness and E222 for nullable ordering. The regenerated catalog validates
-539 fixtures and 37 reference records.
+All 524 scalar fact tests passed. Short-circuit operands receive their
+edge's domain, nested matcher arms narrow to the exact set 0 through 9,
+and separate joins with identical values keep their own histories. Both
+new and reused branch states passed exact work and storage checks.
 
 All 14 repository checks passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1,
 including 3,906 library tests and 925 native tests. In debug and release,
