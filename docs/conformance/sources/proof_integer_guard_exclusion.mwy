@@ -1,0 +1,8 @@
+proof : @"proof"
+
+exclude <null> : (n <uint8>) {
+    | n != 7 | proof.expect<proof.Indeterminable>(proof.is(n, 7))
+    | n <= 15 | {
+        | n != 7 | proof.expect<proof.Never>(proof.is(n, 7))
+    }
+}

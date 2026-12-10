@@ -16,8 +16,8 @@
     {
       "rule": "Stable guard narrows an integer to 0 through 9",
       "required": "`between(x, 0, 9)` A; `is(x, -1)` N.",
-      "cases": [],
-      "gap": "No dedicated source fixture; this obligation remains unqualified."
+      "cases": ["proof_integer_guard_range"],
+      "gap": "Nested matcher tests establish the exact integer set. Passing both operand constraints through a compound condition and evaluating the descriptor queries remain open."
     },
     {
       "rule": "Direct copy of an unknown scalar / independently computed `x + 0`",
@@ -34,8 +34,8 @@
     {
       "rule": "Integer interval intersected with `!=` at an interior point",
       "required": "Preserve the interval unless already in finite-set form.",
-      "cases": [],
-      "gap": "No dedicated source fixture; this obligation remains unqualified."
+      "cases": ["proof_integer_guard_exclusion"],
+      "gap": "Structural tests cover both domain representations. The expected Indeterminable and Never descriptors still require proof query evaluation."
     },
     {
       "rule": "Full `uint8` domain tested against all 256 values",

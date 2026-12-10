@@ -1,0 +1,8 @@
+proof : @"proof"
+
+digit <null> : (n <int32>) {
+    | n >= 0 && n <= 9 | {
+        proof.expect<proof.Always>(proof.between(n, 0, 9))
+        proof.expect<proof.Never>(proof.is(n, -1))
+    }
+}

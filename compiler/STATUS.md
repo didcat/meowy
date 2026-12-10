@@ -24,9 +24,11 @@ existing state.
 
 ## Next steps
 
-1. Pin the outstanding range and interior-exclusion descriptor queries
-   for the [guard contract](../docs/reference/stdlib/proof.md#transfers-and-guards).
-2. Run the full repository gate and update both handoffs.
+1. Run the full repository gate and update both handoffs.
+2. Carry the selected operand states of a compound logical condition into
+   its enclosing matcher. Check the range in the
+   [descriptor fixture](../docs/conformance/sources/proof_integer_guard_range.mwy)
+   structurally while proof query evaluation remains open.
 
 ## Validation
 
@@ -43,7 +45,9 @@ and separate joins with identical values keep their own histories. Both
 new and reused branch states passed exact work and storage checks.
 The required integer guard fixture matched stdout in debug and release for
 both range endpoints, fallthrough and a write in the right operand. The
-catalog validates 540 fixtures and 37 reference records.
+catalog validates 542 fixtures and 37 reference records. The range and
+interior-exclusion descriptor fixtures each produced the pinned B001 in
+both profiles. Both still require acceptance.
 
 All 14 repository checks passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1,
 including 3,906 library tests and 925 native tests. In debug and release,

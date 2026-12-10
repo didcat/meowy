@@ -5718,6 +5718,24 @@
         "stdout": "outside\n0\n9\noutside\ntaken\n42\n42\n"
       },
       "reference": "../reference/stdlib/proof.md#transfers-and-guards"
+    },
+    {
+      "id": "proof_integer_guard_range",
+      "phase": "check",
+      "source": "sources/proof_integer_guard_range.mwy",
+      "expected": {
+        "accepted": true
+      },
+      "reference": "../reference/stdlib/proof.md#transfers-and-guards"
+    },
+    {
+      "id": "proof_integer_guard_exclusion",
+      "phase": "check",
+      "source": "sources/proof_integer_guard_exclusion.mwy",
+      "expected": {
+        "accepted": true
+      },
+      "reference": "../reference/stdlib/proof.md#transfers-and-guards"
     }
   ]
 }

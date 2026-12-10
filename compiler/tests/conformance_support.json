@@ -12,6 +12,8 @@
     "proof_copy_exclusive": "indirect calls and callable fields is not supported by this bootstrap compiler",
     "proof_copy_scalar": "indirect calls and callable fields is not supported by this bootstrap compiler",
     "proof_dependent_type": "computed fields outside immutable local records or file exports is not supported by this bootstrap compiler",
+    "proof_integer_guard_exclusion": "indirect calls and callable fields is not supported by this bootstrap compiler",
+    "proof_integer_guard_range": "indirect calls and callable fields is not supported by this bootstrap compiler",
     "proof_skipped_assert": "module member `proof.assert` is not supported by this bootstrap compiler",
     "pure_item": "generic type binders is not supported by this bootstrap compiler",
     "required_bits_extent": "required evaluation of list extent expressions is not supported by this bootstrap compiler",
