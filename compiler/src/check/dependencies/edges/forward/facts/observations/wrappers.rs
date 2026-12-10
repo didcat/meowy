@@ -119,7 +119,7 @@ impl Checker {
                     if let Effect::Binary(op) = effect
                         && op.direct_scalar_equality()
                     {
-                        self.scalar_equality_observation(
+                        self.scalar_comparison_observation(
                             graph,
                             (point, source),
                             &mut observations,

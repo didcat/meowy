@@ -8,7 +8,7 @@ pub(in super::super) struct Equality<'a> {
 }
 
 impl Checker {
-    pub(super) fn scalar_equality_observation<'a>(
+    pub(super) fn scalar_comparison_observation<'a>(
         &mut self,
         graph: &graph::Graph<'_>,
         (point, source): (PointId, &'a (usize, Effect)),
@@ -19,7 +19,7 @@ impl Checker {
         let (owner, Effect::Binary(op)) = source else {
             return Err(invalid(span));
         };
-        self.scalar_equality_edges(graph, *owner, point, op.inputs, span)?;
+        self.scalar_comparison_edges(graph, *owner, point, op.inputs, span)?;
         if !self.flow.spend(8) {
             return Err(budget(span));
         }
@@ -63,7 +63,7 @@ impl Checker {
         Ok(())
     }
 
-    pub(super) fn scalar_equality_edges(
+    pub(super) fn scalar_comparison_edges(
         &mut self,
         graph: &graph::Graph<'_>,
         owner: usize,

@@ -9,11 +9,14 @@ analysis must respect the work budget and each operand's evaluation time.
 The integer domain now classifies equality and strict ordering. The eight
 integer-domain tests passed, including exhaustive small pairs, extreme
 endpoints, noncanonical operands and exact work limits.
+All four operators have the same direct graph edges as equality. Four
+observation tests passed, including rejection of a stale right-operand edge.
+The conformance inventory validates the relocated observation evidence.
 
 ## Next steps
 
-1. Share the existing equality observation and saved-operand path with integer
-   ordering. Preserve equality qualification and its tests during the refactor.
+1. Share the comparison observation and saved-operand publisher. Preserve
+   equality qualification and its tests during the refactor.
 2. Qualify matching integer operands, evaluate each operator on the saved
    values, and verify guards, right-hand writes, stopped operands and exact budgets.
 3. Pin source execution and type rejection in the conformance catalog, verify
