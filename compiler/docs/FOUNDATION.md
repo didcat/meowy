@@ -2571,12 +2571,29 @@ use their minimum and maximum values. If the left ranges from 0 through 20
 and the right from 20 through 40, `left <= right` is always true.
 `left < right` is false only when both equal 20. Copies with a shared origin
 admit only equal pairs in their intersection. A guard uses the resulting
-booleans to select its reachable branches. Refining a stored integer's range
-against a constant remains open.
+booleans to select its reachable branches.
 [Integer extrema and a right-hand write](../../docs/conformance/sources/integer_ordering_values.mwy) ·
 [Right-hand overflow](../../docs/conformance/sources/integer_ordering_stopped.mwy) ·
 [Mixed signedness](../../docs/conformance/sources/integer_ordering_signedness.mwy) ·
 [Nullable operands](../../docs/conformance/sources/integer_ordering_nullable.mwy)
+
+A direct comparison between a stable non-null integer local and a compatible
+constant narrows the local on each branch. Either operand can hold the constant.
+The false edge uses the complementary comparison. For example, the right operand
+of `n < 0 || n >= 0` sees only nonnegative values. Removing a value from a
+finite set is exact. Removing an interior point from a larger interval preserves
+the interval. Trimming an endpoint can produce an exact set of up to 16 values.
+
+The analysis follows a literal through unchanged wrappers, immutable bindings
+and a block's single qualified primary emission. The saved read must still
+identify the current version after the other operand finishes. A merged local
+without a unique version can be narrowed at the same snapshot. Reads of a
+stored boolean and proof-dependent decisions supply no integer constraint.
+Nested matcher arms retain each selected constraint. Combining the operand
+constraints of a logical result for an enclosing matcher remains open.
+[Guard evaluation and writes](../../docs/conformance/sources/integer_guard_paths.mwy) ·
+[Range proof obligation](../../docs/conformance/sources/proof_integer_guard_range.mwy) ·
+[Interior exclusion proof obligation](../../docs/conformance/sources/proof_integer_guard_exclusion.mwy)
 
 Nullable integer equality checks the same width and signedness on both sides.
 The integer alternatives use the same set and interval comparison. Null equals
