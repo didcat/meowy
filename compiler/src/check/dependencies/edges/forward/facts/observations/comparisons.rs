@@ -25,7 +25,7 @@ impl Checker {
         }
         let operation = Port::Operation(point);
         let result = Port::Normal(point);
-        if observations.equalities.contains_key(&point)
+        if observations.comparisons.contains_key(&point)
             || [operation, result].iter().any(|port| {
                 observations.sources.contains_key(port)
                     || observations.forwarded.contains_key(port)
@@ -46,8 +46,15 @@ impl Checker {
                 &self.branch_inputs,
                 &mut self.flow,
             )
-            .map_err(|error| error.diagnostic("scalar-equality", span))?;
-            observations.equalities.insert(
+            .map_err(|error| {
+                let kind = if op.plan.equality {
+                    "scalar-equality"
+                } else {
+                    "scalar-ordering"
+                };
+                error.diagnostic(kind, span)
+            })?;
+            observations.comparisons.insert(
                 point,
                 Comparison {
                     point,

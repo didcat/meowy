@@ -7,18 +7,21 @@ operands of the same non-null integer type. Independent operands admit all
 pairs. A shared origin admits only equal pairs in the intersection. A write
 during the right operand preserves the earlier left read. Missing inputs
 stay unknown, and a stopped operand produces no comparison result.
+Guard tests now check the writes reachable on true and false edges, dependent
+control and missing histories. Exact work and storage tests cover both
+singleton and two-valued ordered results.
 
 ## Next steps
 
-1. Exercise comparison guard authority and exact publication budgets,
-   including incomplete histories and failure without a partial result.
-2. Pin source execution and type rejection in the conformance catalog, verify
+1. Pin source execution and type rejection in the conformance catalog, verify
    both profiles and regenerate coverage. Document the analysis boundary and
    run the full repository gate.
 
 ## Validation
 
-All 3,903 library tests passed. Ordering coverage includes all eight integer
+All 513 scalar fact tests passed, including guard use, exact publication limits
+and rejection of stale width or signedness on either side. The preceding full
+library run passed 3,903 tests. Ordering coverage includes all eight integer
 types, independent calls, copies, right-hand writes, wide intervals, sparse
 intersections, inclusive endpoints and exact domain work limits. The current
 catalog validates 535 fixtures and 37 reference records.

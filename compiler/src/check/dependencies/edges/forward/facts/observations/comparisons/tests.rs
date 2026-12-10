@@ -98,8 +98,8 @@ pub(crate) fn boolean_equality_observations_validate_partial_stages_and_exact_wo
             observations.sources.contains_key(&Port::Operation(point)),
             operation
         );
-        assert_eq!(observations.equalities.contains_key(&point), result);
-        if let Some(input) = observations.equalities.get(&point) {
+        assert_eq!(observations.comparisons.contains_key(&point), result);
+        if let Some(input) = observations.comparisons.get(&point) {
             assert_eq!((input.point, input.control), (point, Some(false)));
             assert!(std::ptr::eq(input.source, &reports.effects[&point]));
         }
@@ -152,7 +152,7 @@ pub(crate) fn boolean_equality_observations_reserve_both_stages_before_publishin
         );
         assert_eq!(result.is_ok(), pass);
         assert_eq!(observations.sources.len(), usize::from(pass));
-        assert_eq!(observations.equalities.len(), usize::from(pass));
+        assert_eq!(observations.comparisons.len(), usize::from(pass));
         assert_eq!(room, if pass { 0 } else { available });
     }
 }

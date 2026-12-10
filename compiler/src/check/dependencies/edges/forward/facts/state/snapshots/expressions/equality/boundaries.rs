@@ -13,8 +13,8 @@ pub(crate) fn boolean_comparison_guards_require_available_independent_history() 
     ] {
         let (checker, _, _, snapshots) =
             capture_with("get<boolean><null>:(){->false};a:get();|a==a|1", |obs| {
-                assert_eq!(obs.equalities.len(), 1);
-                obs.equalities.values_mut().next().unwrap().control = control;
+                assert_eq!(obs.comparisons.len(), 1);
+                obs.comparisons.values_mut().next().unwrap().control = control;
             });
         let point = checker.binaries.first_key_value().unwrap().0;
         let value = snapshots.expressions[point].value.as_ref();
@@ -159,7 +159,7 @@ pub(crate) fn boolean_comparison_boundaries_reserve_exact_work_and_storage_befor
     let before = format!("{snapshots:?}");
     let definitions = definitions::Definitions::default();
     let mut observations = observations::Observations::new(&definitions);
-    observations.equalities.insert(point, input);
+    observations.comparisons.insert(point, input);
     observations
         .sources
         .insert(Port::Operation(point), wrong.source);

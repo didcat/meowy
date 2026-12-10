@@ -54,11 +54,11 @@ impl Snapshots {
         let Port::Normal(point) = port else {
             return Ok(Some(false));
         };
-        if !observations.equalities.is_empty() {
+        if !observations.comparisons.is_empty() {
             if !flow.spend(1) {
                 return Err(budget(span));
             }
-            if let Some(input) = observations.equalities.get(&point) {
+            if let Some(input) = observations.comparisons.get(&point) {
                 if observations.sources.contains_key(&port)
                     || observations.forwarded.contains_key(&port)
                     || observations.logical.contains_key(&port)

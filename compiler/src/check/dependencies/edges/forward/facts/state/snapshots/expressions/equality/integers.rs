@@ -59,40 +59,50 @@ pub(crate) fn integer_equality_distinguishes_stopped_unreachable_and_missing_ope
 }
 
 #[test]
-pub(crate) fn integer_equality_publishes_only_with_exact_work_and_storage() {
-    let (mut checker, _, reports, mut snapshots) = capture("f:(n<int64>){n==n}");
-    let point = *checker.binaries.first_key_value().unwrap().0;
-    let input = observations::Comparison {
-        point,
-        source: &reports.effects[&point],
-        control: Some(false),
-    };
-    let span = Span::default();
-    let expected = snapshots.expressions.remove(&point).unwrap();
-    let start = checker.flow.work;
-    snapshots
-        .comparison_expression(point, &input, &mut checker.flow, span)
-        .unwrap();
-    let cost = checker.flow.work - start;
-    assert_eq!(snapshots.expressions.remove(&point).unwrap(), expected);
-    let weight = expected.weight();
-    for (room, short, pass) in [
-        (weight - 1, 0, false),
-        (weight, 1, false),
-        (weight, 0, true),
+pub(crate) fn integer_comparisons_publish_only_with_exact_work_and_storage() {
+    for (code, mask) in [
+        ("f:(n<int64>){n==n}", 2),
+        ("f:(n<int64>){n < n}", 1),
+        ("f:(a<uint64>,b<uint64>){a >= b}", 3),
     ] {
-        snapshots.parts = room;
-        checker.flow.work = crate::flow::MAX_PROOF_WORK - cost + short;
-        checker.flow.full = false;
-        let result = snapshots.comparison_expression(point, &input, &mut checker.flow, span);
-        if pass {
-            assert_eq!(result.unwrap(), Some(false));
-            assert_eq!(snapshots.parts, 0);
-            assert_eq!(snapshots.expressions[&point], expected);
-        } else {
-            assert!(result.unwrap_err().message.contains("budget"));
-            assert_eq!(snapshots.parts, room);
-            assert!(!snapshots.expressions.contains_key(&point));
+        let (mut checker, _, reports, mut snapshots) = capture(code);
+        let point = *checker.binaries.first_key_value().unwrap().0;
+        let input = observations::Comparison {
+            point,
+            source: &reports.effects[&point],
+            control: Some(false),
+        };
+        let span = Span::default();
+        let expected = snapshots.expressions.remove(&point).unwrap();
+        assert_eq!(
+            expected.value.as_ref().unwrap().domain.values,
+            Some(Values::Bool(mask))
+        );
+        let start = checker.flow.work;
+        snapshots
+            .comparison_expression(point, &input, &mut checker.flow, span)
+            .unwrap();
+        let cost = checker.flow.work - start;
+        assert_eq!(snapshots.expressions.remove(&point).unwrap(), expected);
+        let weight = expected.weight();
+        for (room, short, pass) in [
+            (weight - 1, 0, false),
+            (weight, 1, false),
+            (weight, 0, true),
+        ] {
+            snapshots.parts = room;
+            checker.flow.work = crate::flow::MAX_PROOF_WORK - cost + short;
+            checker.flow.full = false;
+            let result = snapshots.comparison_expression(point, &input, &mut checker.flow, span);
+            if pass {
+                assert_eq!(result.unwrap(), Some(false));
+                assert_eq!(snapshots.parts, 0);
+                assert_eq!(snapshots.expressions[&point], expected);
+            } else {
+                assert!(result.unwrap_err().message.contains("budget"));
+                assert_eq!(snapshots.parts, room);
+                assert!(!snapshots.expressions.contains_key(&point));
+            }
         }
     }
 }

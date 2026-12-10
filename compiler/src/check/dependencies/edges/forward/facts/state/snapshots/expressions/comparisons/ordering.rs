@@ -1,4 +1,7 @@
-use super::super::super::capture::tests::capture;
+use super::super::super::{
+    capture::tests::{capture, capture_with},
+    guards::Authority,
+};
 use super::*;
 
 #[test]
@@ -78,5 +81,78 @@ pub(crate) fn floating_string_and_projected_ordering_stay_outside_integer_captur
         let point = *checker.binaries.first_key_value().unwrap().0;
         assert!(snapshots.rows.contains_key(&Port::Normal(point)));
         assert!(!snapshots.expressions.contains_key(&point), "{code}");
+    }
+}
+
+#[test]
+pub(crate) fn integer_ordering_guards_select_writes_on_the_admitted_branches() {
+    for (expr, mask) in [("a < a", 1), ("a >= a", 2), ("a < b", 3)] {
+        let code = format!("f:(a<int8>,b<int8>){{n<int8>:=0;| {expr} | n=1;n > 0}}");
+        let (checker, _, _, snapshots) = capture(&code);
+        let guard = snapshots.guards.values().next().unwrap();
+        assert_eq!(guard.authority, Authority::Boolean(mask), "{expr}");
+        let point = checker
+            .binaries
+            .iter()
+            .find(|(_, op)| op.op == ">")
+            .unwrap()
+            .0;
+        let value = snapshots.expressions[point].value.as_ref().unwrap();
+        assert_eq!(value.domain.values, Some(Values::Bool(mask)), "{expr}");
+    }
+}
+
+#[test]
+pub(crate) fn integer_ordering_guards_preserve_dependent_and_missing_control() {
+    for (control, expected) in [
+        (Some(true), Authority::Dependent),
+        (None, Authority::Unknown),
+    ] {
+        let (checker, _, _, snapshots) = capture_with("f:(n<uint64>){| n <= n | 1}", |obs| {
+            assert_eq!(obs.comparisons.len(), 1);
+            obs.comparisons.values_mut().next().unwrap().control = control;
+        });
+        let point = checker.binaries.first_key_value().unwrap().0;
+        let value = snapshots.expressions[point].value.as_ref();
+        assert_eq!(value.map(|value| value.control), control);
+        assert_eq!(
+            snapshots.guards.values().next().unwrap().authority,
+            expected
+        );
+    }
+}
+
+#[test]
+pub(crate) fn integer_ordering_rejects_stale_operand_types_even_for_equal_values() {
+    let (mut checker, _, reports, mut snapshots) = capture("n<int8>:1;n >= n");
+    let point = *checker.binaries.first_key_value().unwrap().0;
+    snapshots.expressions.remove(&point).unwrap();
+    for index in [0, 1] {
+        for kind in [
+            ScalarKind::Int {
+                bits: 16,
+                signed: true,
+            },
+            ScalarKind::Int {
+                bits: 8,
+                signed: false,
+            },
+        ] {
+            let mut source = reports.effects[&point].clone();
+            let Effect::Binary(op) = &mut source.1 else {
+                panic!()
+            };
+            op.types.inputs[index] = BinaryClass::Scalar(kind);
+            let input = observations::Comparison {
+                point,
+                source: &source,
+                control: Some(false),
+            };
+            let error = snapshots
+                .comparison_expression(point, &input, &mut checker.flow, Span::default())
+                .unwrap_err();
+            assert!(error.message.contains("identity"));
+            assert!(!snapshots.expressions.contains_key(&point));
+        }
     }
 }
