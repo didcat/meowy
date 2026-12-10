@@ -2,6 +2,7 @@ use super::*;
 use guards::Authority;
 
 mod booleans;
+mod integers;
 
 impl Snapshots {
     pub(super) fn branch(
@@ -65,7 +66,7 @@ impl Snapshots {
         };
         if allowed {
             return if fact.authority == Authority::Boolean(3) {
-                self.boolean(fact.input.source.input, id, arm == 0, flow, span)
+                self.refine(fact, id, arm == 0, flow, span)
             } else {
                 Ok(before)
             };

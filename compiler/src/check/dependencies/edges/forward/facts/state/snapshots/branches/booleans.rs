@@ -2,9 +2,9 @@ use super::*;
 use domain::Values;
 
 impl Snapshots {
-    pub(super) fn boolean(
+    pub(super) fn refine(
         &mut self,
-        input: PointId,
+        guard: guards::Fact,
         id: usize,
         value: bool,
         flow: &mut Flow,
@@ -15,6 +15,7 @@ impl Snapshots {
         }
         let before = Value::Known(id);
         let state = self.states.get(id).ok_or_else(|| invalid(span))?;
+        let input = guard.input.source.input;
         let row = self
             .rows
             .get(&Port::Normal(input))
@@ -32,6 +33,12 @@ impl Snapshots {
             || scalar.domain != full
         {
             return Err(invalid(span));
+        }
+        if let Some(test) = guard.integer {
+            if scalar.local.is_some() || scalar.version.is_some() {
+                return Err(invalid(span));
+            }
+            return self.integer(test, id, value, flow, span);
         }
         let Some(local) = scalar.local else {
             return Ok(before);

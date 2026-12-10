@@ -14,16 +14,18 @@ Two-valued, independent guards now retain the operand read, constant and
 comparison direction when the constant has a checked integer literal origin.
 Groups and unchanged ascriptions preserve a direct test. Reading a saved
 boolean supplies its value without reapplying the original comparison.
+Both guard edges intersect the current cell after checking the saved read.
+A replacement version keeps its own facts. Reads with merged versions
+qualify at the same snapshot, and interior interval exclusions reuse the
+existing state.
 
 ## Next steps
 
-1. Apply the qualified constraint to the current local in the
-   [branch transfer](src/check/dependencies/edges/forward/facts/state/snapshots/branches.rs).
-   Verify the saved read still identifies the current cell after evaluating
-   the other operand. Cover reversed operands, intervening writes and dependent
-   control against the [guard contract](../docs/reference/stdlib/proof.md#transfers-and-guards).
-2. Exercise short-circuit and matcher paths, check the source conformance
-   evidence, and run the full repository gate before updating both handoffs.
+1. Verify short-circuit and nested matcher use, merged read histories and
+   exact branch publication limits against the
+   [guard contract](../docs/reference/stdlib/proof.md#transfers-and-guards).
+2. Link source conformance evidence and outstanding proof obligations, then
+   run the full repository gate and update both handoffs.
 
 ## Validation
 
@@ -31,6 +33,8 @@ All 19 scalar domain tests passed, including enumeration of both constraints,
 extreme endpoints, input validation and exact work limits.
 All eight guard snapshot tests passed, including qualification of reversed
 operands, wrapped comparisons, copied booleans and dependent control.
+All 19 branch tests passed, including both operand orders for every operator
+across the full `int8` range, replacement writes and sparse merged locals.
 
 All 513 scalar fact tests passed, including guard use, exact publication limits
 and rejection of stale width or signedness on either side. Four source
