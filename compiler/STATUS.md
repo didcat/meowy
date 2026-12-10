@@ -12,8 +12,11 @@ endpoints, noncanonical operands and exact work limits.
 All four operators have the same direct graph edges as equality. Four
 observation tests passed, including rejection of a stale right-operand edge.
 The conformance inventory validates the relocated observation evidence.
-The comparison record and publisher now share the operand-history checks.
-All 19 equality snapshot regressions passed after the interface change.
+The [comparison evaluator](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/comparisons.rs)
+maps the four ordered predicates to strict comparisons or their complements.
+All 172 expression snapshot tests passed. They cover scalar type checks,
+inclusive endpoints and empty same-origin intersections. Capture still
+selects only equality until ordered binary effects are connected.
 
 ## Next steps
 

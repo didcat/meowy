@@ -28,15 +28,15 @@ pub(crate) fn integer_comparison_checks_the_declared_width_and_signedness_on_bot
         signed: true,
     });
     assert_eq!(
-        compare(&byte, &byte, unsigned, false, &mut flow, span).unwrap(),
+        compare(&byte, &byte, unsigned, "==", &mut flow, span).unwrap(),
         Domain::boolean(true)
     );
     assert_eq!(
-        compare(&negative, &negative, signed, true, &mut flow, span).unwrap(),
+        compare(&negative, &negative, signed, "!=", &mut flow, span).unwrap(),
         Domain::boolean(false)
     );
     assert_eq!(
-        compare(&bottom, &byte, unsigned, false, &mut flow, span).unwrap(),
+        compare(&bottom, &byte, unsigned, "==", &mut flow, span).unwrap(),
         Domain::BOTTOM
     );
     for (bad, ty) in [
@@ -46,7 +46,7 @@ pub(crate) fn integer_comparison_checks_the_declared_width_and_signedness_on_bot
     ] {
         for (left, right) in [(bad, &bottom), (&bottom, bad)] {
             assert!(
-                compare(left, right, ty, false, &mut flow, span)
+                compare(left, right, ty, "==", &mut flow, span)
                     .unwrap_err()
                     .message
                     .contains("identity")
@@ -58,7 +58,7 @@ pub(crate) fn integer_comparison_checks_the_declared_width_and_signedness_on_bot
             domain,
             ..byte.clone()
         };
-        assert!(compare(&bad, &byte, unsigned, false, &mut flow, span).is_err());
+        assert!(compare(&bad, &byte, unsigned, "==", &mut flow, span).is_err());
     }
 }
 
@@ -130,7 +130,7 @@ pub(crate) fn boolean_comparisons_match_enumerated_pairs_for_all_nullable_domain
                         &value(a, origin),
                         &value(b, origin),
                         BinaryClass::NullableBool,
-                        negate,
+                        if negate { "!=" } else { "==" },
                         &mut Flow::new(),
                         Span::default(),
                     )

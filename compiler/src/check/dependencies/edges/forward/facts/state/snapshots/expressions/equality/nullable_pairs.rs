@@ -48,7 +48,7 @@ pub(crate) fn nullable_integer_comparisons_match_all_admitted_pairs_and_shared_o
                         &value(left),
                         &value(right),
                         ty,
-                        negate,
+                        if negate { "!=" } else { "==" },
                         &mut Flow::new(),
                         span,
                     )
@@ -92,7 +92,7 @@ pub(crate) fn nullable_integer_comparisons_check_even_the_operand_opposite_known
         };
         for (a, b) in [(&null, &bad), (&bad, &null)] {
             assert!(
-                compare(a, b, ty, false, &mut flow, span)
+                compare(a, b, ty, "==", &mut flow, span)
                     .unwrap_err()
                     .message
                     .contains("identity")

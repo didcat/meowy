@@ -3,7 +3,9 @@ use super::*;
 
 mod blocks;
 mod calls;
+mod comparisons;
 mod conversions;
+#[cfg(test)]
 mod equality;
 mod forwarded;
 mod logical;
