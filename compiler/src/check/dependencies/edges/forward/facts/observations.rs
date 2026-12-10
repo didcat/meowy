@@ -12,7 +12,7 @@ mod reads;
 mod scopes;
 mod slots;
 mod wrappers;
-pub(super) use comparisons::Equality;
+pub(super) use comparisons::Comparison;
 pub(super) use emissions::Emission;
 pub(super) use logical::Logical;
 pub(super) use slots::Slot;
@@ -45,7 +45,7 @@ pub(super) struct Observations<'a, 'd> {
     pub(super) stopped_roots: HashMap<hir::BlockId, PointId>,
     pub(super) guards: guards::Inputs,
     pub(super) logical: HashMap<Port, Logical>,
-    pub(super) equalities: HashMap<PointId, Equality<'a>>,
+    pub(super) equalities: HashMap<PointId, Comparison<'a>>,
     pub(super) calls: Option<&'d super::super::arguments::Mutations>,
     pub(super) call_controls: HashMap<Port, Option<bool>>,
     pub(super) scopes: HashMap<hir::BlockId, scopes::Scope>,

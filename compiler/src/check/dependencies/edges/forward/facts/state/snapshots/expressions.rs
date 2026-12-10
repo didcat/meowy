@@ -68,7 +68,7 @@ impl Snapshots {
                 {
                     return Err(invalid(span));
                 }
-                return self.equality_expression(point, input, flow, span);
+                return self.comparison_expression(point, input, flow, span);
             }
         }
         if !observations.records.is_empty() {

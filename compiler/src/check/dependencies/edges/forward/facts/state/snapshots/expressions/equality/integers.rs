@@ -62,7 +62,7 @@ pub(crate) fn integer_equality_distinguishes_stopped_unreachable_and_missing_ope
 pub(crate) fn integer_equality_publishes_only_with_exact_work_and_storage() {
     let (mut checker, _, reports, mut snapshots) = capture("f:(n<int64>){n==n}");
     let point = *checker.binaries.first_key_value().unwrap().0;
-    let input = observations::Equality {
+    let input = observations::Comparison {
         point,
         source: &reports.effects[&point],
         control: Some(false),
@@ -71,7 +71,7 @@ pub(crate) fn integer_equality_publishes_only_with_exact_work_and_storage() {
     let expected = snapshots.expressions.remove(&point).unwrap();
     let start = checker.flow.work;
     snapshots
-        .equality_expression(point, &input, &mut checker.flow, span)
+        .comparison_expression(point, &input, &mut checker.flow, span)
         .unwrap();
     let cost = checker.flow.work - start;
     assert_eq!(snapshots.expressions.remove(&point).unwrap(), expected);
@@ -84,7 +84,7 @@ pub(crate) fn integer_equality_publishes_only_with_exact_work_and_storage() {
         snapshots.parts = room;
         checker.flow.work = crate::flow::MAX_PROOF_WORK - cost + short;
         checker.flow.full = false;
-        let result = snapshots.equality_expression(point, &input, &mut checker.flow, span);
+        let result = snapshots.comparison_expression(point, &input, &mut checker.flow, span);
         if pass {
             assert_eq!(result.unwrap(), Some(false));
             assert_eq!(snapshots.parts, 0);

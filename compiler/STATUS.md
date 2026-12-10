@@ -12,14 +12,14 @@ endpoints, noncanonical operands and exact work limits.
 All four operators have the same direct graph edges as equality. Four
 observation tests passed, including rejection of a stale right-operand edge.
 The conformance inventory validates the relocated observation evidence.
+The comparison record and publisher now share the operand-history checks.
+All 19 equality snapshot regressions passed after the interface change.
 
 ## Next steps
 
-1. Share the comparison observation and saved-operand publisher. Preserve
-   equality qualification and its tests during the refactor.
-2. Qualify matching integer operands, evaluate each operator on the saved
+1. Qualify matching integer operands, evaluate each operator on the saved
    values, and verify guards, right-hand writes, stopped operands and exact budgets.
-3. Pin source execution and type rejection in the conformance catalog, verify
+2. Pin source execution and type rejection in the conformance catalog, verify
    both profiles and regenerate coverage. Document the analysis boundary and
    run the full repository gate.
 

@@ -123,14 +123,14 @@ pub(crate) fn boolean_comparison_boundaries_keep_incomplete_operand_histories_un
                 op.operation = false;
             }
         }
-        let input = observations::Equality {
+        let input = observations::Comparison {
             point,
             source: &reports.effects[&point],
             control: Some(false),
         };
         assert_eq!(
             snapshots
-                .equality_expression(point, &input, &mut checker.flow, Span::default())
+                .comparison_expression(point, &input, &mut checker.flow, Span::default())
                 .unwrap(),
             None,
             "{missing}"
@@ -144,12 +144,12 @@ pub(crate) fn boolean_comparison_boundaries_reserve_exact_work_and_storage_befor
     let (mut checker, _, reports, mut snapshots) = capture("a<boolean><null>:null;a==a;a!=a");
     let (&point, _) = checker.binaries.first_key_value().unwrap();
     let (&other, _) = checker.binaries.last_key_value().unwrap();
-    let input = observations::Equality {
+    let input = observations::Comparison {
         point,
         source: &reports.effects[&point],
         control: Some(false),
     };
-    let wrong = observations::Equality {
+    let wrong = observations::Comparison {
         point: other,
         source: &reports.effects[&other],
         control: Some(false),
@@ -172,7 +172,7 @@ pub(crate) fn boolean_comparison_boundaries_reserve_exact_work_and_storage_befor
     );
     assert!(
         snapshots
-            .equality_expression(point, &wrong, &mut checker.flow, span)
+            .comparison_expression(point, &wrong, &mut checker.flow, span)
             .unwrap_err()
             .message
             .contains("identity")
@@ -180,7 +180,7 @@ pub(crate) fn boolean_comparison_boundaries_reserve_exact_work_and_storage_befor
     assert_eq!(format!("{snapshots:?}"), before);
     let start = checker.flow.work;
     snapshots
-        .equality_expression(point, &input, &mut checker.flow, span)
+        .comparison_expression(point, &input, &mut checker.flow, span)
         .unwrap();
     let cost = checker.flow.work - start;
     assert_eq!(snapshots.expressions.remove(&point).unwrap(), expected);
@@ -194,7 +194,7 @@ pub(crate) fn boolean_comparison_boundaries_reserve_exact_work_and_storage_befor
         checker.flow.work = crate::flow::MAX_PROOF_WORK - cost + short;
         checker.flow.full = false;
         let before = format!("{snapshots:?}");
-        let result = snapshots.equality_expression(point, &input, &mut checker.flow, span);
+        let result = snapshots.comparison_expression(point, &input, &mut checker.flow, span);
         if pass {
             assert_eq!(result.unwrap(), Some(false));
             assert_eq!(snapshots.expressions[&point], expected);

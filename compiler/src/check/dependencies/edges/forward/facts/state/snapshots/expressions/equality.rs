@@ -3,10 +3,10 @@ use crate::check::dependencies::{BinaryClass, ScalarKind, bodies::Scalar as Scal
 use domain::Values;
 
 impl Snapshots {
-    pub(super) fn equality_expression(
+    pub(super) fn comparison_expression(
         &mut self,
         point: PointId,
-        input: &observations::Equality<'_>,
+        input: &observations::Comparison<'_>,
         flow: &mut Flow,
         span: Span,
     ) -> Result<Option<bool>> {
@@ -45,8 +45,8 @@ impl Snapshots {
                 entered = false;
             }
         }
-        let left = self.equality_operand(*owner, left, span)?;
-        let right = self.equality_operand(*owner, right, span)?;
+        let left = self.comparison_operand(*owner, left, span)?;
+        let right = self.comparison_operand(*owner, right, span)?;
         let mut control = history::combine(input.control, row.control);
         for operand in [left, right] {
             control = history::combine(control, operand.map(|value| value.control));
@@ -98,7 +98,7 @@ impl Snapshots {
         Ok(control)
     }
 
-    pub(self) fn equality_operand(
+    pub(self) fn comparison_operand(
         &self,
         owner: usize,
         point: PointId,
