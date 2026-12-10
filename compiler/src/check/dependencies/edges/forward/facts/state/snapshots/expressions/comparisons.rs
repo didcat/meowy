@@ -20,9 +20,8 @@ impl Snapshots {
         let [left, right] = op.inputs;
         let operation = Port::Operation(point);
         if input.point != point
-            || !op.direct_scalar_equality()
+            || !op.direct_scalar_comparison()
             || !op.result
-            || !matches!(op.op, "==" | "!=")
             || left == right
             || op.inputs.contains(&point)
             || op.operation != self.rows.contains_key(&operation)
@@ -211,3 +210,6 @@ pub(super) fn alternatives(domain: &Domain, nullable: bool, span: Span) -> Resul
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod ordering;

@@ -117,7 +117,7 @@ impl Checker {
                         &mut parts,
                     )?;
                     if let Effect::Binary(op) = effect
-                        && op.direct_scalar_equality()
+                        && op.direct_scalar_comparison()
                     {
                         self.scalar_comparison_observation(
                             graph,

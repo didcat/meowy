@@ -38,24 +38,16 @@ pub(crate) struct Observed {
 }
 
 impl Observed {
-    pub(in super::super) fn direct_scalar_equality(&self) -> bool {
-        self.plan.equality
-            && self.plan.primary == [false; 2]
+    pub(in super::super) fn direct_scalar_comparison(&self) -> bool {
+        self.plan.primary == [false; 2]
+            && self.types.result == Class::Scalar(ScalarKind::Bool)
             && matches!(
                 self.types.inputs[0],
-                Class::Scalar(
-                    ScalarKind::Bool
-                        | ScalarKind::Int {
-                            bits: 8 | 16 | 32 | 64,
-                            ..
-                        }
-                ) | Class::NullableBool
-                    | Class::NullableInt {
-                        bits: 8 | 16 | 32 | 64,
-                        ..
-                    }
+                Class::Scalar(ScalarKind::Bool | ScalarKind::Int { .. })
+                    | Class::NullableBool
+                    | Class::NullableInt { .. }
             )
-            && self.types.inputs[0] == self.types.inputs[1]
+            && signature(self.op, self.types, self.plan)
     }
 }
 
