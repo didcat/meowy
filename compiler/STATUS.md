@@ -13,7 +13,15 @@ singleton and two-valued ordered results.
 
 ## Next steps
 
-1. Document the supported comparison facts and run the full repository gate.
+1. Implement intersection with a compatible integer constant in the
+   [integer domain](src/check/dependencies/edges/forward/facts/domain/integers.rs).
+   Test both guard edges, canonical sets, interval endpoints, interior
+   exclusions for `!=` and extreme bounds within the work budget.
+2. Apply those constraints to a stable local in the
+   [branch transfer](src/check/dependencies/edges/forward/facts/state/snapshots/branches.rs).
+   Verify the saved read still identifies the current cell after evaluating
+   the other operand. Cover reversed operands, intervening writes and dependent
+   control against the [guard contract](../docs/reference/stdlib/proof.md#transfers-and-guards).
 
 ## Validation
 
@@ -24,10 +32,11 @@ a right-hand write, P002 before a comparison returns, E213 for mixed
 signedness and E222 for nullable ordering. The regenerated catalog validates
 539 fixtures and 37 reference records.
 
-The previous full gate passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
-In debug and release, 516 required conformance cases passed, with 19 pinned
-gaps and zero failures. The prior non-null integer slice received human
-review. Nullable integer equality awaits human review.
+All 14 repository checks passed on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1,
+including 3,906 library tests and 925 native tests. In debug and release,
+520 required conformance cases passed, with 19 pinned gaps and zero failures.
+Non-null integer equality received human review. Nullable integer equality
+and non-null integer ordering await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation

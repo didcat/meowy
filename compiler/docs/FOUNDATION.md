@@ -2566,6 +2566,18 @@ results admit all pairs, including when the callee returns a constant.
 [Right-hand underflow](../../docs/conformance/sources/integer_equality_stopped.mwy) ·
 [Mixed signedness](../../docs/conformance/sources/integer_equality_signedness.mwy)
 
+For direct `<`, `<=`, `>` and `>=` on non-null integers, independent operands
+use their minimum and maximum values. If the left ranges from 0 through 20
+and the right from 20 through 40, `left <= right` is always true.
+`left < right` is false only when both equal 20. Copies with a shared origin
+admit only equal pairs in their intersection. A guard uses the resulting
+booleans to select its reachable branches. Refining a stored integer's range
+against a constant remains open.
+[Integer extrema and a right-hand write](../../docs/conformance/sources/integer_ordering_values.mwy) ·
+[Right-hand overflow](../../docs/conformance/sources/integer_ordering_stopped.mwy) ·
+[Mixed signedness](../../docs/conformance/sources/integer_ordering_signedness.mwy) ·
+[Nullable operands](../../docs/conformance/sources/integer_ordering_nullable.mwy)
+
 Nullable integer equality checks the same width and signedness on both sides.
 The integer alternatives use the same set and interval comparison. Null equals
 null and differs from every integer, including zero. For example, independent
