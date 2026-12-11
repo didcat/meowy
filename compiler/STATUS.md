@@ -53,6 +53,9 @@ Observation now qualifies direct signed operations and their checked result
 edges. All 570 scalar fact tests passed, including independent stages and
 atomic rejection of an unchecked edge. Clippy passed. Result publication is
 pending.
+Expression publication now reserves a bottom successor and its fact before
+updating the normal row. All 571 scalar fact tests passed, including the
+combined budget test and preservation of the incoming state.
 
 ## Next steps
 

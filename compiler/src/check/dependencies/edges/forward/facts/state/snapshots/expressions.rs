@@ -269,6 +269,17 @@ impl Snapshots {
         flow: &mut Flow,
         span: Span,
     ) -> Result<()> {
+        self.record_expression_with_bottom(point, fact, None, flow, span)
+    }
+
+    pub(self) fn record_expression_with_bottom(
+        &mut self,
+        point: PointId,
+        fact: Fact,
+        bottom: Option<State>,
+        flow: &mut Flow,
+        span: Span,
+    ) -> Result<()> {
         let weight = fact.weight();
         if self.expressions.len() >= MAX_EDGES || !flow.spend(weight + 2) {
             return Err(budget(span));
@@ -276,7 +287,39 @@ impl Snapshots {
         if self.expressions.contains_key(&point) {
             return Err(invalid(span));
         }
-        let parts = self.parts.checked_sub(weight).ok_or_else(|| budget(span))?;
+        let reserved = weight + bottom.as_ref().map_or(0, State::allocation);
+        let parts = self
+            .parts
+            .checked_sub(reserved)
+            .ok_or_else(|| budget(span))?;
+        if let Some(state) = bottom {
+            let id = self.states.len();
+            if id >= MAX_EDGES {
+                return Err(budget(span));
+            }
+            let row = self
+                .rows
+                .get_mut(&Port::Normal(point))
+                .ok_or_else(|| invalid(span))?;
+            if state.reach != FALSE
+                || state.owner() != row.owner
+                || fact.owner != row.owner
+                || row.before != row.after
+                || !matches!(row.after, Value::Known(_))
+                || fact
+                    .value
+                    .as_ref()
+                    .is_none_or(|value| value.domain != Domain::BOTTOM)
+            {
+                return Err(invalid(span));
+            }
+
+            let bottom = Value::Known(id);
+            self.states.push(state);
+            row.before = bottom;
+            row.after = bottom;
+            row.control = None;
+        }
         self.expressions.insert(point, fact);
         self.parts = parts;
         Ok(())

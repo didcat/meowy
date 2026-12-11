@@ -1,6 +1,65 @@
 use super::super::capture::tests::capture;
 use super::*;
 
+#[test]
+pub(crate) fn scalar_expression_publication_reserves_a_bottom_successor_atomically() {
+    let (mut checker, _, _, mut snapshots) = capture("7");
+    let point = *checker.scalar_leaves.first_key_value().unwrap().0;
+    let port = Port::Normal(point);
+    let mut fact = snapshots.expressions.remove(&point).unwrap();
+    let value = fact.value.as_mut().unwrap();
+    value.domain = Domain::BOTTOM;
+    value.origin = None;
+    let Value::Known(before) = snapshots.rows[&port].after else {
+        panic!()
+    };
+    let span = Span::default();
+    let weight = fact.weight();
+    let cost = weight + 2;
+    let len = snapshots.states.len();
+    for (room, short, pass) in [
+        (weight, 0, false),
+        (weight + 1, 1, false),
+        (weight + 1, 0, true),
+    ] {
+        checker.flow.full = false;
+        checker.flow.work = 0;
+        let stopped = snapshots.states[before]
+            .restrict(FALSE, &mut checker.flow, span, room)
+            .unwrap();
+        let fact = Fact {
+            owner: fact.owner,
+            value: fact.value.clone(),
+        };
+        snapshots.parts = room;
+        checker.flow.work = crate::flow::MAX_PROOF_WORK - cost + short;
+        let saved = format!("{snapshots:?}");
+
+        let result = snapshots.record_expression_with_bottom(
+            point,
+            fact,
+            Some(stopped),
+            &mut checker.flow,
+            span,
+        );
+        if pass {
+            result.unwrap();
+            let row = &snapshots.rows[&port];
+            assert_eq!(
+                (row.before, row.after, row.control),
+                (Value::Known(len), Value::Known(len), None)
+            );
+            assert_ne!(snapshots.states[before].reach, FALSE);
+            assert_eq!(snapshots.states[len].reach, FALSE);
+            assert_eq!(snapshots.states.len(), len + 1);
+            assert_eq!(snapshots.room(), 0);
+        } else {
+            assert!(result.unwrap_err().message.contains("budget"));
+            assert_eq!(format!("{snapshots:?}"), saved);
+        }
+    }
+}
+
 pub(super) fn context() -> (
     Checker,
     Reports,
