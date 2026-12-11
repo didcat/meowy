@@ -64,7 +64,7 @@ pub(crate) fn scalar_call_values_keep_unknown_arguments_and_opaque_results_unava
     for source in [
         "f<boolean>:(n<float64>){->true};f(1.5)",
         "f<boolean>:(n<&int32>){->true};n:1;f(&n)",
-        "f<boolean>:(n<int32>){->true};f(1+2)",
+        "f<boolean>:(n<int32>){->true};f(1*3)",
         "f<float64>:(){->1.5};f()",
         "f<string>:(){->\"cat\"};f()",
     ] {

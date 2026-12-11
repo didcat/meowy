@@ -46,7 +46,7 @@ pub(crate) fn nullable_call_values_keep_stopped_unknown_and_unreachable_inputs_d
     assert!(!snapshots.rows.contains_key(&Port::Operation(call.point)));
     assert!(!snapshots.expressions.contains_key(&call.point));
 
-    let (checker, _, _, snapshots) = capture("f<boolean><null>:(x<int32>){->true};f(1+2)");
+    let (checker, _, _, snapshots) = capture("f<boolean><null>:(x<int32>){->true};f(1*3)");
     let call = checker.invocations.first_key_value().unwrap().1;
     assert!(snapshots.expressions[&call.point].value.is_none());
 

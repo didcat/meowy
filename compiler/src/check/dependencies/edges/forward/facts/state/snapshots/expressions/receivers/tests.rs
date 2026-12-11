@@ -66,7 +66,7 @@ pub(crate) fn dispatch_receiver_reads_use_the_nearest_initialized_receiver() {
 
 #[test]
 pub(crate) fn dispatch_receiver_reads_require_a_saved_input_and_current_storage() {
-    for source in ["r:(1+2).{->$;->tag:true}", "r:3.{1+2;->$;->tag:true}"] {
+    for source in ["r:(1*3).{->$;->tag:true}", "r:3.{1*3;->$;->tag:true}"] {
         let (checker, _, _, snapshots) = capture(source);
         let (&point, op) = checker.dispatch_ops.first_key_value().unwrap();
         let read = checker

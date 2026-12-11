@@ -117,7 +117,7 @@ pub(crate) fn conditional_dispatch_emissions_join_the_saved_value_with_null() {
 
 #[test]
 pub(crate) fn primitive_dispatch_results_distinguish_unknown_completion_from_implicit_null() {
-    for code in ["out:(1+2).{}", "out:7.{->$;1+2}"] {
+    for code in ["out:(1*3).{}", "out:7.{->$;1*3}"] {
         let (checker, _, _, snapshots) = capture(code);
         let point = checker.dispatch_ops.first_key_value().unwrap().0;
         assert!(snapshots.expressions[point].value.is_none(), "{code}");

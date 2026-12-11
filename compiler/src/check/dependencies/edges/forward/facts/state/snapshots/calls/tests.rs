@@ -81,7 +81,7 @@ pub(crate) fn scalar_call_capture_resets_direct_targets_without_inspecting_empty
 #[test]
 pub(crate) fn scalar_call_capture_never_restores_missing_state_or_unknown_targets() {
     for source in [
-        "f:(){};x:=false;5+6;f();x",
+        "f:(){};x:=false;5*6;f();x",
         "f:(p<&!boolean>){};x:=false;p:&!x;f(p);x",
         "f:(){};x:=false;f();r:={->n:=1};r.n=2;x",
         "f:(){};x:=false;f();*(&!x)=true;x",
