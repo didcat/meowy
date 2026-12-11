@@ -2,20 +2,6 @@ use super::*;
 use domain::Values;
 
 impl Snapshots {
-    pub(super) fn integer(
-        &mut self,
-        test: guards::Constraint,
-        id: usize,
-        taken: bool,
-        flow: &mut Flow,
-        span: Span,
-    ) -> Result<Value> {
-        match self.integer_state(test, id, taken, flow, span)? {
-            Some(after) => self.keep(after, span),
-            None => Ok(Value::Known(id)),
-        }
-    }
-
     pub(super) fn integer_state(
         &self,
         test: guards::Constraint,

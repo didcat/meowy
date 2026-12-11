@@ -20,13 +20,24 @@ to a stable current version. Transparent wrappers preserve nested histories.
 Missing or dependent evidence remains conservative. Guard metadata and the
 complete branch join share the existing work and storage limits.
 
+## Stable right operand boolean reads
+
+The active slice applies the selected outcome to a stable boolean read on the
+evaluated path. Preserve the read's local, version, origin and exact snapshot.
+Verify both outcomes, joined versions, copies and ordinary joins. Reading a
+stored flag can refine its boolean cell while the source integer keeps its
+current domain. Missing and dependent evidence must remain conservative.
+Direct branch refinement now constructs a state before the caller publishes it.
+All 30 branch regressions passed, including stale reads, merged versions and
+the existing work and storage limits.
+
 ## Next steps
 
-1. In [branch transfer](src/check/dependencies/edges/forward/facts/state/snapshots/branches/logical.rs),
-   qualify a stable boolean read at the end of the evaluated path with the
-   [direct boolean check](src/check/dependencies/edges/forward/facts/state/snapshots/branches/booleans.rs).
-   Verify both outcomes, merged versions and stored flags that carry no earlier
-   integer constraint.
+1. Qualify a terminal boolean read in [guard capture](src/check/dependencies/edges/forward/facts/state/snapshots/guards/logical.rs)
+   and apply it in [logical branch transfer](src/check/dependencies/edges/forward/facts/state/snapshots/branches/logical.rs).
+   Verify nested outcomes, merged versions, stored flags and exact budgets.
+2. Run native conformance in both profiles, update compiler documentation and
+   run the full repository gate.
 
 ## Validation
 

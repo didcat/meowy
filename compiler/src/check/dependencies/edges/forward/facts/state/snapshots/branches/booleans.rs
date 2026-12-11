@@ -11,6 +11,21 @@ impl Snapshots {
         flow: &mut Flow,
         span: Span,
     ) -> Result<Value> {
+        match self.refine_state(input, integer, id, value, flow, span)? {
+            Some(after) => self.keep(after, span),
+            None => Ok(Value::Known(id)),
+        }
+    }
+
+    pub(super) fn refine_state(
+        &self,
+        input: PointId,
+        integer: Option<guards::Constraint>,
+        id: usize,
+        value: bool,
+        flow: &mut Flow,
+        span: Span,
+    ) -> Result<Option<State>> {
         if !flow.spend(6) {
             return Err(budget(span));
         }
@@ -38,10 +53,10 @@ impl Snapshots {
             if scalar.local.is_some() || scalar.version.is_some() {
                 return Err(invalid(span));
             }
-            return self.integer(test, id, value, flow, span);
+            return self.integer_state(test, id, value, flow, span);
         }
         let Some(local) = scalar.local else {
-            return Ok(before);
+            return Ok(None);
         };
         if !flow.spend(state.cells.depth() + 4) {
             return Err(budget(span));
@@ -75,7 +90,7 @@ impl Snapshots {
         };
         let mut after = state.snapshot(flow, span, self.room())?;
         after.put(local, &cell, flow, span, self.room())?;
-        self.keep(after, span)
+        Ok(Some(after))
     }
 }
 
