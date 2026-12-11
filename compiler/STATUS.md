@@ -42,14 +42,15 @@ tests passed again.
 Normal negation results now complement their saved boolean domains with fresh
 origins and retain known control. All 550 scalar fact tests passed, including
 copies, branches and bypass paths. Clippy passed.
+All 554 scalar fact tests passed. Boundary tests cover missing and dependent
+control, stale and nonboolean operands, stopped inputs and exact work and
+storage limits. Clippy passed.
 
 ## Next steps
 
-1. Verify [negation snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/negation.rs)
-   under stale or missing histories, dependent control, partial stages and
-   exact publication budgets.
-2. Run the native conformance cases, update evidence and documentation and run
-   the full repository gate.
+1. Verify native negation, operand order and short-circuit skipping in debug
+   and release. Refresh conformance evidence for the snapshot tests.
+2. Update documentation and run the full repository gate.
 
 ## Validation
 
