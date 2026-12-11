@@ -53,13 +53,27 @@ source while the saved domain determines checked completion. Projection,
 operation and result are independently observed and share the work and
 storage limits.
 
+## Direct integer bitwise complement
+
+The active slice maps the saved operand of resolved `bits.not` within its
+declared signed or unsigned width. Finite sets stay exact and interval
+endpoints reverse. The normal result has a fresh origin and follows the
+ordinary completion edge. Missing histories and proof control retain their
+existing boundaries.
+The shared integer transfer validates the operand against its declared range
+and maps a set or interval in reverse order. All 584 scalar fact tests passed
+after this refactor, including signed negation and exact budgets.
+
 ## Next steps
 
-1. Qualify direct `bits.not` in
-   [unary effects](src/check/dependencies/edges/forward/effects/unary.rs)
-   and map saved integer values in [scalar domains](src/check/dependencies/edges/forward/facts/domain.rs).
-   Verify signed and unsigned extrema, normalized sets and intervals,
-   fresh origins and exact budgets.
+1. Qualify direct `bits.not` in [unary effects](src/check/dependencies/edges/forward/effects/unary.rs)
+   and [publish its result](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/negation.rs).
+   Verify signed and unsigned extrema, normalized sets and intervals, and
+   fresh origins through resolved aliases and receiver calls.
+2. Verify independent stages, missing and dependent evidence, and exact
+   observation and publication budgets.
+3. Verify native conformance in both profiles, refresh coverage and run the
+   full repository gate.
 
 ## Validation
 

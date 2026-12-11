@@ -67,21 +67,32 @@ impl Domain {
     }
 
     pub(super) fn negate_signed(&self, bits: u32, flow: &mut Flow, span: Span) -> Result<Self> {
-        let kind = ScalarKind::Int { bits, signed: true };
+        let Some((values, bounds)) = self.integer_operand(bits, true, flow, span)? else {
+            return Ok(Self::BOTTOM);
+        };
+        Ok(Self {
+            values: values.reflect(&bounds, 0, flow, span)?.map(Values::Int),
+            null: false,
+        })
+    }
+
+    pub(self) fn integer_operand(
+        &self,
+        bits: u32,
+        signed: bool,
+        flow: &mut Flow,
+        span: Span,
+    ) -> Result<Option<(&Integers, Integers)>> {
+        let kind = ScalarKind::Int { bits, signed };
         let declared = Self::scalar(kind, flow, span)?.ok_or_else(|| invalid(span))?;
         if !self.fits(&declared, flow, span)? {
             return Err(invalid(span));
         }
-        let Some(Values::Int(values)) = &self.values else {
-            return Ok(Self::BOTTOM);
-        };
-        let Some(Values::Int(bounds)) = &declared.values else {
-            return Err(invalid(span));
-        };
-        Ok(Self {
-            values: values.negate_signed(bounds, flow, span)?.map(Values::Int),
-            null: false,
-        })
+        match (&self.values, declared.values) {
+            (Some(Values::Int(values)), Some(Values::Int(bounds))) => Ok(Some((values, bounds))),
+            (None, _) => Ok(None),
+            _ => Err(invalid(span)),
+        }
     }
 
     pub(super) fn valid(&self) -> bool {

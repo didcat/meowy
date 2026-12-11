@@ -94,28 +94,33 @@ impl Integers {
         }
     }
 
-    pub(super) fn negate_signed(
+    pub(super) fn reflect(
         &self,
         bounds: &Self,
+        sum: i128,
         flow: &mut Flow,
         span: Span,
     ) -> Result<Option<Self>> {
         if !flow.spend(self.weight() + 1) {
             return Err(budget(span));
         }
-        let (min, _) = bounds.bounds();
+        let (min, max) = bounds.bounds();
+        let low = sum - max;
+        let high = sum - min;
         match self {
             Self::Set(values) => {
                 let result: Vec<_> = values
                     .iter()
                     .rev()
                     .copied()
-                    .filter(|&n| n != min)
-                    .map(|n| -n)
+                    .filter(|n| (low..=high).contains(n))
+                    .map(|n| sum - n)
                     .collect();
                 Ok((!result.is_empty()).then_some(Self::Set(result)))
             }
-            Self::Interval(low, high) => Self::interval(-*high, -(*low).max(min + 1), flow, span),
+            Self::Interval(left, right) => {
+                Self::interval(sum - (*right).min(high), sum - (*left).max(low), flow, span)
+            }
         }
     }
 
