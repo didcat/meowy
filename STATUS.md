@@ -1,10 +1,14 @@
 # meowy project status
 
+[Project roadmap](ROADMAP.md)
+
 ## Active work
 
-Direct checked integer addition uses saved operands and publishes representable
-normal results. The next compiler slice covers direct checked integer subtraction.
-[Compiler handoff](compiler/STATUS.md#next-steps)
+Direct checked integer subtraction is the active compiler slice. Its completion
+criteria are in the [compiler handoff](compiler/STATUS.md#next-steps).
+
+The roadmap and navigation passed `python3 -B tools/verify.py`. The root
+maintenance rules in `AGENTS.md` are next.
 
 ## Project handoff
 

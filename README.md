@@ -90,7 +90,8 @@ for the recommended languages, toolchain, architecture, and release gates.
 Use [repository verification](tools/README.md) to check documentation contracts,
 editor support, and explicitly selected compiler/runtime checks. The
 [native cleanup prototype](runtime/README.md) exercises ownership cleanup outside
-the compiler; [STATUS.md](STATUS.md) tracks implementation and remaining work.
+the compiler. See the [roadmap](ROADMAP.md) for release milestones and
+[STATUS.md](STATUS.md) for the current handoff and verification.
 
 For something to build, open [Pawterns](docs/pawterns/README.md), the meowy
 cookbook: 39 recipes from a first greeting through owned buffers, CLI tools,
