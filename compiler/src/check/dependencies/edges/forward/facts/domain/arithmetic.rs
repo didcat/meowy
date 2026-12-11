@@ -1,13 +1,19 @@
 use super::*;
 
 impl Domain {
-    pub(in super::super) fn add_integer(
+    pub(in super::super) fn checked_integer(
         &self,
         other: &Self,
+        op: &str,
         kind: ScalarKind,
         flow: &mut Flow,
         span: Span,
     ) -> Result<Self> {
+        let apply: fn(i128, i128) -> i128 = match op {
+            "+" => |a, b| a + b,
+            "-" => |a, b| a - b,
+            _ => return Err(invalid(span)),
+        };
         let ScalarKind::Int { bits, signed } = kind else {
             return Err(invalid(span));
         };
@@ -23,8 +29,8 @@ impl Domain {
                 left,
                 right,
                 |a, b| {
-                    let sum = a + b;
-                    (min..=max).contains(&sum).then_some(sum)
+                    let value = apply(a, b);
+                    (min..=max).contains(&value).then_some(value)
                 },
                 flow,
                 span,
@@ -35,7 +41,12 @@ impl Domain {
                 }
                 let (a, b) = left.bounds();
                 let (c, d) = right.bounds();
-                Integers::interval((a + c).max(min), (b + d).min(max), flow, span)?
+                let (low, high) = if op == "-" {
+                    (a - d, b - c)
+                } else {
+                    (a + c, b + d)
+                };
+                Integers::interval(low.max(min), high.min(max), flow, span)?
             }
         };
         Ok(Self {
@@ -65,7 +76,8 @@ mod tests {
                 let left = integer_domain(Integers::Set(left.to_vec()));
                 let right = integer_domain(Integers::Set(right.to_vec()));
                 assert_eq!(
-                    left.add_integer(&right, kind, &mut flow, span).unwrap(),
+                    left.checked_integer(&right, "+", kind, &mut flow, span)
+                        .unwrap(),
                     integer_domain(Integers::Set(expected.to_vec())),
                     "{bits} bits, signed={signed}"
                 );
@@ -115,18 +127,21 @@ mod tests {
             (byte, &Domain::BOTTOM, &interval, Domain::BOTTOM),
         ] {
             assert_eq!(
-                left.add_integer(right, kind, &mut flow, span).unwrap(),
+                left.checked_integer(right, "+", kind, &mut flow, span)
+                    .unwrap(),
                 expected
             );
             assert_eq!(
-                right.add_integer(left, kind, &mut flow, span).unwrap(),
+                right
+                    .checked_integer(left, "+", kind, &mut flow, span)
+                    .unwrap(),
                 expected
             );
         }
     }
 
     #[test]
-    pub(crate) fn integer_addition_validates_both_operands_before_calculating() {
+    pub(crate) fn checked_integer_arithmetic_validates_both_operands_before_calculating() {
         let mut flow = Flow::default();
         let span = Span::default();
         let kind = ScalarKind::Int {
@@ -140,13 +155,18 @@ mod tests {
             integer_domain(Integers::Set(vec![256])),
         ] {
             for (left, right) in [(&bad, &good), (&good, &bad), (&Domain::BOTTOM, &bad)] {
-                assert!(
-                    left.add_integer(right, kind, &mut flow, span)
-                        .unwrap_err()
-                        .message
-                        .contains("identity")
-                );
+                for op in ["+", "-"] {
+                    assert!(
+                        left.checked_integer(right, op, kind, &mut flow, span)
+                            .unwrap_err()
+                            .message
+                            .contains("identity")
+                    );
+                }
             }
         }
     }
 }
+
+#[cfg(test)]
+mod subtraction;

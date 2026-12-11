@@ -92,11 +92,27 @@ leaves the result unavailable.
 
 ## Next steps
 
-1. Qualify direct checked integer subtraction in `effects/binaries.rs` and the
-   binary snapshot path. Verify ordered finite differences, clipped interval
-   hulls and bottom on independent all-overflow inputs.
+Direct checked integer subtraction qualifies when saved operands produce
+ordered differences, clipped interval hulls and bottom on independent
+all-overflow inputs. Proof queries remain gated.
+
+1. Qualify direct subtraction in `effects/binaries.rs`, observations and
+   binary snapshots. Commit with saved-operand and bottom completion tests.
+2. Verify partial, dependent and budget-limited histories through the checked
+   subtraction path. Commit the boundary cases with any affected fixtures.
+3. Commit required conformance for ordered execution, runtime P002 and static
+   E107 with the regenerated coverage report.
+4. Run `make test LOG_DIR=build/verification-direct-checked-subtraction`, then
+   record the qualified scope, verification and next step.
 
 ## Validation
+
+All 627 scalar fact tests passed with the shared transfer. Subtraction domain
+tests cover both operand orders, each signed and unsigned width, clipped hulls
+and empty results. Coverage validated 556 fixtures and 37 reference records.
+The local LLVM/Clang/LLD/ar 23.1.5 toolchain matches the pin.
+
+The preceding addition slice passed the full gate below.
 
 All 625 scalar fact tests and Clippy passed. Direct addition regressions cover
 finite pairs, interval clipping, saved operand order, unavailable and dependent

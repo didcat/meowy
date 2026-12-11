@@ -105,7 +105,8 @@ impl Snapshots {
                 {
                     let domain = match (addition, bitwise) {
                         (Some(kind), _) => {
-                            left.domain.add_integer(&right.domain, kind, flow, span)?
+                            left.domain
+                                .checked_integer(&right.domain, op.op, kind, flow, span)?
                         }
                         (None, Some((bit, kind))) => {
                             left.domain
