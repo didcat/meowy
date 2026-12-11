@@ -2604,6 +2604,14 @@ operand preserves the earlier left value. Missing histories leave the value
 unavailable, and known proof control propagates to the result.
 [Direct bitwise operand order and widths](../../docs/conformance/sources/direct_binary_bitwise.mwy)
 
+An operand that projects an integer primary uses the value saved at its own
+projection stage. The left projection completes before right evaluation, and
+the right projection completes before the operation. Inline emissions and
+eligible immutable record copies preserve their primary through source writes.
+The operation and normal result qualify independently once the required
+projection histories are available.
+[Projected bitwise operands across writes](../../docs/conformance/sources/projected_binary_bitwise.mwy)
+
 Direct `==` and `!=` comparisons on booleans and nullable booleans use the
 value saved at the end of each operand. Null is a third alternative. If both
 operands have the same known origin, only matching alternatives can reach the

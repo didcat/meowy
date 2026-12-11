@@ -2,9 +2,9 @@
 
 ## Active work
 
-Direct `bits.and`, `bits.or` and `bits.xor` use saved integer operands and
-canonical finite pair results. The next compiler slice applies these transfers
-to saved integer primaries in projected operands.
+Projected binary bit functions use saved integer primaries from inline emissions
+and eligible immutable records. The next compiler slice covers direct checked
+integer addition.
 [Compiler handoff](compiler/STATUS.md#next-steps)
 
 ## Project handoff
@@ -23,9 +23,9 @@ define the remaining scope.
 
 ## Verification
 
-`make test LOG_DIR=build/verification-direct-binary-bitwise` passed all 14 groups.
-It passed 3,999 library tests, 925 native tests and 86 Python tests. The runtime
-passed 100 regular cases plus subprocess probes in each of debug, release and
-sanitizer builds. In debug and release, 532 required conformance cases passed,
-21 pinned gaps remained and zero failed. Two gaps track integer guard proof
-queries.
+`make test LOG_DIR=build/verification-projected-binary-bitwise` passed all 14
+groups. It passed 4,007 library tests, 925 native tests and 86 Python tests.
+The runtime passed 100 regular cases plus subprocess probes in each of debug,
+release and sanitizer builds. In debug and release, 533 required conformance
+cases passed, 21 pinned gaps remained and zero failed. Two gaps track integer
+guard proof queries.

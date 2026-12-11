@@ -83,8 +83,9 @@ eligible immutable records retain the saved integer across source writes.
 
 ## Next steps
 
-1. Update the foundation notes and both handoffs, run the full gate and
-   commit the documentation with the results.
+1. Qualify direct checked integer addition in `effects/binaries.rs` and the
+   binary snapshot path. Verify finite pairs and interval hulls, the checked
+   result edge and bottom when independent inputs always overflow.
 
 ## Validation
 
@@ -97,12 +98,12 @@ and release. The catalog validates 554 fixtures and 37 reference records. Both
 integer guard proof fixtures returned their pinned B001.
 
 The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
-It passed 3,999 library tests and 925 native tests. In debug and release, 532
-required conformance cases passed, including direct binary bitwise. There were
-21 pinned gaps and zero failures.
+It passed 4,007 library tests and 925 native tests. In debug and release, 533
+required conformance cases passed, including projected binary bitwise. There
+were 21 pinned gaps and zero failures.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
-unary scalar analysis and direct binary bitwise analysis await human review.
+unary scalar analysis and binary bitwise analysis await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
