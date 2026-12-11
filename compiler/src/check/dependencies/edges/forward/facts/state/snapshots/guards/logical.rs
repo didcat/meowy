@@ -78,3 +78,6 @@ impl Snapshots {
         }))
     }
 }
+
+#[cfg(test)]
+mod tests;

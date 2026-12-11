@@ -2,7 +2,7 @@ use super::*;
 use domain::Values;
 use observations::Logical;
 
-pub(self) struct LogicalHistory<'a> {
+pub(super) struct LogicalHistory<'a> {
     pub(self) row: &'a Row,
     pub(self) guard: &'a guards::Fact,
     pub(self) left: Option<(u8, bool)>,

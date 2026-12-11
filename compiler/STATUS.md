@@ -30,14 +30,17 @@ comparison against its current version. Qualification follows direct logical
 results through transparent wrappers and compatible nested selections.
 All 528 scalar fact tests passed. They cover the exact range, joined continuation,
 replacement value, stored flag and dependent or missing right-hand controls.
+All five compound tests passed. One-short budgets leave guard and branch
+snapshots intact, and exact budgets admit both bounds after an unrelated write.
+Rust formatting and Clippy with warnings denied passed.
 
 ## Next steps
 
-1. Verify exact work and storage limits at compound guard publication and
-   branch transfer. Check that a write to a different local retains both bounds.
-2. Add a native case for short-circuit writes and read back the pinned range
-   proof outcome. Update the coverage, compiler documentation and handoffs.
-3. Run the full repository gate across the compound guard slices.
+1. Run the new [short-circuit write case](../docs/conformance/sources/integer_compound_guard_writes.mwy)
+   and check the pinned range proof outcome in both profiles. Update the
+   conformance coverage with that evidence.
+2. Update the compiler documentation and handoffs and run the full repository
+   gate across the compound guard slices.
 
 ## Validation
 

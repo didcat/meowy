@@ -2,6 +2,15 @@ use super::super::super::capture::tests::{capture, capture_with};
 use super::tests::domain;
 use super::*;
 
+pub(super) fn digits(flow: &mut Flow, span: Span) -> Domain {
+    let mut domain = Domain::BOTTOM;
+    for n in 0..=9 {
+        let value = Domain::integer(n, flow, span).unwrap();
+        domain = domain.join(&value, flow, span).unwrap();
+    }
+    domain
+}
+
 #[test]
 pub(crate) fn compound_guards_narrow_the_selected_arm_and_preserve_joins() {
     for (condition, arm) in [
@@ -22,16 +31,7 @@ pub(crate) fn compound_guards_narrow_the_selected_arm_and_preserve_joins() {
             .unwrap();
         let local = program.functions[0].params[0];
         let span = Span::default();
-        let mut expected = Domain::BOTTOM;
-        for n in 0..=9 {
-            expected = expected
-                .join(
-                    &Domain::integer(n, &mut checker.flow, span).unwrap(),
-                    &mut checker.flow,
-                    span,
-                )
-                .unwrap();
-        }
+        let expected = digits(&mut checker.flow, span);
 
         let Some(View::Known(selected)) = snapshots.before(Port::Entry(guard.input.arms[arm]))
         else {
@@ -112,4 +112,59 @@ pub(crate) fn compound_guards_require_a_direct_independent_logical_result() {
     };
     let local = program.functions[0].params[0];
     assert_eq!(after.get(local), before.get(local));
+}
+
+#[test]
+pub(crate) fn compound_guards_reserve_the_selected_branch_atomically_after_unrelated_writes() {
+    let source = "f:(n<int32>){x<int32>:=0;|n>=0&&n<={x=42;->9}|n;x}";
+    let (mut checker, program, _, mut snapshots) = capture(source);
+    let (&point, guard) = snapshots
+        .guards
+        .iter()
+        .find(|(_, guard)| checker.points[guard.input.point].kind == PointKind::Match)
+        .unwrap();
+    let edge = Edge::new(
+        Port::Normal(point),
+        Port::Entry(guard.input.arms[0]),
+        Route::True,
+    );
+    let before = snapshots.rows[&edge.from].after;
+    let span = Span::default();
+    let start = checker.flow.work;
+    let room = snapshots.room();
+    let result = snapshots
+        .branch(edge, before, &mut checker.flow, span)
+        .unwrap();
+    let cost = checker.flow.work - start;
+    let used = room - snapshots.room();
+    assert!(used > 0);
+
+    let Some(View::Known(state)) = snapshots.view(result) else {
+        panic!()
+    };
+    let read = checker.local_reads.values().next_back().unwrap();
+    assert_eq!(
+        domain(state, program.functions[0].params[0]),
+        &digits(&mut checker.flow, span)
+    );
+    assert_eq!(
+        domain(state, read.local),
+        &Domain::integer(42, &mut checker.flow, span).unwrap()
+    );
+
+    for (room, short, pass) in [(used - 1, 0, false), (used, 1, false), (used, 0, true)] {
+        snapshots.parts = room;
+        checker.flow.full = false;
+        checker.flow.work = crate::flow::MAX_PROOF_WORK - cost + short;
+        let saved = format!("{snapshots:?}");
+
+        let next = snapshots.branch(edge, before, &mut checker.flow, span);
+        if pass {
+            assert_eq!(snapshots.view(next.unwrap()), snapshots.view(result));
+            assert_eq!(snapshots.room(), 0);
+        } else {
+            assert!(next.unwrap_err().message.contains("budget"));
+            assert_eq!(format!("{snapshots:?}"), saved);
+        }
+    }
 }
