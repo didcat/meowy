@@ -101,7 +101,7 @@ pub(crate) fn nullable_integer_equality_reserves_full_work_and_storage_before_pu
     );
     let start = checker.flow.work;
     snapshots
-        .comparison_expression(point, &input, &mut checker.flow, span)
+        .binary_expression(point, &input, &mut checker.flow, span)
         .unwrap();
     let cost = checker.flow.work - start;
     assert_eq!(snapshots.expressions.remove(&point).unwrap(), expected);
@@ -116,7 +116,7 @@ pub(crate) fn nullable_integer_equality_reserves_full_work_and_storage_before_pu
         checker.flow.work = crate::flow::MAX_PROOF_WORK - cost + short;
         checker.flow.full = false;
         let before = format!("{snapshots:?}");
-        let result = snapshots.comparison_expression(point, &input, &mut checker.flow, span);
+        let result = snapshots.binary_expression(point, &input, &mut checker.flow, span);
         if pass {
             assert_eq!(result.unwrap(), Some(false));
             assert_eq!(snapshots.parts, 0);

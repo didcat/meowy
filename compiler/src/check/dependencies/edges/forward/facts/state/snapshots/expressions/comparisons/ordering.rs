@@ -149,7 +149,7 @@ pub(crate) fn integer_ordering_rejects_stale_operand_types_even_for_equal_values
                 control: Some(false),
             };
             let error = snapshots
-                .comparison_expression(point, &input, &mut checker.flow, Span::default())
+                .binary_expression(point, &input, &mut checker.flow, Span::default())
                 .unwrap_err();
             assert!(error.message.contains("identity"));
             assert!(!snapshots.expressions.contains_key(&point));

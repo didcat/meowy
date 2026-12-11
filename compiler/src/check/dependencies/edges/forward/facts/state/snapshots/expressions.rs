@@ -1,6 +1,7 @@
 use super::super::super::super::effects::Effect;
 use super::*;
 
+mod binaries;
 mod blocks;
 mod calls;
 pub(super) mod comparisons;
@@ -93,7 +94,7 @@ impl Snapshots {
                 {
                     return Err(invalid(span));
                 }
-                return self.comparison_expression(point, input, flow, span);
+                return self.binary_expression(point, input, flow, span);
             }
         }
         if !observations.records.is_empty() {

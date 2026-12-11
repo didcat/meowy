@@ -69,22 +69,21 @@ and missing histories keep the value unavailable.
 
 ## Next steps
 
-1. Extract ordered snapshot validation from `expressions/comparisons.rs` into
-   the binary result path. Rerun comparison and guard regressions and commit
-   the extraction with the existing helper callers.
-2. Qualify direct `bits.and`, `bits.or` and `bits.xor` in `effects/binaries.rs`
-   and the shared scalar path. Verify finite pairs, declared domains for
-   interval inputs, saved operand order, ordinary completion and resource
-   limits. Commit the transfer with its focused regressions.
+1. Qualify direct `bits.and`, `bits.or` and `bits.xor` in `effects/binaries.rs`
+   and the shared scalar path. Verify canonical finite pairs, declared domains
+   for interval inputs, saved operand order and ordinary completion. Commit the
+   transfer with its domain and snapshot regressions.
+2. Verify partial observations, unknown and dependent histories, and exact
+   work and storage limits in the observation and snapshot boundary tests.
 3. Add native conformance for the resolved bit functions, verify both profiles
    and commit the case and regenerated evidence. Update the handoffs and run
    the full gate before committing the documentation.
 
 ## Validation
 
-All 596 scalar fact tests passed with the shared binary result inventory. Its
-producer, snapshot reader, guard reader and seeded tests share one map and
-result type, so the migration includes all of their references.
+All 596 scalar fact tests passed with the shared binary result inventory and
+ordered snapshot path. Comparison facts, guard refinement and budget checks
+passed through the extracted path.
 
 All 634 focused projected and scalar-fact tests passed, including saved sparse
 sets and intervals, ineligible primaries, independent stages, proof control and

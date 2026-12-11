@@ -130,7 +130,7 @@ pub(crate) fn boolean_comparison_boundaries_keep_incomplete_operand_histories_un
         };
         assert_eq!(
             snapshots
-                .comparison_expression(point, &input, &mut checker.flow, Span::default())
+                .binary_expression(point, &input, &mut checker.flow, Span::default())
                 .unwrap(),
             None,
             "{missing}"
@@ -172,7 +172,7 @@ pub(crate) fn boolean_comparison_boundaries_reserve_exact_work_and_storage_befor
     );
     assert!(
         snapshots
-            .comparison_expression(point, &wrong, &mut checker.flow, span)
+            .binary_expression(point, &wrong, &mut checker.flow, span)
             .unwrap_err()
             .message
             .contains("identity")
@@ -180,7 +180,7 @@ pub(crate) fn boolean_comparison_boundaries_reserve_exact_work_and_storage_befor
     assert_eq!(format!("{snapshots:?}"), before);
     let start = checker.flow.work;
     snapshots
-        .comparison_expression(point, &input, &mut checker.flow, span)
+        .binary_expression(point, &input, &mut checker.flow, span)
         .unwrap();
     let cost = checker.flow.work - start;
     assert_eq!(snapshots.expressions.remove(&point).unwrap(), expected);
@@ -194,7 +194,7 @@ pub(crate) fn boolean_comparison_boundaries_reserve_exact_work_and_storage_befor
         checker.flow.work = crate::flow::MAX_PROOF_WORK - cost + short;
         checker.flow.full = false;
         let before = format!("{snapshots:?}");
-        let result = snapshots.comparison_expression(point, &input, &mut checker.flow, span);
+        let result = snapshots.binary_expression(point, &input, &mut checker.flow, span);
         if pass {
             assert_eq!(result.unwrap(), Some(false));
             assert_eq!(snapshots.expressions[&point], expected);
