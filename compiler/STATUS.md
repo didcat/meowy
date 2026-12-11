@@ -57,26 +57,24 @@ storage limits.
 
 Direct `bits.not` maps the saved operand within its declared signed or
 unsigned width. Finite sets stay exact and interval endpoints reverse. The
-result has a fresh origin and follows the ordinary completion edge. All 586
-scalar fact tests passed, including all fixed widths and saved results from an
-alias or receiver call after source writes. Stage and budget regressions are next.
+result has a fresh origin and follows the ordinary completion edge. Aliases and
+receiver calls retain saved results after source writes. Operation and result
+observations qualify independently. Missing histories leave values unavailable,
+and known proof control propagates within the existing work and storage limits.
 
 ## Next steps
 
-1. Verify independent stages, missing and dependent evidence, exact integer
-   endpoints and observation and publication budgets.
-2. Verify native conformance in both profiles, refresh coverage and run the
+1. Verify native conformance in both profiles, refresh coverage and run the
    full repository gate.
 
 ## Validation
 
-All 584 scalar fact tests passed, including projected operands across writes,
-exact signed widths, dependent overflow, unavailable histories and atomic
-budget failures. The projected native fixture and adjacent unary cases passed
-in debug and release. Both integer guard proof fixtures returned their pinned
-B001. The catalog validates 550 fixtures and 37 reference records.
+All 594 scalar fact tests passed, including every 8-bit complement, endpoints
+at every fixed width, independent stages, dependent and missing evidence,
+and atomic work and storage limits. Native conformance for direct `bits.not`
+and the full gate are pending.
 
-The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
+The previous gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
 It passed 3,977 library tests and 925 native tests. In debug and release,
 529 required conformance cases passed, 21 pinned gaps remained and zero failed.
 

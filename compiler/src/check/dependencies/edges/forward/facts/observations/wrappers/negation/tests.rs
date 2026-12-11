@@ -4,6 +4,7 @@ use super::*;
 
 pub(super) const CODE: &str = "f:(b<boolean>){!b}";
 pub(super) const PROJECTED: &str = "!({->true;->tag:7})";
+pub(self) const COMPLEMENT: &str = "bits:@\"bits\";f:(n<uint8>){bits.not(n)}";
 
 pub(super) fn omit_stage(graph: &mut graph::Graph<'_>, port: Port) {
     let node = graph.nodes.remove(&port).unwrap();
@@ -19,9 +20,27 @@ pub(super) fn omit_stage(graph: &mut graph::Graph<'_>, port: Port) {
 
 #[test]
 pub(crate) fn boolean_negation_observations_validate_independent_stages() {
+    check_direct_stages(CODE);
+}
+
+#[test]
+pub(crate) fn integer_complement_observations_validate_independent_stages() {
+    check_direct_stages(COMPLEMENT);
+    check_direct_edges(COMPLEMENT);
+}
+
+pub(self) fn check_direct_stages(code: &str) {
     for (operation, result) in [(true, false), (false, true), (true, true)] {
-        let (mut checker, mut reports, ports) = context(CODE);
+        let (mut checker, mut reports, ports) = context(code);
         let point = *checker.unaries.first_key_value().unwrap().0;
+        assert_eq!(
+            checker.unaries[&point].edges.last().copied(),
+            Some(Edge::new(
+                Port::Operation(point),
+                Port::Normal(point),
+                Route::Next
+            ))
+        );
         let (_, Effect::Unary(op)) = reports.effects.get_mut(&point).unwrap() else {
             panic!()
         };
@@ -202,8 +221,12 @@ pub(crate) fn projected_boolean_negation_observations_reject_stale_primary_evide
 
 #[test]
 pub(crate) fn boolean_negation_observations_reject_changed_operand_and_result_edges() {
+    check_direct_edges(CODE);
+}
+
+pub(self) fn check_direct_edges(code: &str) {
     for step in 0..3 {
-        let (mut checker, reports, ports) = context(CODE);
+        let (mut checker, reports, ports) = context(code);
         let (&point, unary) = checker.unaries.first_key_value().unwrap();
         let port = [
             Port::Entry(unary.input),
@@ -225,7 +248,7 @@ pub(crate) fn boolean_negation_observations_reject_changed_operand_and_result_ed
 
 #[test]
 pub(crate) fn negation_observations_reserve_exact_work_and_payload_before_publication() {
-    for code in [CODE, PROJECTED, SIGNED, PROJECTED_SIGNED] {
+    for code in [CODE, PROJECTED, SIGNED, PROJECTED_SIGNED, COMPLEMENT] {
         check_limits(code);
     }
 }

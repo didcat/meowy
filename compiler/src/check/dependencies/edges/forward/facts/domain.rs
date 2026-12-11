@@ -189,6 +189,8 @@ pub(super) fn invalid(span: Span) -> Diagnostic {
 #[cfg(test)]
 mod boundaries;
 #[cfg(test)]
+mod complement;
+#[cfg(test)]
 mod negation;
 #[cfg(test)]
 mod tests;
