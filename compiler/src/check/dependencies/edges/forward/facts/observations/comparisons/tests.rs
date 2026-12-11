@@ -18,19 +18,20 @@ pub(crate) fn integer_ordering_has_the_same_direct_operand_and_result_edges() {
         let (&point, binary) = checker.binaries.first_key_value().unwrap();
         let owner = binary.owner;
         let inputs = binary.inputs;
+        let operands = inputs.map(Port::Normal);
         let span = Span::default();
         let (mut graph, _) = checker
             .scalar_graph(&reports, ports, span, MAX_EDGES)
             .unwrap();
 
         checker
-            .scalar_direct_binary_edges(&graph, owner, point, inputs, span)
+            .scalar_binary_edges(&graph, owner, point, inputs, operands, span)
             .unwrap();
         let right = graph.nodes.get_mut(&Port::Entry(inputs[1])).unwrap();
         right.incoming[0].edge = usize::MAX;
         assert!(
             checker
-                .scalar_direct_binary_edges(&graph, owner, point, inputs, span)
+                .scalar_binary_edges(&graph, owner, point, inputs, operands, span)
                 .unwrap_err()
                 .message
                 .contains("identity")
@@ -80,6 +81,7 @@ fn check_partial_stages(code: &str) {
         let (mut checker, mut reports, ports) = context(code);
         let (&point, op) = checker.binaries.first_key_value().unwrap();
         let inputs = op.inputs;
+        let operands = inputs.map(Port::Normal);
         let owner = op.owner;
         let (_, Effect::Binary(op)) = reports.effects.get_mut(&point).unwrap() else {
             panic!()
@@ -121,13 +123,13 @@ fn check_partial_stages(code: &str) {
         }
         let before = checker.flow.work;
         checker
-            .scalar_direct_binary_edges(&graph, owner, point, inputs, span)
+            .scalar_binary_edges(&graph, owner, point, inputs, operands, span)
             .unwrap();
         let cost = checker.flow.work - before;
         for short in [0, 1] {
             checker.flow.work = crate::flow::MAX_PROOF_WORK - cost + short;
             checker.flow.full = false;
-            let checked = checker.scalar_direct_binary_edges(&graph, owner, point, inputs, span);
+            let checked = checker.scalar_binary_edges(&graph, owner, point, inputs, operands, span);
             assert_eq!(checked.is_ok(), short == 0);
             if short != 0 {
                 assert!(checked.unwrap_err().message.contains("budget"));

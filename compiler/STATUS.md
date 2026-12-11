@@ -67,7 +67,7 @@ or eligible immutable record. The same transfer uses that domain across source
 writes. Projection, operation and normal completion qualify independently,
 and missing histories keep the value unavailable.
 
-## Direct binary bit operations
+## Binary bit operations
 
 Direct `bits.and`, `bits.or` and `bits.xor` use the saved signed or unsigned
 operands in evaluation order. Finite pairs produce a canonical exact set or
@@ -76,23 +76,26 @@ ordinary completion preserves storage and gives the result a fresh origin.
 Partial histories leave values unavailable, and known proof control propagates.
 Observation and result publication respect the existing work and storage limits.
 
+Projected operands use the primary saved at their own projection stage. The
+left projection supplies the value before right evaluation. The right
+projection supplies the value before the operation. Inline emissions and
+eligible immutable records retain the saved integer across source writes.
+
 ## Next steps
 
-1. Qualify projected bitwise operands in `effects/binaries.rs` and the scalar
-   observation and snapshot paths. Verify both operand positions, mixed direct
-   and projected operands, and saved records across writes. Commit the transfer
-   with its regressions.
-2. Verify independent projection, operation and result stages, unavailable
-   histories and exact budgets. Add the native conformance case, run both
-   profiles, regenerate coverage and commit the evidence.
+1. Verify independent projection, operation and result stages, unavailable
+   histories and exact budgets. Commit the boundary tests after validation.
+2. Add the native conformance case, run both profiles, regenerate coverage
+   and commit the evidence.
 3. Update the foundation notes and both handoffs, run the full gate and
    commit the documentation with the results.
 
 ## Validation
 
-All 644 projected and scalar fact tests passed with the shared saved-primary
-operand check. The suite covers unary projections, direct bit operations,
-comparison facts and integer guard refinement.
+All 645 projected and scalar fact tests passed, along with Clippy. The new
+cases use a projected receiver, a projected right operand and two projected
+operands. Each checks the saved value, evaluation order and preserved state at
+ordinary completion.
 
 The native direct bitwise case and adjacent binary and unary cases passed in
 debug and release. The catalog validates 553 fixtures and 37 reference records.

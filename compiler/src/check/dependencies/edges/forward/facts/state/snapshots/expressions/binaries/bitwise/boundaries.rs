@@ -67,28 +67,15 @@ pub(crate) fn direct_bitwise_results_keep_missing_operation_history_unavailable(
 }
 
 #[test]
-pub(crate) fn direct_bitwise_results_exclude_projected_and_stopped_operations() {
-    for (code, primary, returns) in [
-        (
-            r#"bits:@"bits";bits.or({n<uint8>:7;->n;->tag:true},1)"#,
-            true,
-            true,
-        ),
-        (
-            r#"bits:@"bits";stop<never>:(){@"debug".panic("stop")};bits.or(stop(),1)"#,
-            false,
-            false,
-        ),
-        (
-            r#"bits:@"bits";stop<never>:(){@"debug".panic("stop")};bits.or(1,stop())"#,
-            false,
-            false,
-        ),
+pub(crate) fn direct_bitwise_results_exclude_stopped_operations() {
+    for code in [
+        r#"bits:@"bits";stop<never>:(){@"debug".panic("stop")};bits.or(stop(),1)"#,
+        r#"bits:@"bits";stop<never>:(){@"debug".panic("stop")};bits.or(1,stop())"#,
     ] {
         let (checker, _, _, snapshots) = capture(code);
         let (&point, op) = checker.binaries.first_key_value().unwrap();
-        assert_eq!(op.plan.primary, [primary, false]);
-        assert_eq!(snapshots.rows.contains_key(&Port::Normal(point)), returns);
+        assert_eq!(op.plan.primary, [false, false]);
+        assert!(!snapshots.rows.contains_key(&Port::Normal(point)));
         assert!(!snapshots.expressions.contains_key(&point), "{code}");
     }
 }

@@ -30,7 +30,7 @@ impl Snapshots {
             return Err(invalid(span));
         };
         let [left, right] = op.inputs;
-        let bitwise = op.direct_integer_bitwise();
+        let bitwise = op.integer_bitwise();
         if input.point != point
             || (bitwise.is_none() && !op.direct_scalar_comparison())
             || !op.result
@@ -41,14 +41,16 @@ impl Snapshots {
         {
             return Err(invalid(span));
         }
+        let ports = op.operand_ports(point);
+        let [left_port, right_port] = ports;
         let row = self.expression_history(*owner, operation, port, span)?;
         if op.operation {
-            self.expression_history(*owner, Port::Normal(right), operation, span)?;
+            self.expression_history(*owner, right_port, operation, span)?;
         }
         let mut entered = true;
         for (from, to) in [
             (Port::Entry(point), Port::Entry(left)),
-            (Port::Normal(left), Port::Entry(right)),
+            (left_port, Port::Entry(right)),
         ] {
             if self.rows.contains_key(&to) {
                 let entry = self.expression_history(*owner, from, to, span)?;
@@ -57,11 +59,35 @@ impl Snapshots {
                 entered = false;
             }
         }
-        let left = self.scalar_operand(*owner, Port::Normal(left), span)?;
-        let right = self.scalar_operand(*owner, Port::Normal(right), span)?;
         let mut control = history::combine(input.control, row.control);
-        for operand in [left, right] {
-            control = history::combine(control, operand.map(|value| value.control));
+        let mut operands = [None; 2];
+        for (step, port) in ports.into_iter().enumerate() {
+            let projected = op.plan.primary[step];
+            let operand = if projected {
+                if !flow.spend(8) {
+                    return Err(budget(span));
+                }
+                let (_, kind) = bitwise.ok_or_else(|| invalid(span))?;
+                let primary = observations
+                    .primaries
+                    .get(&port)
+                    .ok_or_else(|| invalid(span))?;
+                if !op.projected[step]
+                    || primary.owner != *owner
+                    || primary.input != op.inputs[step]
+                    || primary.control != op.control
+                {
+                    return Err(invalid(span));
+                }
+                self.saved_primary_operand(port, primary, kind, observations, span)?
+            } else {
+                self.scalar_operand(*owner, port, span)?
+            };
+            operands[step] = operand;
+            let own = operand
+                .filter(|value| !projected || value.domain != Domain::BOTTOM)
+                .map(|value| value.control);
+            control = history::combine(control, own);
         }
         let domain = match row.after {
             Value::Missing => None,
@@ -72,8 +98,8 @@ impl Snapshots {
                 }
                 if state.reach == FALSE {
                     Some(Domain::BOTTOM)
-                } else if let (true, Some(left), Some(right), Some(_)) =
-                    (entered, left, right, control)
+                } else if let (true, [Some(left), Some(right)], Some(_)) =
+                    (entered, operands, control)
                 {
                     Some(match bitwise {
                         Some((bit, kind)) => {

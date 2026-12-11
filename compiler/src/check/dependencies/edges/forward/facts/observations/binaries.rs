@@ -19,7 +19,31 @@ impl Checker {
         let (owner, Effect::Binary(op)) = source else {
             return Err(invalid(span));
         };
-        self.scalar_direct_binary_edges(graph, *owner, point, op.inputs, span)?;
+        let operands = op.operand_ports(point);
+        self.scalar_binary_edges(graph, *owner, point, op.inputs, operands, span)?;
+        let mut available = true;
+        for (step, port) in operands.into_iter().enumerate() {
+            if !op.plan.primary[step] {
+                continue;
+            }
+            if !self.flow.spend(5) {
+                return Err(budget(span));
+            }
+            if let Some(primary) = observations.primaries.get(&port) {
+                if !op.projected[step]
+                    || primary.owner != *owner
+                    || primary.input != op.inputs[step]
+                    || primary.control != op.control
+                {
+                    return Err(invalid(span));
+                }
+            } else {
+                available = false;
+            }
+        }
+        if !available {
+            return Ok(());
+        }
         if !self.flow.spend(8) {
             return Err(budget(span));
         }
@@ -47,7 +71,7 @@ impl Checker {
                 &mut self.flow,
             )
             .map_err(|error| {
-                let kind = if let Some((bit, _)) = op.direct_integer_bitwise() {
+                let kind = if let Some((bit, _)) = op.integer_bitwise() {
                     bit.name()
                 } else if op.plan.equality {
                     "scalar-equality"
@@ -72,19 +96,20 @@ impl Checker {
         Ok(())
     }
 
-    pub(super) fn scalar_direct_binary_edges(
+    pub(super) fn scalar_binary_edges(
         &mut self,
         graph: &graph::Graph<'_>,
         owner: usize,
         point: PointId,
         [left, right]: [PointId; 2],
+        [left_value, right_value]: [Port; 2],
         span: Span,
     ) -> Result<()> {
         let operation = Port::Operation(point);
         for (family, from, to) in [
             (Family::Binary, Port::Entry(point), Port::Entry(left)),
-            (Family::Sequence, Port::Normal(left), Port::Entry(right)),
-            (Family::Binary, Port::Normal(right), operation),
+            (Family::Sequence, left_value, Port::Entry(right)),
+            (Family::Binary, right_value, operation),
             (Family::Binary, operation, Port::Normal(point)),
         ] {
             self.scalar_scope_edges(
@@ -95,6 +120,19 @@ impl Checker {
                 &[Edge::new(from, to, Route::Next)],
                 span,
             )?;
+        }
+        for (input, value) in [(left, left_value), (right, right_value)] {
+            let normal = Port::Normal(input);
+            if value != normal {
+                self.scalar_scope_edges(
+                    graph,
+                    owner,
+                    value,
+                    Family::Binary,
+                    &[Edge::new(normal, value, Route::Next)],
+                    span,
+                )?;
+            }
         }
         Ok(())
     }

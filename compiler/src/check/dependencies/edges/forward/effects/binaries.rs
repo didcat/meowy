@@ -51,7 +51,7 @@ impl Observed {
             && signature(self.op, self.types, self.plan)
     }
 
-    pub(in super::super) fn direct_integer_bitwise(&self) -> Option<(BitOp, ScalarKind)> {
+    pub(in super::super) fn integer_bitwise(&self) -> Option<(BitOp, ScalarKind)> {
         let op = match self.op {
             "&" => BitOp::And,
             "|" => BitOp::Or,
@@ -62,11 +62,24 @@ impl Observed {
             return None;
         };
 
-        (self.plan.primary == [false; 2]
-            && self.projected == [false; 2]
-            && self.fields == [None; 2]
+        (self.fields == [None; 2]
+            && self
+                .projected
+                .into_iter()
+                .zip(self.plan.primary)
+                .all(|(seen, primary)| !seen || primary)
             && signature(self.op, self.types, self.plan))
         .then_some((op, kind))
+    }
+
+    pub(in super::super) fn operand_ports(&self, point: PointId) -> [Port; 2] {
+        std::array::from_fn(|step| {
+            if self.plan.primary[step] {
+                Port::Projection { point, step }
+            } else {
+                Port::Normal(self.inputs[step])
+            }
+        })
     }
 }
 
