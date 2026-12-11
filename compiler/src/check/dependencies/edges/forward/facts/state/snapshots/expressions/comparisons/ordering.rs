@@ -127,6 +127,8 @@ pub(crate) fn integer_ordering_rejects_stale_operand_types_even_for_equal_values
     let (mut checker, _, reports, mut snapshots) = capture("n<int8>:1;n >= n");
     let point = *checker.binaries.first_key_value().unwrap().0;
     snapshots.expressions.remove(&point).unwrap();
+    let definitions = definitions::Definitions::default();
+    let obs = observations::Observations::new(&definitions);
     for index in [0, 1] {
         for kind in [
             ScalarKind::Int {
@@ -149,7 +151,7 @@ pub(crate) fn integer_ordering_rejects_stale_operand_types_even_for_equal_values
                 control: Some(false),
             };
             let error = snapshots
-                .binary_expression(point, &input, &mut checker.flow, Span::default())
+                .binary_expression(point, &input, &obs, &mut checker.flow, Span::default())
                 .unwrap_err();
             assert!(error.message.contains("identity"));
             assert!(!snapshots.expressions.contains_key(&point));

@@ -72,6 +72,8 @@ pub(crate) fn integer_comparisons_publish_only_with_exact_work_and_storage() {
             source: &reports.effects[&point],
             control: Some(false),
         };
+        let definitions = definitions::Definitions::default();
+        let obs = observations::Observations::new(&definitions);
         let span = Span::default();
         let expected = snapshots.expressions.remove(&point).unwrap();
         assert_eq!(
@@ -80,7 +82,7 @@ pub(crate) fn integer_comparisons_publish_only_with_exact_work_and_storage() {
         );
         let start = checker.flow.work;
         snapshots
-            .binary_expression(point, &input, &mut checker.flow, span)
+            .binary_expression(point, &input, &obs, &mut checker.flow, span)
             .unwrap();
         let cost = checker.flow.work - start;
         assert_eq!(snapshots.expressions.remove(&point).unwrap(), expected);
@@ -93,7 +95,7 @@ pub(crate) fn integer_comparisons_publish_only_with_exact_work_and_storage() {
             snapshots.parts = room;
             checker.flow.work = crate::flow::MAX_PROOF_WORK - cost + short;
             checker.flow.full = false;
-            let result = snapshots.binary_expression(point, &input, &mut checker.flow, span);
+            let result = snapshots.binary_expression(point, &input, &obs, &mut checker.flow, span);
             if pass {
                 assert_eq!(result.unwrap(), Some(false));
                 assert_eq!(snapshots.parts, 0);

@@ -6,9 +6,23 @@ impl Snapshots {
         &mut self,
         point: PointId,
         input: &observations::BinaryResult<'_>,
+        observations: &observations::Observations<'_, '_>,
         flow: &mut Flow,
         span: Span,
     ) -> Result<Option<bool>> {
+        let port = Port::Normal(point);
+        let operation = Port::Operation(point);
+        if observations.sources.contains_key(&port)
+            || observations.forwarded.contains_key(&port)
+            || observations.logical.contains_key(&port)
+            || observations.records.contains_key(&point)
+            || observations
+                .sources
+                .get(&operation)
+                .is_some_and(|source| !std::ptr::eq(*source, input.source))
+        {
+            return Err(invalid(span));
+        }
         if !flow.spend(36) {
             return Err(budget(span));
         }
@@ -16,7 +30,6 @@ impl Snapshots {
             return Err(invalid(span));
         };
         let [left, right] = op.inputs;
-        let operation = Port::Operation(point);
         let bitwise = op.direct_integer_bitwise();
         if input.point != point
             || (bitwise.is_none() && !op.direct_scalar_comparison())
@@ -28,7 +41,7 @@ impl Snapshots {
         {
             return Err(invalid(span));
         }
-        let row = self.expression_history(*owner, operation, Port::Normal(point), span)?;
+        let row = self.expression_history(*owner, operation, port, span)?;
         if op.operation {
             self.expression_history(*owner, Port::Normal(right), operation, span)?;
         }

@@ -83,18 +83,7 @@ impl Snapshots {
                 return Err(budget(span));
             }
             if let Some(input) = observations.binary_results.get(&point) {
-                if observations.sources.contains_key(&port)
-                    || observations.forwarded.contains_key(&port)
-                    || observations.logical.contains_key(&port)
-                    || observations.records.contains_key(&point)
-                    || observations
-                        .sources
-                        .get(&Port::Operation(point))
-                        .is_some_and(|source| !std::ptr::eq(*source, input.source))
-                {
-                    return Err(invalid(span));
-                }
-                return self.binary_expression(point, input, flow, span);
+                return self.binary_expression(point, input, observations, flow, span);
             }
         }
         if !observations.records.is_empty() {

@@ -78,15 +78,24 @@ Observation and result publication respect the existing work and storage limits.
 
 ## Next steps
 
-1. Qualify projected `bits.and`, `bits.or` and `bits.xor` with the existing
-   primary observations and `expressions/binaries.rs` snapshot path. Verify
-   each operand position, saved records across writes and independent stages.
+1. Extract the saved-primary operand check from unary snapshots into
+   `expressions/primaries.rs` for use by projected binary snapshots. Rerun the
+   scalar regressions and commit the behavior-preserving move.
+2. Qualify projected bitwise operands in `effects/binaries.rs` and the scalar
+   observation and snapshot paths. Verify both operand positions, mixed direct
+   and projected operands, and saved records across writes. Commit the transfer
+   with its regressions.
+3. Verify independent projection, operation and result stages, unavailable
+   histories and exact budgets. Add the native conformance case, run both
+   profiles, regenerate coverage and commit the evidence.
+4. Update the foundation notes and both handoffs, run the full gate and
+   commit the documentation with the results.
 
 ## Validation
 
-All 612 scalar fact and intrinsic tests passed, along with Clippy. They cover
-signed and unsigned finite pairs, interval fallback, saved operands, partial and
-dependent evidence, stopped inputs and exact work and storage limits.
+All 612 scalar fact and intrinsic tests passed with binary observation checks
+in the snapshot path, including direct bit operations, comparison facts and
+integer guard refinement.
 
 The native direct bitwise case and adjacent binary and unary cases passed in
 debug and release. The catalog validates 553 fixtures and 37 reference records.

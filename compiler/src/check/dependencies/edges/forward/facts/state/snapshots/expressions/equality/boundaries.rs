@@ -128,9 +128,11 @@ pub(crate) fn boolean_comparison_boundaries_keep_incomplete_operand_histories_un
             source: &reports.effects[&point],
             control: Some(false),
         };
+        let definitions = definitions::Definitions::default();
+        let obs = observations::Observations::new(&definitions);
         assert_eq!(
             snapshots
-                .binary_expression(point, &input, &mut checker.flow, Span::default())
+                .binary_expression(point, &input, &obs, &mut checker.flow, Span::default())
                 .unwrap(),
             None,
             "{missing}"
@@ -172,15 +174,18 @@ pub(crate) fn boolean_comparison_boundaries_reserve_exact_work_and_storage_befor
     );
     assert!(
         snapshots
-            .binary_expression(point, &wrong, &mut checker.flow, span)
+            .binary_expression(point, &wrong, &observations, &mut checker.flow, span)
             .unwrap_err()
             .message
             .contains("identity")
     );
     assert_eq!(format!("{snapshots:?}"), before);
+    observations
+        .sources
+        .insert(Port::Operation(point), input.source);
     let start = checker.flow.work;
     snapshots
-        .binary_expression(point, &input, &mut checker.flow, span)
+        .binary_expression(point, &input, &observations, &mut checker.flow, span)
         .unwrap();
     let cost = checker.flow.work - start;
     assert_eq!(snapshots.expressions.remove(&point).unwrap(), expected);
@@ -194,7 +199,8 @@ pub(crate) fn boolean_comparison_boundaries_reserve_exact_work_and_storage_befor
         checker.flow.work = crate::flow::MAX_PROOF_WORK - cost + short;
         checker.flow.full = false;
         let before = format!("{snapshots:?}");
-        let result = snapshots.binary_expression(point, &input, &mut checker.flow, span);
+        let result =
+            snapshots.binary_expression(point, &input, &observations, &mut checker.flow, span);
         if pass {
             assert_eq!(result.unwrap(), Some(false));
             assert_eq!(snapshots.expressions[&point], expected);
