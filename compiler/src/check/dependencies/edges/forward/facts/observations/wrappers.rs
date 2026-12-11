@@ -127,7 +127,10 @@ impl Checker {
                                 &mut parts,
                             )?;
                         }
-                        Effect::Binary(op) if op.direct_scalar_comparison() => {
+                        Effect::Binary(op)
+                            if op.direct_scalar_comparison()
+                                || op.direct_integer_bitwise().is_some() =>
+                        {
                             self.scalar_binary_observation(
                                 graph,
                                 (point, source),

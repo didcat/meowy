@@ -47,7 +47,9 @@ impl Checker {
                 &mut self.flow,
             )
             .map_err(|error| {
-                let kind = if op.plan.equality {
+                let kind = if let Some((bit, _)) = op.direct_integer_bitwise() {
+                    bit.name()
+                } else if op.plan.equality {
                     "scalar-equality"
                 } else {
                     "scalar-ordering"

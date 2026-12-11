@@ -17,8 +17,9 @@ impl Snapshots {
         };
         let [left, right] = op.inputs;
         let operation = Port::Operation(point);
+        let bitwise = op.direct_integer_bitwise();
         if input.point != point
-            || !op.direct_scalar_comparison()
+            || (bitwise.is_none() && !op.direct_scalar_comparison())
             || !op.result
             || left == right
             || op.inputs.contains(&point)
@@ -61,7 +62,13 @@ impl Snapshots {
                 } else if let (true, Some(left), Some(right), Some(_)) =
                     (entered, left, right, control)
                 {
-                    Some(compare(left, right, op.types.inputs[0], op.op, flow, span)?)
+                    Some(match bitwise {
+                        Some((bit, kind)) => {
+                            left.domain
+                                .bitwise_integer(&right.domain, bit, kind, flow, span)?
+                        }
+                        None => compare(left, right, op.types.inputs[0], op.op, flow, span)?,
+                    })
                 } else {
                     None
                 }
@@ -89,3 +96,6 @@ impl Snapshots {
         Ok(control)
     }
 }
+
+#[cfg(test)]
+mod bitwise;

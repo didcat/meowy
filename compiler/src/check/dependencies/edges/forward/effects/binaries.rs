@@ -3,6 +3,7 @@ use crate::check::dependencies::{
     Binary, BinaryClass as Class, BinaryPlan, BinaryTypes, ScalarKind, SequenceSource,
     binaries::types::MAX_COUNT,
 };
+use crate::foundation::BitOp;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Kind {
@@ -48,6 +49,24 @@ impl Observed {
                     | Class::NullableInt { .. }
             )
             && signature(self.op, self.types, self.plan)
+    }
+
+    pub(in super::super) fn direct_integer_bitwise(&self) -> Option<(BitOp, ScalarKind)> {
+        let op = match self.op {
+            "&" => BitOp::And,
+            "|" => BitOp::Or,
+            "^" => BitOp::Xor,
+            _ => return None,
+        };
+        let Class::Scalar(kind @ ScalarKind::Int { .. }) = self.types.result else {
+            return None;
+        };
+
+        (self.plan.primary == [false; 2]
+            && self.projected == [false; 2]
+            && self.fields == [None; 2]
+            && signature(self.op, self.types, self.plan))
+        .then_some((op, kind))
     }
 }
 
