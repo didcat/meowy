@@ -1,4 +1,5 @@
 use super::*;
+use crate::check::dependencies::UnaryKind;
 
 impl Checker {
     pub(super) fn scalar_negation_observation<'a>(
@@ -91,10 +92,11 @@ impl Checker {
                 &mut self.flow,
             )
             .map_err(|error| {
-                let kind = if op.checked {
-                    "integer negation"
-                } else {
-                    "boolean negation"
+                let kind = match op.op {
+                    UnaryKind::Not => "boolean negation",
+                    UnaryKind::Negate => "integer negation",
+                    UnaryKind::BitsNot => "bitwise complement",
+                    UnaryKind::Stopped => "unary operation",
                 };
                 error.diagnostic(kind, span)
             })?;

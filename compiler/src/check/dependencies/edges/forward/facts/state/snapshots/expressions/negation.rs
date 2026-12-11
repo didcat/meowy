@@ -1,5 +1,5 @@
 use super::*;
-use crate::check::dependencies::ScalarKind;
+use crate::check::dependencies::{ScalarKind, UnaryKind};
 use comparisons::alternatives;
 use domain::Values;
 
@@ -85,7 +85,7 @@ impl Snapshots {
                 if state.reach == FALSE {
                     Some(Domain::BOTTOM)
                 } else if let (true, Some(value), Some(dependent)) = (entered, operand, control) {
-                    let domain = negate(op.ty, &value.domain, flow, span)?;
+                    let domain = negate(op.op, op.ty, &value.domain, flow, span)?;
                     if op.checked && domain == Domain::BOTTOM {
                         if dependent {
                             None
@@ -126,13 +126,14 @@ impl Snapshots {
 }
 
 pub(super) fn negate(
+    op: UnaryKind,
     kind: ScalarKind,
     value: &Domain,
     flow: &mut Flow,
     span: Span,
 ) -> Result<Domain> {
-    match kind {
-        ScalarKind::Bool => {
+    match (op, kind) {
+        (UnaryKind::Not, ScalarKind::Bool) => {
             let bits = alternatives(value, false, span)?;
             let inverse = (bits >> 1) | ((bits & 1) << 1);
             Ok(Domain {
@@ -140,7 +141,12 @@ pub(super) fn negate(
                 null: false,
             })
         }
-        ScalarKind::Int { bits, signed: true } => value.negate_signed(bits, flow, span),
+        (UnaryKind::Negate, ScalarKind::Int { bits, signed: true }) => {
+            value.negate_signed(bits, flow, span)
+        }
+        (UnaryKind::BitsNot, ScalarKind::Int { bits, signed }) => {
+            value.complement_integer(bits, signed, flow, span)
+        }
         _ => Err(invalid(span)),
     }
 }
@@ -156,3 +162,6 @@ mod projected;
 
 #[cfg(test)]
 mod signed;
+
+#[cfg(test)]
+mod complement;

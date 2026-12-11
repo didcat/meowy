@@ -87,7 +87,7 @@ impl Integers {
         }
     }
 
-    pub(self) fn bounds(&self) -> (i128, i128) {
+    pub(super) fn bounds(&self) -> (i128, i128) {
         match self {
             Self::Set(values) => (values[0], values[values.len() - 1]),
             Self::Interval(low, high) => (*low, *high),

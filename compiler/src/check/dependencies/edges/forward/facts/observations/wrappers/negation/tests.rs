@@ -60,7 +60,7 @@ pub(crate) fn boolean_negation_observations_validate_independent_stages() {
 
 #[test]
 pub(crate) fn negation_observations_exclude_other_unary_operations() {
-    let source = "bits:@\"bits\";f:(b<boolean>,n<int32>,u<uint64>,x<float32>){!b;-n;bits.not(u);-x;!({->b;->tag:3});-({->n;->tag:true});-({->x;->tag:true})}";
+    let source = "bits:@\"bits\";f:(b<boolean>,n<int32>,u<uint64>,x<float32>){!b;-n;bits.not(u);-x;!({->b;->tag:3});-({->n;->tag:true});-({->x;->tag:true});bits.not({->u;->tag:true})}";
     let (mut checker, reports, ports) = context(source);
     let span = Span::default();
     let (graph, _) = checker
@@ -71,10 +71,21 @@ pub(crate) fn negation_observations_exclude_other_unary_operations() {
         .scalar_observations(&reports, &graph, &definitions, span, MAX_EDGES)
         .unwrap();
     let points = checker.unaries.keys().copied().collect::<Vec<_>>();
-    let [direct, signed, _, _, projected, projected_signed, _] = points.as_slice() else {
+    let [
+        direct,
+        signed,
+        bits,
+        _,
+        projected,
+        projected_signed,
+        _,
+        projected_bits,
+    ] = points.as_slice()
+    else {
         panic!()
     };
-    let expected = [*direct, *signed, *projected, *projected_signed];
+    assert!(checker.unaries[projected_bits].primary);
+    let expected = [*direct, *signed, *bits, *projected, *projected_signed];
     for &id in checker.unaries.keys() {
         assert_eq!(
             observed.sources.contains_key(&Port::Operation(id)),

@@ -76,6 +76,26 @@ impl Domain {
         })
     }
 
+    pub(super) fn complement_integer(
+        &self,
+        bits: u32,
+        signed: bool,
+        flow: &mut Flow,
+        span: Span,
+    ) -> Result<Self> {
+        let Some((values, bounds)) = self.integer_operand(bits, signed, flow, span)? else {
+            return Ok(Self::BOTTOM);
+        };
+
+        let (min, max) = bounds.bounds();
+        Ok(Self {
+            values: values
+                .reflect(&bounds, min + max, flow, span)?
+                .map(Values::Int),
+            null: false,
+        })
+    }
+
     pub(self) fn integer_operand(
         &self,
         bits: u32,
