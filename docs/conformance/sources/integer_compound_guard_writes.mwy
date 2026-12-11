@@ -1,0 +1,22 @@
+debug : @"debug"
+
+check <null> : (n <int8>) {
+    x := n
+    | x >= 0 && x <= {
+        x = 42
+        -> 9
+    } | debug.print("and")
+    debug.print(x)
+
+    y := n
+    | y < 0 || y > {
+        y = 42
+        -> 9
+    } | debug.print("or")
+    debug.print(y)
+}
+
+check(-1)
+check(0)
+check(9)
+check(10)

@@ -33,13 +33,14 @@ replacement value, stored flag and dependent or missing right-hand controls.
 All five compound tests passed. One-short budgets leave guard and branch
 snapshots intact, and exact budgets admit both bounds after an unrelated write.
 Rust formatting and Clippy with warnings denied passed.
+Both native integer guard fixtures matched stdout in debug and release. The
+range and interior-exclusion proof fixtures returned their pinned B001 in both
+profiles. The compound range has structural evidence and awaits proof evaluation.
+The conformance catalog validates 543 fixtures and 37 reference records.
 
 ## Next steps
 
-1. Run the new [short-circuit write case](../docs/conformance/sources/integer_compound_guard_writes.mwy)
-   and check the pinned range proof outcome in both profiles. Update the
-   conformance coverage with that evidence.
-2. Update the compiler documentation and handoffs and run the full repository
+1. Update the compiler documentation and handoffs and run the full repository
    gate across the compound guard slices.
 
 ## Validation

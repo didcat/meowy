@@ -17,7 +17,7 @@
       "rule": "Stable guard narrows an integer to 0 through 9",
       "required": "`between(x, 0, 9)` A; `is(x, -1)` N.",
       "cases": ["proof_integer_guard_range"],
-      "gap": "Nested matcher tests establish the exact integer set. Passing both operand constraints through a compound condition and evaluating the descriptor queries remain open."
+      "gap": "Structural tests establish the exact integer set on the true edge of && and the false edge of ||. The descriptor queries still report the pinned B001."
     },
     {
       "rule": "Direct copy of an unknown scalar / independently computed `x + 0`",
