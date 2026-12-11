@@ -10,6 +10,20 @@ impl Snapshots {
         flow: &mut Flow,
         span: Span,
     ) -> Result<Value> {
+        match self.integer_state(test, id, taken, flow, span)? {
+            Some(after) => self.keep(after, span),
+            None => Ok(Value::Known(id)),
+        }
+    }
+
+    pub(super) fn integer_state(
+        &self,
+        test: guards::Constraint,
+        id: usize,
+        taken: bool,
+        flow: &mut Flow,
+        span: Span,
+    ) -> Result<Option<State>> {
         if !flow.spend(8) {
             return Err(budget(span));
         }
@@ -46,9 +60,8 @@ impl Snapshots {
             return Err(invalid(span));
         }
 
-        let before = Value::Known(id);
         let Some(cell) = state.get(local) else {
-            return Ok(before);
+            return Ok(None);
         };
         let Data::Initialized {
             version,
@@ -56,10 +69,10 @@ impl Snapshots {
             origin,
         } = &cell.data
         else {
-            return Ok(before);
+            return Ok(None);
         };
         if cell.control || read.version != *version || (version.is_none() && saved != id) {
-            return Ok(before);
+            return Ok(None);
         }
         let Some(Values::Int(values)) = &domain.values else {
             return Err(invalid(span));
@@ -70,7 +83,7 @@ impl Snapshots {
         let narrowed =
             values.constrain(test.value, test.order, taken != test.negate, flow, span)?;
         if narrowed.as_ref() == Some(values) {
-            return Ok(before);
+            return Ok(None);
         }
         let cell = Cell {
             data: Data::Initialized {
@@ -85,7 +98,7 @@ impl Snapshots {
         };
         let mut after = state.snapshot(flow, span, self.room())?;
         after.put(local, &cell, flow, span, self.room())?;
-        self.keep(after, span)
+        Ok(Some(after))
     }
 }
 

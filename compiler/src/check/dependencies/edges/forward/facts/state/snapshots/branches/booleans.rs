@@ -4,7 +4,8 @@ use domain::Values;
 impl Snapshots {
     pub(super) fn refine(
         &mut self,
-        guard: guards::Fact,
+        input: PointId,
+        integer: Option<guards::Constraint>,
         id: usize,
         value: bool,
         flow: &mut Flow,
@@ -15,7 +16,6 @@ impl Snapshots {
         }
         let before = Value::Known(id);
         let state = self.states.get(id).ok_or_else(|| invalid(span))?;
-        let input = guard.input.source.input;
         let row = self
             .rows
             .get(&Port::Normal(input))
@@ -34,7 +34,7 @@ impl Snapshots {
         {
             return Err(invalid(span));
         }
-        if let Some(test) = guard.integer {
+        if let Some(test) = integer {
             if scalar.local.is_some() || scalar.version.is_some() {
                 return Err(invalid(span));
             }

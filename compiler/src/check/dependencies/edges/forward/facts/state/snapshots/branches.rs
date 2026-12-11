@@ -73,7 +73,7 @@ impl Snapshots {
         }
         let taken = arm == 0;
         let Some(selected) = fact.selected else {
-            return self.refine(fact, id, taken, flow, span);
+            return self.refine(fact.input.source.input, fact.integer, id, taken, flow, span);
         };
         if selected.taken != taken {
             return Ok(before);

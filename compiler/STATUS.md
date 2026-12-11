@@ -19,13 +19,28 @@ The final comparison applies to a stable current version. Transparent wrappers
 and nested selections of the same kind preserve those histories. The other
 edges currently use the logical result join.
 
+## Logical outcomes with two paths
+
+The active slice joins the qualified bypass and right operand histories for
+`&&` false and `||` true. Verify exact sparse sets, single surviving paths,
+right-hand writes and nested conditions. Missing or proof-dependent histories
+must remain conservative. Guard metadata and branch publication must respect
+the existing work and storage limits.
+Integer refinement now computes an unpublished state and keeps it through the
+existing direct transfer. All 26 branch regression tests passed, including
+stale-version rejection and exact work and storage limits.
+
 ## Next steps
 
-1. Qualify the bypass and evaluated alternatives of `&&` false and `||` true in
-   [logical histories](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/logical.rs)
+1. Qualify the bypass and evaluated histories in
+   [logical snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/logical.rs).
+   Verify normal predecessor identity, control and result masks.
+2. Record the selected state and join paths per outcome in
+   [guard capture](src/check/dependencies/edges/forward/facts/state/snapshots/guards/logical.rs)
    and [branch transfer](src/check/dependencies/edges/forward/facts/state/snapshots/branches.rs).
-   Join their selected states and verify sparse domains, intervening writes,
-   missing histories and exact budgets.
+   Verify sparse domains, writes, missing histories and atomic budget failures.
+3. Verify native branch behavior in both profiles, refresh conformance evidence
+   and run the full repository gate before updating the handoff.
 
 ## Validation
 

@@ -97,8 +97,8 @@ pub(crate) fn scalar_boolean_places_reject_old_reads_even_when_later_cells_match
         .collect::<Vec<_>>();
     facts.sort_by_key(|(_, fact)| fact.input.point);
     assert_eq!(facts.len(), 2);
-    let guard = *facts[0].1;
-    let old = guard.input.source.input;
+    let old = facts[0].1.input.source.input;
+    let integer = facts[0].1.integer;
     let Value::Known(first) = snapshots.rows[&Port::Normal(*facts[0].0)].after else {
         panic!()
     };
@@ -118,7 +118,14 @@ pub(crate) fn scalar_boolean_places_reject_old_reads_even_when_later_cells_match
     assert_ne!(first, later);
     assert!(
         snapshots
-            .refine(guard, later, true, &mut checker.flow, Span::default())
+            .refine(
+                old,
+                integer,
+                later,
+                true,
+                &mut checker.flow,
+                Span::default()
+            )
             .unwrap_err()
             .message
             .contains("identity")
