@@ -83,20 +83,18 @@ eligible immutable records retain the saved integer across source writes.
 
 ## Next steps
 
-1. Add the native conformance case, run both profiles, regenerate coverage
-   and commit the evidence.
-2. Update the foundation notes and both handoffs, run the full gate and
+1. Update the foundation notes and both handoffs, run the full gate and
    commit the documentation with the results.
 
 ## Validation
 
-All 652 projected and scalar fact tests passed. They cover saved operands on
-both sides, independent stages, missing and dependent evidence, interval
-fallback and exact work and storage limits.
+All 652 projected and scalar fact tests passed, along with Clippy. They cover
+saved operands on both sides, independent stages, missing and dependent
+evidence, interval fallback and exact work and storage limits.
 
-The native direct bitwise case and adjacent binary and unary cases passed in
-debug and release. The catalog validates 553 fixtures and 37 reference records.
-Both integer guard proof fixtures returned their pinned B001.
+The projected bitwise case and adjacent binary and unary cases passed in debug
+and release. The catalog validates 554 fixtures and 37 reference records. Both
+integer guard proof fixtures returned their pinned B001.
 
 The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
 It passed 3,999 library tests and 925 native tests. In debug and release, 532

@@ -1,0 +1,25 @@
+debug : @"debug"
+bits : @"bits"
+combine : bits.xor
+
+n <int8> := -128
+row : { -> n; -> tag : true }
+copy : row
+n = 3
+saved : combine(copy, {
+    debug.print(n)
+    -> n
+    -> tag : false
+    n = 7
+})
+debug.print(saved)
+debug.print(n)
+debug.print(copy.(bits.and, n))
+
+wide <uint64> := 9223372036854775808
+wide_row : { -> wide; -> tag : false }
+wide_copy : wide_row
+wide = 9
+mask <uint64> : 3
+debug.print(bits.or(mask, wide_copy))
+debug.print(wide)
