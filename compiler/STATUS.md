@@ -83,9 +83,8 @@ eligible immutable records retain the saved integer across source writes.
 
 ## Next steps
 
-1. Use multiplication in snapshot fixtures that require unknown arithmetic.
-   Preserve the assertions and validate separate commits for block and slot
-   histories, record primaries, calls and dispatch, and scalar consumers.
+1. Migrate the remaining opaque arithmetic fixtures in record primary, call
+   and dispatch, and scalar consumer tests. Verify each group before committing.
 2. Publish direct checked `+` from saved operands. Verify exact finite pairs,
    clipped interval hulls and a bottom successor on independent all-overflow
    inputs. Commit the transfer with its focused domain and snapshot regressions.
@@ -98,6 +97,7 @@ eligible immutable records retain the saved integer across source writes.
 All 615 scalar fact tests passed. They cover the extracted pair mapper,
 independent checked operation and result stages and atomic rejection of an
 ordinary completion edge for a checked addition.
+The block and slot history assertions also passed with multiplication inputs.
 
 All 652 projected and scalar fact tests passed, along with Clippy. They cover
 saved operands on both sides, independent stages, missing and dependent

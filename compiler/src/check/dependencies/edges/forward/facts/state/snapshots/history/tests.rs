@@ -32,7 +32,7 @@ pub(crate) fn scalar_histories_do_not_restore_unknown_tails_from_known_slots() {
     for source in [
         "d:@\"debug\";v:{->7;d.print(\"tail\")}",
         "v:'loop{->7;|false|'loop.restart()}",
-        "v:{->7;1+2}",
+        "v:{->7;1*3}",
     ] {
         let (checker, _, _, snapshots) = capture(source);
         let target = checker
@@ -58,7 +58,7 @@ pub(crate) fn scalar_histories_do_not_restore_unknown_tails_from_known_slots() {
 
 #[test]
 pub(crate) fn scalar_histories_keep_function_owners_separate() {
-    let (checker, _, reports, snapshots) = capture("f:(x<int32>){->x};g:(){->8};1+2");
+    let (checker, _, reports, snapshots) = capture("f:(x<int32>){->x};g:(){->8};1*3");
     for (&owner, &(block, _)) in &reports.entries {
         assert_eq!(
             snapshots.rows[&Port::BlockResult(block)].control,

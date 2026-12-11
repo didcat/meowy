@@ -69,9 +69,9 @@ pub(crate) fn scalar_completion_controls_preserve_derived_and_missing_guard_evid
 #[test]
 pub(crate) fn scalar_completion_controls_exclude_bottom_but_keep_unknown_live_tails() {
     for (source, expected) in [
-        ("v:{->7;|false|1+2}", Some(false)),
-        ("v:{->7;|true|1+2}", None),
-        ("f:(flag<boolean>){->7;|flag|1+2}", None),
+        ("v:{->7;|false|1*3}", Some(false)),
+        ("v:{->7;|true|1*3}", None),
+        ("f:(flag<boolean>){->7;|flag|1*3}", None),
     ] {
         let (checker, _, _, snapshots) = capture(source);
         let target = checker.emissions.values().next().unwrap().targets[0].block;

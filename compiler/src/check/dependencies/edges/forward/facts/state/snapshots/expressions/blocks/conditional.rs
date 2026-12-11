@@ -126,7 +126,7 @@ pub(crate) fn scalar_conditional_blocks_require_complete_inputs_and_keep_control
 #[test]
 pub(crate) fn scalar_conditional_blocks_keep_unknown_tails_and_restarts_unavailable() {
     for source in [
-        "f:(flag<boolean>){v:{|flag|->null;1+2};v}",
+        "f:(flag<boolean>){v:{|flag|->null;1*3};v}",
         "g:(text<string>){};f:(flag<boolean>){v:{|flag|->null;g(\"cat\")};v}",
         "f:(flag<boolean>){v:'loop{|flag|->null;|false|'loop.restart()};v}",
     ] {

@@ -59,7 +59,7 @@ pub(crate) fn primary_field_emissions_preserve_saved_slots_and_tail_writes() {
 #[test]
 pub(crate) fn primary_field_emissions_preserve_unknown_inputs_and_unsupported_layouts() {
     for source in [
-        "x:=7;-{->x;->tag:1+2}",
+        "x:=7;-{->x;->tag:1*3}",
         "x:=7;-{->x;->tag:=false}",
         "x:=7;-{->x;->tag:&x}",
         "x:=7;-{->x;->tag:\"cat\"}",

@@ -75,7 +75,7 @@ pub(crate) fn scalar_block_nulls_distinguish_known_alternatives_from_unknown_com
         ("v:{|true|->null}", true),
         ("v:{|false|->null}", true),
         ("f:(flag<boolean>){v:{|flag|->null};v}", true),
-        ("v:{1+2}", false),
+        ("v:{1*3}", false),
         ("v:'out{'out.leave();1}", true),
     ] {
         let (checker, _, _, snapshots) = capture(source);
