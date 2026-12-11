@@ -17,7 +17,7 @@ impl Checker {
         };
         let operation = Port::Operation(point);
         let result = Port::Normal(point);
-        let operand = op.boolean_not_operand(point).ok_or_else(|| invalid(span))?;
+        let operand = op.negation_operand(point).ok_or_else(|| invalid(span))?;
         let projection = Port::Projection { point, step: 0 };
         if op.input == point
             || op.projected != graph.nodes.contains_key(&projection)
@@ -26,17 +26,22 @@ impl Checker {
         {
             return Err(invalid(span));
         }
-        for (from, to) in [
-            (Port::Entry(point), Port::Entry(op.input)),
-            (operand, operation),
-            (operation, result),
+        let completion = if op.checked {
+            Route::Checked
+        } else {
+            Route::Next
+        };
+        for (from, to, route) in [
+            (Port::Entry(point), Port::Entry(op.input), Route::Next),
+            (operand, operation, Route::Next),
+            (operation, result, completion),
         ] {
             self.scalar_scope_edges(
                 graph,
                 *owner,
                 to,
                 Family::Unary,
-                &[Edge::new(from, to, Route::Next)],
+                &[Edge::new(from, to, route)],
                 span,
             )?;
         }
@@ -73,10 +78,11 @@ impl Checker {
         {
             return Err(invalid(span));
         }
+        let publish_result = op.result && !op.checked;
         let left = parts
-            .checked_sub(usize::from(op.operation) + usize::from(op.result))
+            .checked_sub(usize::from(op.operation) + usize::from(publish_result))
             .ok_or_else(|| budget(span))?;
-        if op.result {
+        if publish_result {
             let control = super::super::super::super::controls::dependency(
                 point,
                 *owner,
@@ -105,3 +111,6 @@ impl Checker {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod signed;

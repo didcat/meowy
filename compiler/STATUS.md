@@ -49,16 +49,17 @@ The signed domain transfer is available to unit tests before snapshot wiring.
 It validates the width, omits its minimum and canonicalizes the remaining
 values. Four domain tests passed, including all `int8` singletons, all signed
 widths, malformed inputs and exact work limits.
+Observation now qualifies direct signed operations and their checked result
+edges. All 570 scalar fact tests passed, including independent stages and
+atomic rejection of an unchecked edge. Clippy passed. Result publication is
+pending.
 
 ## Next steps
 
-1. Qualify the direct operation and checked result edge in
-   [negation observations](src/check/dependencies/edges/forward/facts/observations/wrappers/negation.rs).
-   Verify partial observations, edge identity and existing boolean behavior.
-2. Publish the signed result and bottom successor atomically in
+1. Publish the signed result and bottom successor atomically in
    [negation snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/negation.rs).
    Verify saved operands, fresh origins, proof control and exact budgets.
-3. Verify native results and overflow in both profiles. Refresh conformance
+2. Verify native results and overflow in both profiles. Refresh conformance
    evidence and run the full repository gate.
 
 ## Validation

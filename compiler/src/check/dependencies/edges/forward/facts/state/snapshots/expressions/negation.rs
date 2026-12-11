@@ -18,9 +18,10 @@ impl Snapshots {
             return Err(invalid(span));
         };
         let operation = Port::Operation(point);
-        let port = op.boolean_not_operand(point).ok_or_else(|| invalid(span))?;
+        let port = op.negation_operand(point).ok_or_else(|| invalid(span))?;
         let projection = Port::Projection { point, step: 0 };
         if input.point != point
+            || op.checked
             || !op.result
             || op.input == point
             || op.projected != self.rows.contains_key(&projection)
