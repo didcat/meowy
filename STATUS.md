@@ -2,9 +2,9 @@
 
 ## Active work
 
-Signed negation uses saved primary values at the checked result edge, including
-after later writes to the source. An independent all-overflow operand ends the
-normal path. The next slice tracks direct `bits.not`.
+Direct `bits.not` uses saved signed and unsigned operands, with exact finite
+sets and interval endpoints. The next compiler slice applies this transfer to
+the saved primary of a projected operand.
 [Compiler handoff](compiler/STATUS.md#next-steps)
 
 ## Project handoff
@@ -23,9 +23,9 @@ define the remaining scope.
 
 ## Verification
 
-`make test LOG_DIR=build/verification-projected-signed-negation` passed all 14
-groups. It passed 3,977 library tests, 925 native tests and 86 Python tests.
+`make test LOG_DIR=build/verification-direct-bitwise-complement-final` passed all
+14 groups. It passed 3,987 library tests, 925 native tests and 86 Python tests.
 The runtime passed 100 regular cases plus subprocess probes in each of debug,
-release and sanitizer builds. In debug and release, 529 required conformance
+release and sanitizer builds. In debug and release, 530 required conformance
 cases passed, 21 pinned gaps remained and zero failed. Two gaps track integer
 guard proof queries.

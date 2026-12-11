@@ -2580,6 +2580,15 @@ after its source becomes `7`. The projection and operation retain their
 histories when the checked normal successor becomes bottom.
 [Projected signed negation across writes](../../docs/conformance/sources/projected_signed_negation_checked_result.mwy)
 
+Direct `bits.not` complements the saved integer operand at ordinary completion.
+The transfer preserves width and signedness, maps finite sets exactly and
+reverses interval endpoints. For example, a `uint8` interval from `0` through
+`31` maps to `224` through `255`. Aliases and receiver calls use the same
+transfer. A live result has a fresh expression origin, and a saved copy keeps
+its domain across later source writes. The operation and result qualify
+independently within the work and storage limits.
+[Direct bitwise complement across writes](../../docs/conformance/sources/direct_bitwise_complement.mwy)
+
 Direct `==` and `!=` comparisons on booleans and nullable booleans use the
 value saved at the end of each operand. Null is a third alternative. If both
 operands have the same known origin, only matching alternatives can reach the

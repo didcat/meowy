@@ -64,8 +64,10 @@ and known proof control propagates within the existing work and storage limits.
 
 ## Next steps
 
-1. Describe the direct transfer in the compiler foundation guide and run the
-   full repository gate.
+1. Qualify projected `bits.not` using the saved step-zero integer primary from
+   an inline emission or eligible immutable record. Verify exact domains,
+   source writes, independent observations and budgets. Add native conformance
+   evidence and run the full gate.
 
 ## Validation
 
@@ -74,14 +76,14 @@ at every fixed width, independent stages, dependent and missing evidence,
 and atomic work and storage limits. The direct complement fixture and adjacent
 unary cases passed in debug and release. Both integer guard proof fixtures
 returned their pinned B001. The catalog validates 551 fixtures and 37 reference
-records. The full gate is pending.
+records.
 
-The previous gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
-It passed 3,977 library tests and 925 native tests. In debug and release,
-529 required conformance cases passed, 21 pinned gaps remained and zero failed.
+The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
+It passed 3,987 library tests and 925 native tests. In debug and release,
+530 required conformance cases passed, 21 pinned gaps remained and zero failed.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement
-and unary negation await human review.
+and unary scalar analysis await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
