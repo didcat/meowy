@@ -2555,6 +2555,14 @@ evidence leaves the value unavailable. Known proof control propagates to the
 result and its consumers.
 [Boolean negation and operand order](../../docs/conformance/sources/boolean_negation_results.mwy)
 
+When `!` projects a boolean primary, its operand comes from the saved step-zero
+projection. An inline emission or eligible immutable record retains its saved
+domain across later writes to the source. The qualified operation consumes
+that history and the qualified normal result publishes its complement with a
+fresh origin. Missing projection or operation evidence leaves the result
+unavailable.
+[Projected boolean negation across writes](../../docs/conformance/sources/projected_boolean_negation_results.mwy)
+
 Direct `==` and `!=` comparisons on booleans and nullable booleans use the
 value saved at the end of each operand. Null is a third alternative. If both
 operands have the same known origin, only matching alternatives can reach the
