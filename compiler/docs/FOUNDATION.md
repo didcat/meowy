@@ -2547,6 +2547,14 @@ joins with the evaluated state after refinement. Testing a stored flag narrows
 its own boolean cell and leaves earlier observations historical.
 [Short-circuit boolean reads](../../docs/conformance/sources/boolean_short_circuit_reads.mwy)
 
+Direct boolean `!` complements the saved non-null operand domain. It swaps true
+and false, preserves the full boolean domain, and leaves bottom empty. A live
+result has a fresh expression origin. An observed operation preserves storage
+and the matching normal result uses that operation's saved operand. Missing
+evidence leaves the value unavailable. Known proof control propagates to the
+result and its consumers.
+[Boolean negation and operand order](../../docs/conformance/sources/boolean_negation_results.mwy)
+
 Direct `==` and `!=` comparisons on booleans and nullable booleans use the
 value saved at the end of each operand. Null is a third alternative. If both
 operands have the same known origin, only matching alternatives can reach the

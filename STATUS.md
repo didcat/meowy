@@ -2,9 +2,9 @@
 
 ## Active work
 
-An enclosing matcher refines a stable boolean read on the evaluated
-short-circuit path. The read must match its saved snapshot, including after
-versions merge. The next slice tracks the result of direct boolean `!`.
+Direct boolean `!` complements the saved operand's domain and gives its result
+a fresh origin. The next slice uses saved boolean primary projections as
+operands.
 [Compiler handoff](compiler/STATUS.md#next-steps)
 
 ## Project handoff
@@ -23,9 +23,9 @@ define the remaining scope.
 
 ## Verification
 
-`make test LOG_DIR=build/verification-logical-boolean-reads` passed all 14 groups.
-It passed 3,936 library tests, 925 native tests and 86 Python tests. The runtime
+`make test LOG_DIR=build/verification-boolean-negation` passed all 14 groups.
+It passed 3,947 library tests, 925 native tests and 86 Python tests. The runtime
 passed 100 regular cases plus subprocess probes in each of debug, release and
-sanitizer builds. In debug and release, 524 required conformance cases passed,
+sanitizer builds. In debug and release, 525 required conformance cases passed,
 21 pinned gaps remained and zero failed. Two gaps track integer guard proof
 queries.
