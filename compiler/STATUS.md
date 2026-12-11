@@ -83,11 +83,23 @@ eligible immutable records retain the saved integer across source writes.
 
 ## Next steps
 
-1. Qualify direct checked integer addition in `effects/binaries.rs` and the
-   binary snapshot path. Verify finite pairs and interval hulls, the checked
-   result edge and bottom when independent inputs always overflow.
+1. Validate the checked result route in `observations/binaries.rs`. Verify
+   independent operation and result observations and rejection of an ordinary
+   edge for addition. Commit the observation changes.
+2. Use an opaque operation in snapshot fixtures that require unknown arithmetic.
+   Preserve the assertions and validate the block, record and consumer groups
+   in buildable commits.
+3. Publish direct checked `+` from saved operands. Verify exact finite pairs,
+   clipped interval hulls and a bottom successor on independent all-overflow
+   inputs. Commit the transfer with its focused domain and snapshot regressions.
+4. Verify missing and dependent histories and exact budgets. Add native
+   conformance, verify both profiles and regenerate coverage. Update the
+   handoffs and run the full gate before the final documentation commit.
 
 ## Validation
+
+All 614 scalar fact tests passed after extracting bounded finite-pair mapping.
+The bitwise checks cover canonicalization and existing work and storage charges.
 
 All 652 projected and scalar fact tests passed, along with Clippy. They cover
 saved operands on both sides, independent stages, missing and dependent

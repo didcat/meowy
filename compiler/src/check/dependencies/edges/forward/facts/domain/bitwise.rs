@@ -32,19 +32,9 @@ impl Domain {
             (Some(Values::Int(_)), Some(Values::Int(_))) => return Ok(full),
             _ => return Err(invalid(span)),
         };
-        let count = left.len() * right.len();
-        if !flow.spend(count) {
-            return Err(budget(span));
-        }
-
-        let mut values = Vec::with_capacity(count);
-        for &a in left {
-            for &b in right {
-                values.push(apply(a, b));
-            }
-        }
         Ok(Self {
-            values: Integers::set(&values, flow, span)?.map(Values::Int),
+            values: Integers::map_pairs(left, right, |a, b| Some(apply(a, b)), flow, span)?
+                .map(Values::Int),
             null: false,
         })
     }

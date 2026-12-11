@@ -13,6 +13,29 @@ pub(in super::super) enum Integers {
 }
 
 impl Integers {
+    pub(super) fn map_pairs(
+        left: &[i128],
+        right: &[i128],
+        map: impl Fn(i128, i128) -> Option<i128>,
+        flow: &mut Flow,
+        span: Span,
+    ) -> Result<Option<Self>> {
+        let count = left.len() * right.len();
+        if !flow.spend(count) {
+            return Err(budget(span));
+        }
+
+        let mut values = Vec::with_capacity(count);
+        for &a in left {
+            for &b in right {
+                if let Some(value) = map(a, b) {
+                    values.push(value);
+                }
+            }
+        }
+        Self::set(&values, flow, span)
+    }
+
     pub(super) fn set(values: &[i128], flow: &mut Flow, span: Span) -> Result<Option<Self>> {
         if values.len() <= 1 {
             if !flow.spend(values.len() + 1) {
