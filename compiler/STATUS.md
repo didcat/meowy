@@ -69,21 +69,22 @@ and missing histories keep the value unavailable.
 
 ## Next steps
 
-1. Update the foundation notes and both handoffs, then run the full gate and
-   commit the handoff with the results.
+1. Qualify direct `bits.and`, `bits.or` and `bits.xor` in `effects/binaries.rs`
+   and the scalar observation and snapshot paths. Verify exact finite pairs,
+   declared domains for interval inputs, operand order and ordinary completion.
 
 ## Validation
 
-All 634 projected and scalar-fact tests passed, including saved sparse sets
-and intervals, ineligible primaries, independent stages, proof control and
-atomic work and storage limits. Rust formatting passed. The projected and
-direct complements and adjacent projected unary cases passed in debug and
-release. The catalog validates 552 fixtures and 37 reference records. The
-full gate remains pending.
+All 634 focused projected and scalar-fact tests passed, including saved sparse
+sets and intervals, ineligible primaries, independent stages, proof control and
+atomic work and storage limits. Both integer guard proof fixtures returned
+their pinned B001.
 
-The preceding direct-complement gate passed all 14 groups on LLVM/Clang/LLD/ar
-23.1.5 and Rust 1.100.1. Both integer guard proof fixtures returned their pinned
-B001. There were 530 required conformance passes and 21 pinned gaps.
+The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
+It passed 3,989 library tests and 925 native tests. The catalog validates 552
+fixtures and 37 reference records. In debug and release, 531 required conformance
+cases passed, including the projected complement. There were 21 pinned gaps
+and zero failures.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement
 and unary scalar analysis await human review.

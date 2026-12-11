@@ -2,9 +2,9 @@
 
 ## Active work
 
-Direct `bits.not` uses saved signed and unsigned operands, with exact finite
-sets and interval endpoints. The next compiler slice applies this transfer to
-the saved primary of a projected operand.
+Projected `bits.not` uses saved signed and unsigned integer primaries from
+inline emissions and eligible immutable records. The next compiler slice
+covers direct binary bit operations on saved scalar operands.
 [Compiler handoff](compiler/STATUS.md#next-steps)
 
 ## Project handoff
@@ -23,9 +23,9 @@ define the remaining scope.
 
 ## Verification
 
-`make test LOG_DIR=build/verification-direct-bitwise-complement-final` passed all
-14 groups. It passed 3,987 library tests, 925 native tests and 86 Python tests.
+`make test LOG_DIR=build/verification-projected-bitwise-complement` passed all
+14 groups. It passed 3,989 library tests, 925 native tests and 86 Python tests.
 The runtime passed 100 regular cases plus subprocess probes in each of debug,
-release and sanitizer builds. In debug and release, 530 required conformance
+release and sanitizer builds. In debug and release, 531 required conformance
 cases passed, 21 pinned gaps remained and zero failed. Two gaps track integer
 guard proof queries.

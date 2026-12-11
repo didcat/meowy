@@ -2589,6 +2589,13 @@ its domain across later source writes. The operation and result qualify
 independently within the work and storage limits.
 [Direct bitwise complement across writes](../../docs/conformance/sources/direct_bitwise_complement.mwy)
 
+Projected `bits.not` reads the saved step-zero primary. An inline emission
+keeps its domain through tail writes. An eligible immutable record keeps its
+primary through copies and later source writes. Projection, operation and
+normal completion require independent observations. The result uses the same
+width-specific transfer and receives a fresh origin.
+[Projected bitwise complement across writes](../../docs/conformance/sources/projected_bitwise_complement.mwy)
+
 Direct `==` and `!=` comparisons on booleans and nullable booleans use the
 value saved at the end of each operand. Null is a third alternative. If both
 operands have the same known origin, only matching alternatives can reach the
