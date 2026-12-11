@@ -2,6 +2,19 @@ use super::super::super::tests::context;
 use super::*;
 
 pub(super) const CODE: &str = "f:(b<boolean>){!b}";
+pub(super) const PROJECTED: &str = "!({->true;->tag:7})";
+
+pub(super) fn omit_stage(graph: &mut graph::Graph<'_>, port: Port) {
+    let node = graph.nodes.remove(&port).unwrap();
+    graph.external.insert(port, node.site);
+    for target in graph.nodes.values_mut() {
+        for input in &mut target.incoming {
+            if graph.edges[input.edge].1.from == port {
+                input.reached = false;
+            }
+        }
+    }
+}
 
 #[test]
 pub(crate) fn boolean_negation_observations_validate_independent_stages() {
@@ -22,15 +35,7 @@ pub(crate) fn boolean_negation_observations_validate_independent_stages() {
             (Port::Normal(point), result),
         ] {
             if !seen {
-                let node = graph.nodes.remove(&port).unwrap();
-                graph.external.insert(port, node.site);
-                for target in graph.nodes.values_mut() {
-                    for input in &mut target.incoming {
-                        if graph.edges[input.edge].1.from == port {
-                            input.reached = false;
-                        }
-                    }
-                }
+                omit_stage(&mut graph, port);
             }
         }
 
@@ -53,7 +58,7 @@ pub(crate) fn boolean_negation_observations_validate_independent_stages() {
 }
 
 #[test]
-pub(crate) fn boolean_negation_observations_exclude_projections_and_other_unary_operations() {
+pub(crate) fn boolean_negation_observations_exclude_other_unary_operations() {
     let source =
         "bits:@\"bits\";f:(b<boolean>,n<int32>,u<uint64>){!b;-n;bits.not(u);!({->b;->tag:3})}";
     let (mut checker, reports, ports) = context(source);
@@ -66,13 +71,102 @@ pub(crate) fn boolean_negation_observations_exclude_projections_and_other_unary_
         .scalar_observations(&reports, &graph, &definitions, span, MAX_EDGES)
         .unwrap();
     assert_eq!(checker.unaries.len(), 4);
-    let point = *checker.unaries.first_key_value().unwrap().0;
+    let direct = *checker.unaries.first_key_value().unwrap().0;
+    let projected = *checker.unaries.last_key_value().unwrap().0;
     for &id in checker.unaries.keys() {
         assert_eq!(
             observed.sources.contains_key(&Port::Operation(id)),
-            id == point
+            id == direct || id == projected
         );
-        assert_eq!(observed.negations.contains_key(&id), id == point);
+        assert_eq!(observed.negations.contains_key(&id), id == direct);
+    }
+}
+
+#[test]
+pub(crate) fn projected_boolean_negation_observations_check_independent_stages() {
+    for (projected, operation, result) in [
+        (true, false, false),
+        (true, true, false),
+        (true, false, true),
+        (true, true, true),
+        (false, true, false),
+        (false, false, true),
+        (false, true, true),
+    ] {
+        let (mut checker, mut reports, ports) = context(PROJECTED);
+        let point = *checker.unaries.first_key_value().unwrap().0;
+        let (_, Effect::Unary(op)) = reports.effects.get_mut(&point).unwrap() else {
+            panic!()
+        };
+        assert!(op.primary);
+        op.projected = projected;
+        op.operation = operation;
+        op.result = result;
+        let span = Span::default();
+        let (mut graph, _) = checker
+            .scalar_graph(&reports, ports, span, MAX_EDGES)
+            .unwrap();
+        let port = Port::Projection { point, step: 0 };
+        for (stage, seen) in [
+            (port, projected),
+            (Port::Operation(point), operation),
+            (Port::Normal(point), result),
+        ] {
+            if !seen {
+                omit_stage(&mut graph, stage);
+            }
+        }
+
+        let definitions = definitions::Definitions::default();
+        let (observed, _) = checker
+            .scalar_observations(&reports, &graph, &definitions, span, MAX_EDGES)
+            .unwrap();
+        assert_eq!(observed.primaries.contains_key(&port), projected);
+        let source = observed.sources.get(&Port::Operation(point));
+        assert_eq!(source.is_some(), projected && operation);
+        if let Some(source) = source {
+            assert!(std::ptr::eq(*source, &reports.effects[&point]));
+        }
+        assert!(!observed.negations.contains_key(&point));
+    }
+}
+
+#[test]
+pub(crate) fn projected_boolean_negation_observations_reject_stale_primary_evidence_and_edges() {
+    for fault in 0..6 {
+        let (mut checker, reports, ports) = context(PROJECTED);
+        let point = *checker.unaries.first_key_value().unwrap().0;
+        let source = (point, &reports.effects[&point]);
+        let span = Span::default();
+        let (mut graph, _) = checker
+            .scalar_graph(&reports, ports, span, MAX_EDGES)
+            .unwrap();
+        let definitions = definitions::Definitions::default();
+        let mut observed = Observations::new(&definitions);
+        let mut parts = MAX_EDGES;
+        checker
+            .scalar_primary_observation(&reports, &graph, source, &mut observed, span, &mut parts)
+            .unwrap();
+        let port = Port::Projection { point, step: 0 };
+        let primary = observed.primaries.get_mut(&port).unwrap();
+        match fault {
+            0 => primary.owner += 1,
+            1 => primary.input = point,
+            2 => primary.control = !primary.control,
+            3..=5 => {
+                let stage = [port, Port::Operation(point), Port::Normal(point)][fault - 3];
+                graph.nodes.get_mut(&stage).unwrap().incoming[0].edge = usize::MAX;
+            }
+            _ => unreachable!(),
+        }
+        let saved = format!("{observed:?}");
+        let room = parts;
+        let error = checker
+            .scalar_negation_observation(&graph, source, &mut observed, span, &mut parts)
+            .unwrap_err();
+        assert!(error.message.contains("identity"), "{fault}");
+        assert_eq!(parts, room);
+        assert_eq!(format!("{observed:?}"), saved);
     }
 }
 

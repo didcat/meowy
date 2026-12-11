@@ -42,16 +42,17 @@ preserve unavailable values, bottom, control and exact publication limits.
 The saved operand check now accepts normal and projection ports. Its focused
 regression verifies exact projection ownership and the missing fact and row
 cases. All 555 scalar fact tests passed.
+Projected boolean negation now qualifies its checked edges and preserves state
+through an observed operation with matching primary evidence. All 557 scalar
+fact tests passed, including independent stages and stale primary evidence.
+Clippy passed.
 
 ## Next steps
 
-1. Qualify projected boolean `!` in
-   [unary observation](src/check/dependencies/edges/forward/facts/observations/wrappers/negation.rs).
-   Verify each stage, matching primary evidence and operation passthrough.
-2. Publish the complemented domain from the saved projection in
+1. Publish the complemented domain from the saved projection in
    [negation snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/negation.rs).
    Test writes, origins, control and exact budgets.
-3. Verify native conformance in both profiles, refresh coverage and run the
+2. Verify native conformance in both profiles, refresh coverage and run the
    full repository gate.
 
 ## Validation

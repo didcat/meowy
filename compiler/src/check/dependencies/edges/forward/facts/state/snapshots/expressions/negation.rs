@@ -18,7 +18,7 @@ impl Snapshots {
         };
         let operation = Port::Operation(point);
         if input.point != point
-            || !op.direct_boolean_not()
+            || op.boolean_not_operand(point) != Some(Port::Normal(op.input))
             || !op.result
             || op.input == point
             || op.operation != self.rows.contains_key(&operation)

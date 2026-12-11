@@ -17,8 +17,10 @@ impl Checker {
         };
         let operation = Port::Operation(point);
         let result = Port::Normal(point);
-        if !op.direct_boolean_not()
-            || op.input == point
+        let operand = op.boolean_not_operand(point).ok_or_else(|| invalid(span))?;
+        let projection = Port::Projection { point, step: 0 };
+        if op.input == point
+            || op.projected != graph.nodes.contains_key(&projection)
             || op.operation != graph.nodes.contains_key(&operation)
             || op.result != graph.nodes.contains_key(&result)
         {
@@ -26,7 +28,7 @@ impl Checker {
         }
         for (from, to) in [
             (Port::Entry(point), Port::Entry(op.input)),
-            (Port::Normal(op.input), operation),
+            (operand, operation),
             (operation, result),
         ] {
             self.scalar_scope_edges(
@@ -41,6 +43,26 @@ impl Checker {
         if !self.flow.spend(8) {
             return Err(budget(span));
         }
+        if op.primary {
+            self.scalar_scope_edges(
+                graph,
+                *owner,
+                projection,
+                Family::Unary,
+                &[Edge::new(Port::Normal(op.input), projection, Route::Next)],
+                span,
+            )?;
+            let Some(primary) = observations.primaries.get(&projection) else {
+                return Ok(());
+            };
+            if !op.projected
+                || primary.owner != *owner
+                || primary.input != op.input
+                || primary.control != op.control
+            {
+                return Err(invalid(span));
+            }
+        }
         if observations.negations.contains_key(&point)
             || observations.comparisons.contains_key(&point)
             || [operation, result].iter().any(|port| {
@@ -51,10 +73,11 @@ impl Checker {
         {
             return Err(invalid(span));
         }
+        let publish_result = op.result && !op.primary;
         let left = parts
-            .checked_sub(usize::from(op.operation) + usize::from(op.result))
+            .checked_sub(usize::from(op.operation) + usize::from(publish_result))
             .ok_or_else(|| budget(span))?;
-        if op.result {
+        if publish_result {
             let control = super::super::super::super::controls::dependency(
                 point,
                 *owner,

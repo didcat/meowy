@@ -118,7 +118,7 @@ impl Checker {
                         &mut parts,
                     )?;
                     match effect {
-                        Effect::Unary(op) if op.direct_boolean_not() => {
+                        Effect::Unary(op) if op.boolean_not_operand(point).is_some() => {
                             self.scalar_negation_observation(
                                 graph,
                                 (point, source),

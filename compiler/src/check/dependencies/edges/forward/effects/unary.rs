@@ -38,12 +38,19 @@ pub(crate) struct Observed {
 }
 
 impl Observed {
-    pub(in super::super) fn direct_boolean_not(&self) -> bool {
-        self.op == UnaryKind::Not
-            && self.ty == ScalarKind::Bool
-            && !self.primary
-            && !self.checked
-            && !self.projected
+    pub(in super::super) fn boolean_not_operand(&self, point: PointId) -> Option<Port> {
+        if self.op != UnaryKind::Not
+            || self.ty != ScalarKind::Bool
+            || self.checked
+            || self.projected && !self.primary
+        {
+            return None;
+        }
+        Some(if self.primary {
+            Port::Projection { point, step: 0 }
+        } else {
+            Port::Normal(self.input)
+        })
     }
 }
 
