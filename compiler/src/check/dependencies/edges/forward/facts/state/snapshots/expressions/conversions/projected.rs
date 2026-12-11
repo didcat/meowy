@@ -79,7 +79,7 @@ pub(crate) fn projected_nullable_values_distinguish_bottom_missing_and_unobserve
             "f:(n<never>){r:{->7;->tag:false};v<int32><null>:r}",
             Some(Some(Domain::BOTTOM)),
         ),
-        ("r:{->7;->tag:false};1+2;v<int32><null>:r", Some(None)),
+        ("r:{->7;->tag:false};1*3;v<int32><null>:r", Some(None)),
         (
             "r:{->7;->tag:false};d:@\"debug\";d.panic(\"stop\");v<int32><null>:r",
             None,

@@ -23,7 +23,7 @@ pub(crate) fn scalar_group_values_preserve_source_domains_origins_and_storage() 
 #[test]
 pub(crate) fn scalar_group_values_leave_missing_unsupported_and_stopped_inputs_unavailable() {
     let (checker, _, _, snapshots) =
-        capture("(1+2);({->7});x:8;(9);d:@\"debug\";(d.panic(\"stop\"));(10)");
+        capture("(1*3);({->7});x:8;(9);d:@\"debug\";(d.panic(\"stop\"));(10)");
     for point in checker.group_inputs.keys() {
         if let Some(fact) = snapshots.expressions.get(point) {
             assert!(fact.value.is_none());

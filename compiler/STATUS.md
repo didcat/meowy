@@ -83,8 +83,7 @@ eligible immutable records retain the saved integer across source writes.
 
 ## Next steps
 
-1. Migrate and verify the remaining scalar input, forwarding and comparison
-   fixtures that depend on opaque arithmetic.
+1. Update and verify the comparison fixtures that depend on opaque arithmetic.
 2. Publish direct checked `+` from saved operands. Verify exact finite pairs,
    clipped interval hulls and a bottom successor on independent all-overflow
    inputs. Commit the transfer with its focused domain and snapshot regressions.
@@ -97,8 +96,8 @@ eligible immutable records retain the saved integer across source writes.
 All 615 scalar fact tests passed. They cover the extracted pair mapper,
 independent checked operation and result stages and atomic rejection of an
 ordinary completion edge for a checked addition.
-The block, slot, record primary, call and dispatch tests passed with
-multiplication as their opaque input.
+Block, slot, record primary, call, dispatch, storage and forwarding tests
+passed with multiplication as their opaque input.
 
 All 652 projected and scalar fact tests passed, along with Clippy. They cover
 saved operands on both sides, independent stages, missing and dependent
