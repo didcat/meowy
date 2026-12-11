@@ -64,15 +64,17 @@ and known proof control propagates within the existing work and storage limits.
 
 ## Next steps
 
-1. Verify native conformance in both profiles, refresh coverage and run the
+1. Describe the direct transfer in the compiler foundation guide and run the
    full repository gate.
 
 ## Validation
 
 All 594 scalar fact tests passed, including every 8-bit complement, endpoints
 at every fixed width, independent stages, dependent and missing evidence,
-and atomic work and storage limits. Native conformance for direct `bits.not`
-and the full gate are pending.
+and atomic work and storage limits. The direct complement fixture and adjacent
+unary cases passed in debug and release. Both integer guard proof fixtures
+returned their pinned B001. The catalog validates 551 fixtures and 37 reference
+records. The full gate is pending.
 
 The previous gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
 It passed 3,977 library tests and 925 native tests. In debug and release,

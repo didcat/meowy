@@ -1,0 +1,15 @@
+debug : @"debug"
+bits : @"bits"
+invert : bits.not
+
+n <int8> := -128
+saved : invert(n)
+n = 127
+debug.print(saved)
+debug.print(invert(n))
+
+u <uint64> := 0
+held : u.(invert)
+u = 18446744073709551615
+debug.print(held)
+debug.print(bits.not(u))

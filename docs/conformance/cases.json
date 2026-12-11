@@ -1842,6 +1842,16 @@
       "reference": "../reference/types.md#numeric-behavior"
     },
     {
+      "id": "direct_bitwise_complement",
+      "phase": "run",
+      "source": "sources/direct_bitwise_complement.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "127\n-128\n18446744073709551615\n0\n"
+      },
+      "reference": "../reference/stdlib/text-and-data.md#numeric-conversions-and-shifts"
+    },
+    {
       "id": "binary_effect_domains",
       "phase": "run",
       "source": "sources/binary_effect_domains.mwy",
