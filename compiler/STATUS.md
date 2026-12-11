@@ -36,17 +36,17 @@ Wrapper qualification now validates direct unary edges and preserves the
 observed operation state. All 547 scalar fact tests passed, including partial
 stages, projected and nonboolean exclusions, stale edges and exact observation
 limits. Clippy passed.
+Comparisons and integer guards now use the shared scalar operand lookup. Its
+history checks and publication behavior are unchanged. All 547 scalar fact
+tests passed again.
 
 ## Next steps
 
-1. Share the saved operand lookup from
-   [comparison snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/comparisons.rs)
-   with other scalar expressions and rerun its existing consumers.
-2. Publish the complemented domain in
+1. Publish the complemented domain in
    [expression snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions.rs).
    Verify both boolean values, full and bottom domains, a fresh origin, missing
    evidence and control propagation through ordinary consumers.
-3. Verify exact publication budgets and native behavior, update conformance
+2. Verify exact publication budgets and native behavior, update conformance
    evidence and run the full repository gate.
 
 ## Validation

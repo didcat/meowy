@@ -45,8 +45,8 @@ impl Snapshots {
                 entered = false;
             }
         }
-        let left = self.comparison_operand(*owner, left, span)?;
-        let right = self.comparison_operand(*owner, right, span)?;
+        let left = self.scalar_operand(*owner, left, span)?;
+        let right = self.scalar_operand(*owner, right, span)?;
         let mut control = history::combine(input.control, row.control);
         for operand in [left, right] {
             control = history::combine(control, operand.map(|value| value.control));
@@ -89,29 +89,6 @@ impl Snapshots {
             span,
         )?;
         Ok(control)
-    }
-
-    pub(in super::super) fn comparison_operand(
-        &self,
-        owner: usize,
-        point: PointId,
-        span: Span,
-    ) -> Result<Option<&Scalar>> {
-        let row = self.rows.get(&Port::Normal(point));
-        let fact = self.expressions.get(&point);
-        if row.is_some_and(|row| row.owner != owner || row.before != row.after)
-            || fact.is_some_and(|fact| fact.owner != owner || row.is_none())
-        {
-            return Err(invalid(span));
-        }
-        let Some(Value::Known(id)) = row.map(|row| row.after) else {
-            return Ok(None);
-        };
-        let state = self.states.get(id).ok_or_else(|| invalid(span))?;
-        if state.owner() != owner {
-            return Err(invalid(span));
-        }
-        Ok(fact.and_then(|fact| fact.value.as_ref()))
     }
 }
 

@@ -192,6 +192,29 @@ impl Snapshots {
             .map(|()| Some(false))
     }
 
+    pub(super) fn scalar_operand(
+        &self,
+        owner: usize,
+        point: PointId,
+        span: Span,
+    ) -> Result<Option<&Scalar>> {
+        let row = self.rows.get(&Port::Normal(point));
+        let fact = self.expressions.get(&point);
+        if row.is_some_and(|row| row.owner != owner || row.before != row.after)
+            || fact.is_some_and(|fact| fact.owner != owner || row.is_none())
+        {
+            return Err(invalid(span));
+        }
+        let Some(Value::Known(id)) = row.map(|row| row.after) else {
+            return Ok(None);
+        };
+        let state = self.states.get(id).ok_or_else(|| invalid(span))?;
+        if state.owner() != owner {
+            return Err(invalid(span));
+        }
+        Ok(fact.and_then(|fact| fact.value.as_ref()))
+    }
+
     pub(self) fn expression_history(
         &self,
         owner: usize,
