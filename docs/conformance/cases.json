@@ -1808,6 +1808,28 @@
       "reference": "../reference/types.md#numeric-behavior"
     },
     {
+      "id": "signed_negation_checked_result",
+      "phase": "run",
+      "source": "sources/signed_negation_checked_result.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "127\nbefore overflow\n",
+        "panic": "P002",
+        "exit": 1
+      },
+      "reference": "../reference/types.md#numeric-behavior"
+    },
+    {
+      "id": "signed_negation_constant_overflow",
+      "phase": "check",
+      "source": "sources/signed_negation_constant_overflow.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E107"
+      },
+      "reference": "../reference/types.md#numeric-behavior"
+    },
+    {
       "id": "binary_effect_domains",
       "phase": "run",
       "source": "sources/binary_effect_domains.mwy",

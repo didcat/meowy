@@ -1,0 +1,9 @@
+debug : @"debug"
+
+n <int8> := -127
+saved : -n
+n = -128
+debug.print(saved)
+debug.print("before overflow")
+-n
+debug.print("unreachable")

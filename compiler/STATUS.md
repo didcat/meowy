@@ -64,12 +64,14 @@ All 578 scalar fact tests passed. Missing and dependent inputs retain their
 control boundaries. Out-of-width operands reject, and the checked result and
 bottom state publish together at exact budgets. Clippy passed.
 Native fixtures now cover a successful saved negation, a runtime overflow and
-the constant overflow diagnostic. Debug and release checks are pending.
+the constant overflow diagnostic. Both profiles matched the saved output and
+P002 at runtime, and E107 for the constant overflow. Adjacent unary cases
+passed and the two integer guard proof fixtures returned their pinned B001.
+The conformance catalog validates 549 fixtures and 37 reference records.
 
 ## Next steps
 
-1. Verify native results and overflow in both profiles. Refresh conformance
-   evidence and run the full repository gate.
+1. Update the compiler documentation and run the full repository gate.
 
 ## Validation
 
