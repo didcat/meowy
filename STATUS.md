@@ -2,11 +2,9 @@
 
 ## Active work
 
-Direct comparisons against compatible constants now narrow stable non-null
-integer locals on both branches. Nested matchers can establish a range, and
-short-circuit operators pass the selected range to their right operand. The
-next compiler slice carries those ranges through a compound condition into
-its enclosing matcher.
+The true edge of `&&` and the false edge of `||` carry integer bounds into the
+enclosing matcher. The digit guard admits exactly 0 through 9. The next slice
+qualifies and joins the possible paths on the other two logical edges.
 [Compiler handoff](compiler/STATUS.md#next-steps)
 
 ## Project handoff
@@ -25,9 +23,9 @@ define the remaining scope.
 
 ## Verification
 
-`make test LOG_DIR=build/verification-integer-guards` passed all 14 groups.
-The suite passed 3,917 library tests, 925 native tests and 86 Python tests. Runtime
-debug, release and sanitizer profiles each passed 100 regular cases plus subprocess
-probes. In debug and release, 521 required conformance cases passed, 21 pinned
-gaps remained and zero cases failed. Two of the gaps track integer guard
-proof queries. `make test-strict` requires every case to pass.
+`make test LOG_DIR=build/verification-compound-guards` passed all 14 groups.
+It passed 3,923 library tests, 925 native tests and 86 Python tests. The runtime
+passed 100 regular cases plus subprocess probes in each of debug, release and
+sanitizer builds. In debug and release, 522 required conformance cases passed,
+21 pinned gaps remained and zero failed. Two gaps track integer guard proof
+queries.

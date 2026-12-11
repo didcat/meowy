@@ -2589,9 +2589,17 @@ and a block's single qualified primary emission. The saved read must still
 identify the current version after the other operand finishes. A merged local
 without a unique version can be narrowed at the same snapshot. Reads of a
 stored boolean and proof-dependent decisions supply no integer constraint.
-Nested matcher arms retain each selected constraint. Combining the operand
-constraints of a logical result for an enclosing matcher remains open.
+Nested matcher arms retain each selected constraint.
+
+The true edge of `&&` and the false edge of `||` reuse the completed right
+operand's state in an enclosing matcher. That state includes the left-edge
+refinement and any right-hand writes. A final comparison further narrows a
+stable version, so `n >= 0 && n <= 9` admits the exact set 0 through 9 on its
+true edge. Groups and unchanged ascriptions preserve these histories across
+nested `&&` true edges and nested `||` false edges. The other outcomes use the
+joined logical result state.
 [Guard evaluation and writes](../../docs/conformance/sources/integer_guard_paths.mwy) ·
+[Compound guard writes](../../docs/conformance/sources/integer_compound_guard_writes.mwy) ·
 [Range proof obligation](../../docs/conformance/sources/proof_integer_guard_range.mwy) ·
 [Interior exclusion proof obligation](../../docs/conformance/sources/proof_integer_guard_exclusion.mwy)
 
