@@ -1,6 +1,8 @@
 use super::super::super::capture::tests::capture;
 use super::*;
 
+mod boundaries;
+
 #[test]
 pub(crate) fn projected_boolean_negation_reads_the_saved_primary_across_source_writes() {
     for (source, saved) in [

@@ -50,13 +50,14 @@ Result publication now reads the exact saved projected operand and rechecks
 the primary and scope before complementing it. All 560 scalar fact tests
 passed, including inline and ascribed stored primaries, later writes, bottom,
 bypasses and unsupported layouts. Clippy passed.
+All 564 scalar fact tests passed. Missing evidence stays unavailable, known
+dependencies propagate and stale evidence fails atomically. The projected
+observation and result each pass at exact work and storage limits.
 
 ## Next steps
 
-1. Verify missing projection facts, stale descriptors, control and exact budgets
-   in [negation snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/negation.rs).
-2. Verify native conformance in both profiles, refresh coverage and run the
-   full repository gate.
+1. Verify a native inline and stored projected negation across writes in debug
+   and release. Refresh coverage and run the full repository gate.
 
 ## Validation
 

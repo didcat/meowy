@@ -202,7 +202,13 @@ pub(crate) fn boolean_negation_observations_reject_changed_operand_and_result_ed
 
 #[test]
 pub(crate) fn boolean_negation_observations_reserve_exact_work_and_payload_before_publication() {
-    let (mut checker, reports, ports) = context(CODE);
+    for code in [CODE, PROJECTED] {
+        check_limits(code);
+    }
+}
+
+pub(super) fn check_limits(code: &str) {
+    let (mut checker, reports, ports) = context(code);
     let point = *checker.unaries.first_key_value().unwrap().0;
     let source = (point, &reports.effects[&point]);
     let span = Span::default();
@@ -211,6 +217,11 @@ pub(crate) fn boolean_negation_observations_reserve_exact_work_and_payload_befor
         .unwrap();
     let definitions = definitions::Definitions::default();
     let mut observed = Observations::new(&definitions);
+    let mut room = MAX_EDGES;
+    checker
+        .scalar_primary_observation(&reports, &graph, source, &mut observed, span, &mut room)
+        .unwrap();
+    let primaries = observed.primaries.clone();
     let mut parts = 2;
     let start = checker.flow.work;
     checker
@@ -221,6 +232,7 @@ pub(crate) fn boolean_negation_observations_reserve_exact_work_and_payload_befor
 
     for (room, short, pass) in [(1, 0, false), (2, 1, false), (2, 0, true)] {
         let mut observed = Observations::new(&definitions);
+        observed.primaries.clone_from(&primaries);
         let before = format!("{observed:?}");
         let mut parts = room;
         checker.flow.full = false;
