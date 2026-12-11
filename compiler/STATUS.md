@@ -53,7 +53,7 @@ source while the saved domain determines checked completion. Projection,
 operation and result are independently observed and share the work and
 storage limits.
 
-## Direct integer bitwise complement
+## Integer bitwise complement
 
 Direct `bits.not` maps the saved operand within its declared signed or
 unsigned width. Finite sets stay exact and interval endpoints reverse. The
@@ -62,25 +62,29 @@ receiver calls retain saved results after source writes. Operation and result
 observations qualify independently. Missing histories leave values unavailable,
 and known proof control propagates within the existing work and storage limits.
 
+Projected `bits.not` reads the saved step-zero primary of an inline emission
+or eligible immutable record. The same transfer uses that domain across source
+writes. Projection, operation and normal completion qualify independently,
+and missing histories keep the value unavailable.
+
 ## Next steps
 
-1. Qualify projected `bits.not` using the saved step-zero integer primary from
-   an inline emission or eligible immutable record. Verify exact domains,
-   source writes, independent observations and budgets. Add native conformance
-   evidence and run the full gate.
+1. Add a source case for inline emission and immutable-record operands to the
+   conformance catalog. Verify exact stdout in debug and release, regenerate
+   coverage and commit the native evidence.
+2. Update the foundation notes and both handoffs, then run the full gate and
+   commit the handoff with the results.
 
 ## Validation
 
-All 594 scalar fact tests passed, including every 8-bit complement, endpoints
-at every fixed width, independent stages, dependent and missing evidence,
-and atomic work and storage limits. The direct complement fixture and adjacent
-unary cases passed in debug and release. Both integer guard proof fixtures
-returned their pinned B001. The catalog validates 551 fixtures and 37 reference
-records.
+All 634 projected and scalar-fact tests passed, including saved sparse sets
+and intervals, ineligible primaries, independent stages, proof control and
+atomic work and storage limits. Rust formatting passed. Projected native
+conformance and the full gate are pending.
 
-The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
-It passed 3,987 library tests and 925 native tests. In debug and release,
-530 required conformance cases passed, 21 pinned gaps remained and zero failed.
+The preceding direct-complement gate passed all 14 groups on LLVM/Clang/LLD/ar
+23.1.5 and Rust 1.100.1. Both integer guard proof fixtures returned their pinned
+B001. There were 530 required conformance passes and 21 pinned gaps.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement
 and unary scalar analysis await human review.

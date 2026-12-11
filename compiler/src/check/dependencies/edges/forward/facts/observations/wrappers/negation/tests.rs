@@ -5,6 +5,7 @@ use super::*;
 pub(super) const CODE: &str = "f:(b<boolean>){!b}";
 pub(super) const PROJECTED: &str = "!({->true;->tag:7})";
 const COMPLEMENT: &str = "bits:@\"bits\";f:(n<uint8>){bits.not(n)}";
+const PROJECTED_COMPLEMENT: &str = "bits:@\"bits\";n<uint8>:7;bits.not({->n;->tag:true})";
 
 pub(super) fn omit_stage(graph: &mut graph::Graph<'_>, port: Port) {
     let node = graph.nodes.remove(&port).unwrap();
@@ -104,7 +105,14 @@ pub(crate) fn negation_observations_exclude_other_unary_operations() {
         panic!()
     };
     assert!(checker.unaries[projected_bits].primary);
-    let expected = [*direct, *signed, *bits, *projected, *projected_signed];
+    let expected = [
+        *direct,
+        *signed,
+        *bits,
+        *projected,
+        *projected_signed,
+        *projected_bits,
+    ];
     for &id in checker.unaries.keys() {
         assert_eq!(
             observed.sources.contains_key(&Port::Operation(id)),
@@ -116,7 +124,11 @@ pub(crate) fn negation_observations_exclude_other_unary_operations() {
 
 #[test]
 pub(crate) fn projected_negation_observations_check_independent_stages() {
-    for (code, route) in [(PROJECTED, Route::Next), (PROJECTED_SIGNED, Route::Checked)] {
+    for (code, route) in [
+        (PROJECTED, Route::Next),
+        (PROJECTED_SIGNED, Route::Checked),
+        (PROJECTED_COMPLEMENT, Route::Next),
+    ] {
         check_projected_stages(code, route);
     }
 }

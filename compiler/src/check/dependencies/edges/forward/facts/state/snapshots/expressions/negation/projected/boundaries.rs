@@ -1,7 +1,11 @@
 use super::super::super::primaries::boundaries::setup as primary_setup;
 use super::*;
 
-pub(super) fn setup(
+const BOOLEAN: &str = "x:=true;!({->x;->tag:7;x=false})";
+const COMPLEMENT: &str = r#"bits:@"bits";n<uint8>:=7;bits.not({->n;->tag:true;n=9})"#;
+
+fn setup(
+    source: &str,
     check: impl FnOnce(
         &mut Checker,
         &mut Snapshots,
@@ -10,25 +14,22 @@ pub(super) fn setup(
         &mut observations::Observations<'_, '_>,
     ),
 ) {
-    primary_setup(
-        "x:=true;!({->x;->tag:7;x=false})",
-        |checker, snapshots, port, primary, obs| {
-            let Port::Projection { point, step: 0 } = port else {
-                panic!()
-            };
-            snapshots
-                .primary_expression(port, &primary, obs, &mut checker.flow, Span::default())
-                .unwrap();
-            snapshots.parts += snapshots.expressions.remove(&point).unwrap().weight();
-            check(checker, snapshots, point, port, obs);
-        },
-    );
+    primary_setup(source, |checker, snapshots, port, primary, obs| {
+        let Port::Projection { point, step: 0 } = port else {
+            panic!()
+        };
+        snapshots
+            .primary_expression(port, &primary, obs, &mut checker.flow, Span::default())
+            .unwrap();
+        snapshots.parts += snapshots.expressions.remove(&point).unwrap().weight();
+        check(checker, snapshots, point, port, obs);
+    });
 }
 
 #[test]
 pub(crate) fn projected_boolean_negation_rejects_changed_primary_evidence_atomically() {
     for fault in 0..9 {
-        setup(|checker, snapshots, point, port, obs| {
+        setup(BOOLEAN, |checker, snapshots, point, port, obs| {
             let primary = obs.primaries.get_mut(&port).unwrap();
             let fact = snapshots.projections.get_mut(&port).unwrap();
             match fault {
@@ -65,9 +66,15 @@ pub(crate) fn projected_boolean_negation_rejects_changed_primary_evidence_atomic
 }
 
 #[test]
-pub(crate) fn projected_boolean_negation_keeps_missing_stage_and_scope_evidence_unavailable() {
+pub(crate) fn projected_unary_keeps_missing_stage_and_scope_evidence_unavailable() {
+    for source in [BOOLEAN, COMPLEMENT] {
+        check_missing_evidence(source);
+    }
+}
+
+fn check_missing_evidence(source: &str) {
     for missing in 0..4 {
-        setup(|checker, snapshots, point, port, obs| {
+        setup(source, |checker, snapshots, point, port, obs| {
             let input = obs.negations[&point];
             let mut source = (*input.source).clone();
             let primary = obs.primaries[&port];
@@ -112,8 +119,14 @@ pub(crate) fn projected_boolean_negation_keeps_missing_stage_and_scope_evidence_
 }
 
 #[test]
-pub(crate) fn projected_boolean_negation_preserves_known_projection_control() {
-    setup(|checker, snapshots, point, port, obs| {
+pub(crate) fn projected_unary_preserves_known_projection_control() {
+    let expected = Domain::integer(248, &mut Flow::default(), Span::default()).unwrap();
+    check_projection_control(BOOLEAN, Domain::boolean(false));
+    check_projection_control(COMPLEMENT, expected);
+}
+
+fn check_projection_control(source: &str, expected: Domain) {
+    setup(source, |checker, snapshots, point, port, obs| {
         let fact = snapshots.projections.get_mut(&port).unwrap();
         fact.value.as_mut().unwrap().control = true;
         let saved = format!("{fact:?}");
@@ -124,14 +137,20 @@ pub(crate) fn projected_boolean_negation_preserves_known_projection_control() {
         assert_eq!(control, Some(true));
         let value = snapshots.expressions[&point].value.as_ref().unwrap();
         assert!(value.control);
-        assert_eq!(value.domain, Domain::boolean(false));
+        assert_eq!(value.domain, expected);
         assert_eq!(format!("{:?}", snapshots.projections[&port]), saved);
     });
 }
 
 #[test]
-pub(crate) fn projected_boolean_negation_reserves_exact_result_work_and_storage() {
-    setup(|checker, snapshots, point, _, obs| {
+pub(crate) fn projected_unary_reserves_exact_result_work_and_storage() {
+    for source in [BOOLEAN, COMPLEMENT] {
+        check_result_limits(source);
+    }
+}
+
+fn check_result_limits(source: &str) {
+    setup(source, |checker, snapshots, point, _, obs| {
         let span = Span::default();
         let input = obs.negations[&point];
         let start = checker.flow.work;

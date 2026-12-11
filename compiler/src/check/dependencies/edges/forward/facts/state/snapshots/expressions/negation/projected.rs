@@ -45,6 +45,86 @@ pub(crate) fn projected_boolean_negation_reads_the_saved_primary_across_source_w
 }
 
 #[test]
+pub(crate) fn projected_integer_complement_preserves_saved_sets_and_intervals() {
+    let max = i128::from(u64::MAX);
+    for (source, input, expected) in [
+        (
+            concat!(
+                r#"bits:@"bits";invert:bits.not;f:(b<boolean>){"#,
+                "n<int8>:=-128;|b|n=3;v:invert({->n;->tag:true;n=7});n;v}"
+            ),
+            vec![-128, 3],
+            vec![-4, 127],
+        ),
+        (
+            concat!(
+                r#"bits:@"bits";invert:bits.not;f:(x<uint64>){n:=x;|n<=31|{"#,
+                "row:{->n;->tag:true};copy:row;n=7;",
+                "v:invert(copy~<{-><uint64>;tag<boolean>}>);n;v}}"
+            ),
+            (0..=31).collect(),
+            (max - 31..=max).collect(),
+        ),
+    ] {
+        let (mut checker, _, _, snapshots) = capture(source);
+        let (&point, op) = checker.unaries.first_key_value().unwrap();
+        assert_eq!(op.kind, UnaryKind::BitsNot);
+        assert!(op.primary, "{source}");
+        let span = Span::default();
+        let flow = &mut checker.flow;
+        let mut domain = |values: Vec<i128>| {
+            values.into_iter().fold(Domain::BOTTOM, |set, n| {
+                let value = Domain::integer(n, flow, span).unwrap();
+                set.join(&value, flow, span).unwrap()
+            })
+        };
+        let projection = Port::Projection { point, step: 0 };
+        let operand = snapshots.projections[&projection].value.as_ref().unwrap();
+        let result = snapshots.expressions[&point].value.as_ref().unwrap();
+        assert_eq!(operand.domain, domain(input), "{source}");
+        assert_eq!(result.domain, domain(expected), "{source}");
+        assert_eq!(result.origin, Some(Origin::Expression(op.owner, point)));
+        assert_ne!(result.origin, operand.origin);
+        assert_eq!((result.local, result.version), (None, None));
+
+        let after = snapshots.after(projection);
+        assert_eq!(snapshots.after(Port::Operation(point)), after);
+        assert_eq!(snapshots.after(Port::Normal(point)), after);
+        let mut reads = checker.local_reads.keys().rev();
+        let saved = snapshots.expressions[reads.next().unwrap()]
+            .value
+            .as_ref()
+            .unwrap();
+        let latest = snapshots.expressions[reads.next().unwrap()]
+            .value
+            .as_ref()
+            .unwrap();
+        assert_eq!(saved.domain, result.domain);
+        assert_eq!(saved.origin, result.origin);
+        assert_eq!(latest.domain, domain(vec![7]));
+        assert_ne!(latest.origin, operand.origin);
+    }
+}
+
+#[test]
+pub(crate) fn projected_integer_complement_keeps_unqualified_primaries_unavailable() {
+    for source in [
+        r#"bits:@"bits";bits.not({->7;->tag:=false})"#,
+        r#"bits:@"bits";bits.not({->7;->tag:"cat"})"#,
+    ] {
+        let (checker, _, _, snapshots) = capture(source);
+        let (&point, op) = checker.unaries.first_key_value().unwrap();
+        assert!(op.primary, "{source}");
+        assert!(
+            !snapshots
+                .projections
+                .contains_key(&Port::Projection { point, step: 0 })
+        );
+        assert!(!snapshots.expressions.contains_key(&point));
+    }
+}
+
+#[test]
 pub(crate) fn projected_boolean_negation_preserves_bottom_and_short_circuit_bypasses() {
     let (checker, _, _, snapshots) = capture("f:(n<never>){!({->true;->tag:7})}");
     let point = *checker.unaries.first_key_value().unwrap().0;
