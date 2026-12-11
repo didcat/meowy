@@ -31,9 +31,9 @@ impl Snapshots {
         };
         let [left, right] = op.inputs;
         let bitwise = op.integer_bitwise();
-        let addition = op.direct_integer_addition();
+        let arithmetic = op.direct_checked_integer();
         if input.point != point
-            || (bitwise.is_none() && addition.is_none() && !op.direct_scalar_comparison())
+            || (bitwise.is_none() && arithmetic.is_none() && !op.direct_scalar_comparison())
             || !op.result
             || left == right
             || op.inputs.contains(&point)
@@ -103,7 +103,7 @@ impl Snapshots {
                 } else if let (true, [Some(left), Some(right)], Some(dependent)) =
                     (entered, operands, control)
                 {
-                    let domain = match (addition, bitwise) {
+                    let domain = match (arithmetic, bitwise) {
                         (Some(kind), _) => {
                             left.domain
                                 .checked_integer(&right.domain, op.op, kind, flow, span)?
@@ -160,3 +160,6 @@ mod addition;
 
 #[cfg(test)]
 mod bitwise;
+
+#[cfg(test)]
+mod subtraction;

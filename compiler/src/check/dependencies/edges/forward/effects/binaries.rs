@@ -72,12 +72,12 @@ impl Observed {
         .then_some((op, kind))
     }
 
-    pub(in super::super) fn direct_integer_addition(&self) -> Option<ScalarKind> {
+    pub(in super::super) fn direct_checked_integer(&self) -> Option<ScalarKind> {
         let Class::Scalar(kind @ ScalarKind::Int { .. }) = self.types.result else {
             return None;
         };
 
-        (self.op == "+"
+        (matches!(self.op, "+" | "-")
             && self.plan.primary == [false; 2]
             && self.projected == [false; 2]
             && self.fields == [None; 2]

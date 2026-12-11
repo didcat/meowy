@@ -19,7 +19,7 @@ pub(crate) fn checked_addition_keeps_saved_left_values_and_successful_pairs() {
         let (_, Effect::Binary(op)) = &reports.effects[&point] else {
             panic!()
         };
-        assert!(op.plan.checked && op.direct_integer_addition().is_some());
+        assert!(op.plan.checked && op.direct_checked_integer().is_some());
         let span = Span::default();
         let low = Domain::integer(low, &mut checker.flow, span).unwrap();
         let high = Domain::integer(high, &mut checker.flow, span).unwrap();
