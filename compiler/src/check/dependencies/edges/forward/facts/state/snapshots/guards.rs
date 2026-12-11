@@ -5,7 +5,7 @@ use domain::Values;
 mod integers;
 mod logical;
 pub(super) use integers::Constraint;
-pub(super) use logical::Selected;
+pub(super) use logical::{Refinement, Selected};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Authority {

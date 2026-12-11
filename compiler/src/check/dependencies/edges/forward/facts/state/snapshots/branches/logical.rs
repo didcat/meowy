@@ -1,5 +1,5 @@
 use super::*;
-use guards::Selected;
+use guards::{Refinement, Selected};
 
 impl Snapshots {
     pub(super) fn selected_branch(
@@ -15,15 +15,18 @@ impl Snapshots {
             return Err(budget(span));
         }
         let Some(id) = selected.state else {
-            if selected.integer.is_some() || !selected.bypasses.is_empty() {
+            if selected.refinement.is_some() || !selected.bypasses.is_empty() {
                 return Err(invalid(span));
             }
             let after = self.states[before].restrict(FALSE, flow, span, self.room())?;
             return Ok((before, Some(after)));
         };
         let base = self.live_branch_state(id, owner, span)?;
-        let mut after = match selected.integer {
-            Some(test) => self.integer_state(test, id, taken, flow, span)?,
+        let mut after = match selected.refinement {
+            Some(Refinement::Boolean(read)) => {
+                self.refine_state(read, None, id, taken, flow, span)?
+            }
+            Some(Refinement::Integer(test)) => self.integer_state(test, id, taken, flow, span)?,
             None => None,
         };
         let mut used = after.as_ref().map_or(0, State::allocation);

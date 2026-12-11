@@ -43,6 +43,7 @@ impl Snapshots {
         };
         if row.owner != state.owner()
             || fact.owner != state.owner()
+            || row.before != before
             || row.after != before
             || scalar.control
             || scalar.domain != full
@@ -99,3 +100,6 @@ mod tests;
 
 #[cfg(test)]
 mod places;
+
+#[cfg(test)]
+mod logical;

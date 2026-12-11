@@ -1,16 +1,22 @@
 use super::*;
 use expressions::Scalar;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in super::super) enum Refinement {
+    Boolean(PointId),
+    Integer(Constraint),
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(in super::super) struct Selected {
     pub(in super::super) state: Option<usize>,
-    pub(in super::super) integer: Option<Constraint>,
+    pub(in super::super) refinement: Option<Refinement>,
     pub(in super::super) bypasses: Vec<usize>,
 }
 
 impl Selected {
     pub(super) fn weight(&self) -> usize {
-        1 + usize::from(self.integer.is_some()) + self.bypasses.len()
+        1 + usize::from(self.refinement.is_some()) + self.bypasses.len()
     }
 }
 
@@ -65,7 +71,7 @@ impl Snapshots {
             let Some((next, right)) = paths.right else {
                 return Ok(Some(Selected {
                     state: bypasses.pop(),
-                    integer: None,
+                    refinement: None,
                     bypasses,
                 }));
             };
@@ -77,14 +83,17 @@ impl Snapshots {
         if !selected {
             return Ok(None);
         }
-        let integer = if value.domain.values == Some(Values::Bool(3)) {
-            self.integer_constraint(owner, source, value, observations, flow, span)?
-        } else {
+        let refinement = if value.domain.values != Some(Values::Bool(3)) {
             None
+        } else if value.local.is_some() {
+            Some(Refinement::Boolean(source))
+        } else {
+            self.integer_constraint(owner, source, value, observations, flow, span)?
+                .map(Refinement::Integer)
         };
         Ok(Some(Selected {
             state: Some(state),
-            integer,
+            refinement,
             bypasses,
         }))
     }

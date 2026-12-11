@@ -30,12 +30,15 @@ current domain. Missing and dependent evidence must remain conservative.
 Direct branch refinement now constructs a state before the caller publishes it.
 All 30 branch regressions passed, including stale reads, merged versions and
 the existing work and storage limits.
+The selected guard now carries the boolean read's point and applies the shared
+check before the join. All 539 scalar fact tests passed, including nested and
+merged reads, copies, stored flags and the join with a skipped path.
 
 ## Next steps
 
-1. Qualify a terminal boolean read in [guard capture](src/check/dependencies/edges/forward/facts/state/snapshots/guards/logical.rs)
-   and apply it in [logical branch transfer](src/check/dependencies/edges/forward/facts/state/snapshots/branches/logical.rs).
-   Verify nested outcomes, merged versions, stored flags and exact budgets.
+1. Verify stale and unavailable reads in
+   [logical branch transfer](src/check/dependencies/edges/forward/facts/state/snapshots/branches/logical.rs).
+   Check exact guard metadata and branch work and storage limits.
 2. Run native conformance in both profiles, update compiler documentation and
    run the full repository gate.
 

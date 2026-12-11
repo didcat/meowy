@@ -63,8 +63,12 @@ pub(crate) fn compound_guards_preserve_replacement_values_and_skip_stale_reads()
             .values()
             .find(|guard| checker.points[guard.input.point].kind == PointKind::Match)
             .unwrap();
-        let saved = guard.selected[arm].as_ref().unwrap().integer.unwrap().read;
-        let saved = snapshots.expressions[&saved].value.as_ref().unwrap();
+        let Some(guards::Refinement::Integer(test)) =
+            guard.selected[arm].as_ref().unwrap().refinement
+        else {
+            panic!()
+        };
+        let saved = snapshots.expressions[&test.read].value.as_ref().unwrap();
         let Some(View::Known(state)) = snapshots.before(Port::Entry(guard.input.arms[arm])) else {
             panic!()
         };
