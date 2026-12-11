@@ -1,6 +1,8 @@
 use super::super::super::capture::tests::capture;
 use super::*;
 
+mod boundaries;
+
 pub(super) fn matcher<'a>(
     checker: &Checker,
     snapshots: &'a Snapshots,
