@@ -38,16 +38,44 @@ impl Checker {
                 span,
             )?;
         }
-        if !op.operation {
-            return Ok(());
+        if !self.flow.spend(8) {
+            return Err(budget(span));
         }
-        if observations.sources.contains_key(&operation)
-            || observations.forwarded.contains_key(&operation)
+        if observations.negations.contains_key(&point)
+            || observations.comparisons.contains_key(&point)
+            || [operation, result].iter().any(|port| {
+                observations.sources.contains_key(port)
+                    || observations.forwarded.contains_key(port)
+                    || observations.logical.contains_key(port)
+            })
         {
             return Err(invalid(span));
         }
-        let left = parts.checked_sub(1).ok_or_else(|| budget(span))?;
-        observations.sources.insert(operation, source);
+        let left = parts
+            .checked_sub(usize::from(op.operation) + usize::from(op.result))
+            .ok_or_else(|| budget(span))?;
+        if op.result {
+            let control = super::super::super::super::controls::dependency(
+                point,
+                *owner,
+                op.control,
+                &self.points,
+                &self.branch_inputs,
+                &mut self.flow,
+            )
+            .map_err(|error| error.diagnostic("boolean negation", span))?;
+            observations.negations.insert(
+                point,
+                Negation {
+                    point,
+                    source,
+                    control,
+                },
+            );
+        }
+        if op.operation {
+            observations.sources.insert(operation, source);
+        }
         *parts = left;
         Ok(())
     }

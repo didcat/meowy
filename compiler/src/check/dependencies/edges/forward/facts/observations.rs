@@ -19,6 +19,13 @@ pub(super) use slots::Slot;
 pub(super) use wrappers::Forward;
 pub(super) use wrappers::Primary;
 
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Negation<'a> {
+    pub(super) point: PointId,
+    pub(super) source: &'a (usize, Effect),
+    pub(super) control: Option<bool>,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Receiver<'a> {
     Scalar(crate::check::dependencies::bodies::Scalar),
@@ -47,6 +54,7 @@ pub(super) struct Observations<'a, 'd> {
     pub(super) guards: guards::Inputs,
     pub(super) logical: HashMap<Port, Logical>,
     pub(super) comparisons: HashMap<PointId, Comparison<'a>>,
+    pub(super) negations: HashMap<PointId, Negation<'a>>,
     pub(super) calls: Option<&'d super::super::arguments::Mutations>,
     pub(super) call_controls: HashMap<Port, Option<bool>>,
     pub(super) scopes: HashMap<hir::BlockId, scopes::Scope>,
@@ -116,6 +124,7 @@ impl<'a, 'd> Observations<'a, 'd> {
             guards: guards::Inputs::new(),
             logical: HashMap::new(),
             comparisons: HashMap::new(),
+            negations: HashMap::new(),
             calls: None,
             call_controls: HashMap::new(),
             scopes: HashMap::new(),

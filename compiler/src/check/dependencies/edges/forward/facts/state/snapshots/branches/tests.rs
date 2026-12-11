@@ -112,7 +112,7 @@ pub(crate) fn scalar_branches_keep_unknown_dependencies_and_unreached_predecesso
 #[test]
 pub(crate) fn scalar_branches_do_not_restore_facts_under_incomplete_guard_evidence() {
     for source in [
-        "x:=0;flag:=false;|(!flag)|x=1;after:x",
+        "x:=0;|!(1.0==1.0)|x=1;after:x",
         "x:=0;flag:1.0==1.0;|flag|x=1;after:x",
     ] {
         let (checker, _, _, snapshots) = capture(source);

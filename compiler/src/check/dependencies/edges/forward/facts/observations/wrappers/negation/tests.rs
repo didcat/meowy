@@ -43,6 +43,12 @@ pub(crate) fn boolean_negation_observations_validate_independent_stages() {
         if let Some(source) = source {
             assert!(std::ptr::eq(*source, &reports.effects[&point]));
         }
+        let negation = observed.negations.get(&point);
+        assert_eq!(negation.is_some(), result);
+        if let Some(negation) = negation {
+            assert_eq!((negation.point, negation.control), (point, Some(false)));
+            assert!(std::ptr::eq(negation.source, &reports.effects[&point]));
+        }
     }
 }
 
@@ -66,6 +72,7 @@ pub(crate) fn boolean_negation_observations_exclude_projections_and_other_unary_
             observed.sources.contains_key(&Port::Operation(id)),
             id == point
         );
+        assert_eq!(observed.negations.contains_key(&id), id == point);
     }
 }
 
@@ -103,7 +110,7 @@ pub(crate) fn boolean_negation_observations_reserve_exact_work_and_payload_befor
         .unwrap();
     let definitions = definitions::Definitions::default();
     let mut observed = Observations::new(&definitions);
-    let mut parts = 1;
+    let mut parts = 2;
     let start = checker.flow.work;
     checker
         .scalar_negation_observation(&graph, source, &mut observed, span, &mut parts)
@@ -111,7 +118,7 @@ pub(crate) fn boolean_negation_observations_reserve_exact_work_and_payload_befor
     let cost = checker.flow.work - start;
     assert_eq!(parts, 0);
 
-    for (room, short, pass) in [(0, 0, false), (1, 1, false), (1, 0, true)] {
+    for (room, short, pass) in [(1, 0, false), (2, 1, false), (2, 0, true)] {
         let mut observed = Observations::new(&definitions);
         let before = format!("{observed:?}");
         let mut parts = room;
@@ -126,6 +133,7 @@ pub(crate) fn boolean_negation_observations_reserve_exact_work_and_payload_befor
                 observed.sources[&Port::Operation(point)],
                 source.1
             ));
+            assert!(std::ptr::eq(observed.negations[&point].source, source.1));
         } else {
             assert!(result.unwrap_err().message.contains("budget"));
             assert_eq!(parts, room);

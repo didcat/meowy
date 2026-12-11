@@ -9,6 +9,7 @@ mod conversions;
 mod equality;
 mod forwarded;
 mod logical;
+mod negation;
 mod primaries;
 mod reads;
 mod receivers;
@@ -54,6 +55,28 @@ impl Snapshots {
         let Port::Normal(point) = port else {
             return Ok(Some(false));
         };
+        if !observations.negations.is_empty() {
+            if !flow.spend(1) {
+                return Err(budget(span));
+            }
+            if let Some(input) = observations.negations.get(&point) {
+                let Effect::Unary(op) = &input.source.1 else {
+                    return Err(invalid(span));
+                };
+                let source = observations.sources.get(&Port::Operation(point));
+                if source.is_some() != op.operation
+                    || source.is_some_and(|source| !std::ptr::eq(*source, input.source))
+                    || observations.sources.contains_key(&port)
+                    || observations.forwarded.contains_key(&port)
+                    || observations.logical.contains_key(&port)
+                    || observations.records.contains_key(&point)
+                    || observations.comparisons.contains_key(&point)
+                {
+                    return Err(invalid(span));
+                }
+                return self.negation_expression(point, input, flow, span);
+            }
+        }
         if !observations.comparisons.is_empty() {
             if !flow.spend(1) {
                 return Err(budget(span));

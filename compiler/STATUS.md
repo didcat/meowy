@@ -39,15 +39,17 @@ limits. Clippy passed.
 Comparisons and integer guards now use the shared scalar operand lookup. Its
 history checks and publication behavior are unchanged. All 547 scalar fact
 tests passed again.
+Normal negation results now complement their saved boolean domains with fresh
+origins and retain known control. All 550 scalar fact tests passed, including
+copies, branches and bypass paths. Clippy passed.
 
 ## Next steps
 
-1. Publish the complemented domain in
-   [expression snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions.rs).
-   Verify both boolean values, full and bottom domains, a fresh origin, missing
-   evidence and control propagation through ordinary consumers.
-2. Verify exact publication budgets and native behavior, update conformance
-   evidence and run the full repository gate.
+1. Verify [negation snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/negation.rs)
+   under stale or missing histories, dependent control, partial stages and
+   exact publication budgets.
+2. Run the native conformance cases, update evidence and documentation and run
+   the full repository gate.
 
 ## Validation
 
