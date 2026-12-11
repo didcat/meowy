@@ -66,6 +66,25 @@ impl Domain {
         })
     }
 
+    #[cfg(test)]
+    pub(super) fn negate_signed(&self, bits: u32, flow: &mut Flow, span: Span) -> Result<Self> {
+        let kind = ScalarKind::Int { bits, signed: true };
+        let declared = Self::scalar(kind, flow, span)?.ok_or_else(|| invalid(span))?;
+        if !self.fits(&declared, flow, span)? {
+            return Err(invalid(span));
+        }
+        let Some(Values::Int(values)) = &self.values else {
+            return Ok(Self::BOTTOM);
+        };
+        let Some(Values::Int(bounds)) = &declared.values else {
+            return Err(invalid(span));
+        };
+        Ok(Self {
+            values: values.negate_signed(bounds, flow, span)?.map(Values::Int),
+            null: false,
+        })
+    }
+
     pub(super) fn valid(&self) -> bool {
         match &self.values {
             None => true,
@@ -139,5 +158,7 @@ pub(super) fn invalid(span: Span) -> Diagnostic {
 
 #[cfg(test)]
 mod boundaries;
+#[cfg(test)]
+mod negation;
 #[cfg(test)]
 mod tests;

@@ -38,13 +38,28 @@ eligible immutable record. Later writes to the source local preserve that
 saved operand. Projection, operation and result each require independent
 observations, and unavailable stages supply no operand or result domain.
 
+## Direct signed integer negation
+
+The active slice maps saved non-null signed integer domains through `-` at the
+checked result edge. The signed minimum contributes no result. A known,
+independent all-overflow operand makes the normal successor bottom. Keep the
+operand and operation histories, known proof control, and the existing work
+and storage limits.
+The signed domain transfer is available to unit tests before snapshot wiring.
+It validates the width, omits its minimum and canonicalizes the remaining
+values. Four domain tests passed, including all `int8` singletons, all signed
+widths, malformed inputs and exact work limits.
+
 ## Next steps
 
-1. Qualify direct signed integer `-` at its checked result edge in
-   [unary effects](src/check/dependencies/edges/forward/effects/unary.rs) and
-   map its saved domain in [scalar facts](src/check/dependencies/edges/forward/facts/domain.rs).
-   Verify finite and interval domains, the overflowing signed minimum,
-   missing histories and exact budgets.
+1. Qualify the direct operation and checked result edge in
+   [negation observations](src/check/dependencies/edges/forward/facts/observations/wrappers/negation.rs).
+   Verify partial observations, edge identity and existing boolean behavior.
+2. Publish the signed result and bottom successor atomically in
+   [negation snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/negation.rs).
+   Verify saved operands, fresh origins, proof control and exact budgets.
+3. Verify native results and overflow in both profiles. Refresh conformance
+   evidence and run the full repository gate.
 
 ## Validation
 

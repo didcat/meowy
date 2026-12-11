@@ -94,6 +94,32 @@ impl Integers {
         }
     }
 
+    #[cfg(test)]
+    pub(super) fn negate_signed(
+        &self,
+        bounds: &Self,
+        flow: &mut Flow,
+        span: Span,
+    ) -> Result<Option<Self>> {
+        if !flow.spend(self.weight() + 1) {
+            return Err(budget(span));
+        }
+        let (min, _) = bounds.bounds();
+        match self {
+            Self::Set(values) => {
+                let result: Vec<_> = values
+                    .iter()
+                    .rev()
+                    .copied()
+                    .filter(|&n| n != min)
+                    .map(|n| -n)
+                    .collect();
+                Ok((!result.is_empty()).then_some(Self::Set(result)))
+            }
+            Self::Interval(low, high) => Self::interval(-*high, -(*low).max(min + 1), flow, span),
+        }
+    }
+
     pub(in super::super) fn compare(
         &self,
         other: &Self,
