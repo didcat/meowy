@@ -7,9 +7,6 @@
 Direct checked integer subtraction is the active compiler slice. Its completion
 criteria are in the [compiler handoff](compiler/STATUS.md#next-steps).
 
-The roadmap and navigation passed `python3 -B tools/verify.py`. The root
-maintenance rules in `AGENTS.md` are next.
-
 ## Project handoff
 
 | Area | Current state and outstanding work |
@@ -32,3 +29,6 @@ The runtime passed 100 regular cases plus subprocess probes in each of debug,
 release and sanitizer builds. In debug and release, 535 required conformance
 cases passed, 21 pinned gaps remained and zero failed. Two gaps track integer
 guard proof queries.
+
+`python3 -B tools/verify.py --keep-going` passed all four documentation and
+tooling checks for the roadmap and maintenance rules.

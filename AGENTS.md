@@ -11,11 +11,11 @@
 
 ## Planning and development
 
-- Read `STATUS.md` before working. Compiler changes must also follow `compiler/AGENTS.md` and `compiler/STATUS.md`.
+- Read [ROADMAP.md](ROADMAP.md) and [STATUS.md](STATUS.md) before working. Compiler changes must also follow `compiler/AGENTS.md` and `compiler/STATUS.md`.
 - When assigned a specific task or placed in a focused branch, prioritize that assignment over the general backlog. Do not resume unrelated work from STATUS.
 - Treat `COMPILER.md` as the compiler implementation plan and `docs/reference/` as the language contract.
-- When no specific task is assigned, resume unfinished implementation work from STATUS before selecting another feature.
-- Select features based on dependencies, existing implementation and outstanding requirements. Plan only the active feature.
+- When no specific task is assigned, resume the first unfinished step in the relevant STATUS. Use `ROADMAP.md` to select the next eligible milestone when STATUS has no next step.
+- Select features based on dependencies, existing implementation and outstanding requirements. Keep detailed implementation plans scoped to active work.
 - Define concrete completion criteria and small, independently verifiable implementation slices.
 - Before implementing a multi-part change, record a short, dependency-ordered implementation and commit plan in the relevant STATUS.
 - Do not create release plans, roadmaps, additional trackers or planning documents unless explicitly requested.
@@ -100,6 +100,13 @@
 - Do not commit secrets, temporary files, installed dependencies, local configuration or unintended build output.
 - Do not bump versions, create tags, push, publish, deploy or send messages to others without explicit user authorization.
 - Report individual commits in the final handoff.
+
+## Roadmap
+
+- Track project milestones in `ROADMAP.md`. Use literal `- [?]` for active work, `- [x]` for done work and `- [ ]` for todo work.
+- Mark the selected slice active when work starts. Update `ROADMAP.md` and the relevant STATUS together when work starts, pauses or completes.
+- Mark an item done after its stated scope and required checks are complete. Record completed bootstrap or prototype slices at their verified scope and keep broader milestones open until qualified.
+- Link roadmap items to the relevant plan, contract or evidence. Keep implementation details, blockers, validation and concrete next steps in STATUS.
 
 ## Status and handoff
 
