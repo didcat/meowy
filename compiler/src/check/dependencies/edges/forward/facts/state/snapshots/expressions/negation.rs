@@ -7,6 +7,7 @@ impl Snapshots {
         &mut self,
         point: PointId,
         input: &observations::Negation<'_>,
+        observations: &observations::Observations<'_, '_>,
         flow: &mut Flow,
         span: Span,
     ) -> Result<Option<bool>> {
@@ -17,10 +18,12 @@ impl Snapshots {
             return Err(invalid(span));
         };
         let operation = Port::Operation(point);
+        let port = op.boolean_not_operand(point).ok_or_else(|| invalid(span))?;
+        let projection = Port::Projection { point, step: 0 };
         if input.point != point
-            || op.boolean_not_operand(point) != Some(Port::Normal(op.input))
             || !op.result
             || op.input == point
+            || op.projected != self.rows.contains_key(&projection)
             || op.operation != self.rows.contains_key(&operation)
             || op.control && input.control != Some(true)
         {
@@ -28,7 +31,7 @@ impl Snapshots {
         }
         let row = self.expression_history(*owner, operation, Port::Normal(point), span)?;
         if op.operation {
-            self.expression_history(*owner, Port::Normal(op.input), operation, span)?;
+            self.expression_history(*owner, port, operation, span)?;
         }
         let entry = Port::Entry(op.input);
         let entered = if self.rows.contains_key(&entry) {
@@ -37,9 +40,39 @@ impl Snapshots {
         } else {
             false
         };
-        let operand = self.scalar_operand(*owner, Port::Normal(op.input), span)?;
+        let operand = self.scalar_operand(*owner, port, span)?;
+        let operand = if op.primary {
+            if !flow.spend(8) {
+                return Err(budget(span));
+            }
+            let primary = observations
+                .primaries
+                .get(&port)
+                .ok_or_else(|| invalid(span))?;
+            if !op.projected
+                || primary.owner != *owner
+                || primary.input != op.input
+                || primary.control != op.control
+                || operand.is_some_and(|value| value.local.is_some() || value.version.is_some())
+            {
+                return Err(invalid(span));
+            }
+            self.expression_history(*owner, Port::Normal(op.input), port, span)?;
+            let scope = observations.scopes.get(&primary.block);
+            if scope.is_some_and(|scope| {
+                scope.owner != *owner || scope.scalar.kind != op.ty || scope.scalar.nullable
+            }) {
+                return Err(invalid(span));
+            }
+            operand.filter(|_| scope.is_some())
+        } else {
+            operand
+        };
         let control = history::combine(input.control, row.control);
-        let mut control = history::combine(control, operand.map(|value| value.control));
+        let operand_control = operand
+            .filter(|value| !op.primary || value.domain != Domain::BOTTOM)
+            .map(|value| value.control);
+        let mut control = history::combine(control, operand_control);
         let domain = match row.after {
             Value::Missing => None,
             Value::Known(id) => {
@@ -89,3 +122,6 @@ mod tests;
 
 #[cfg(test)]
 mod boundaries;
+
+#[cfg(test)]
+mod projected;

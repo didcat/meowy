@@ -78,7 +78,10 @@ pub(crate) fn boolean_negation_observations_exclude_other_unary_operations() {
             observed.sources.contains_key(&Port::Operation(id)),
             id == direct || id == projected
         );
-        assert_eq!(observed.negations.contains_key(&id), id == direct);
+        assert_eq!(
+            observed.negations.contains_key(&id),
+            id == direct || id == projected
+        );
     }
 }
 
@@ -127,7 +130,11 @@ pub(crate) fn projected_boolean_negation_observations_check_independent_stages()
         if let Some(source) = source {
             assert!(std::ptr::eq(*source, &reports.effects[&point]));
         }
-        assert!(!observed.negations.contains_key(&point));
+        let negation = observed.negations.get(&point);
+        assert_eq!(negation.is_some(), projected && result);
+        if let Some(negation) = negation {
+            assert!(std::ptr::eq(negation.source, &reports.effects[&point]));
+        }
     }
 }
 

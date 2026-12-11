@@ -46,12 +46,15 @@ Projected boolean negation now qualifies its checked edges and preserves state
 through an observed operation with matching primary evidence. All 557 scalar
 fact tests passed, including independent stages and stale primary evidence.
 Clippy passed.
+Result publication now reads the exact saved projected operand and rechecks
+the primary and scope before complementing it. All 560 scalar fact tests
+passed, including inline and ascribed stored primaries, later writes, bottom,
+bypasses and unsupported layouts. Clippy passed.
 
 ## Next steps
 
-1. Publish the complemented domain from the saved projection in
-   [negation snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/negation.rs).
-   Test writes, origins, control and exact budgets.
+1. Verify missing projection facts, stale descriptors, control and exact budgets
+   in [negation snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/negation.rs).
 2. Verify native conformance in both profiles, refresh coverage and run the
    full repository gate.
 

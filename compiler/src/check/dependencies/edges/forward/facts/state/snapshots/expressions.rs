@@ -74,7 +74,7 @@ impl Snapshots {
                 {
                     return Err(invalid(span));
                 }
-                return self.negation_expression(point, input, flow, span);
+                return self.negation_expression(point, input, observations, flow, span);
             }
         }
         if !observations.comparisons.is_empty() {

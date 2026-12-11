@@ -73,11 +73,10 @@ impl Checker {
         {
             return Err(invalid(span));
         }
-        let publish_result = op.result && !op.primary;
         let left = parts
-            .checked_sub(usize::from(op.operation) + usize::from(publish_result))
+            .checked_sub(usize::from(op.operation) + usize::from(op.result))
             .ok_or_else(|| budget(span))?;
-        if publish_result {
+        if op.result {
             let control = super::super::super::super::controls::dependency(
                 point,
                 *owner,

@@ -61,8 +61,16 @@ pub(crate) fn boolean_negation_snapshots_require_operation_and_keep_stopped_inpu
         source: &reports.effects[&point],
         control: Some(false),
     };
+    let definitions = definitions::Definitions::default();
+    let observations = observations::Observations::new(&definitions);
     let control = snapshots
-        .negation_expression(point, &input, &mut checker.flow, Span::default())
+        .negation_expression(
+            point,
+            &input,
+            &observations,
+            &mut checker.flow,
+            Span::default(),
+        )
         .unwrap();
     assert_eq!(control, None);
     assert!(snapshots.expressions[&point].value.is_none());
@@ -77,6 +85,8 @@ pub(crate) fn boolean_negation_snapshots_require_operation_and_keep_stopped_inpu
 
 #[test]
 pub(crate) fn boolean_negation_snapshots_reject_stale_and_nonboolean_histories_atomically() {
+    let definitions = definitions::Definitions::default();
+    let observations = observations::Observations::new(&definitions);
     for fault in 0..6 {
         let (mut checker, reports, mut snapshots, point) = setup();
         let unary = &checker.unaries[&point];
@@ -109,7 +119,13 @@ pub(crate) fn boolean_negation_snapshots_reject_stale_and_nonboolean_histories_a
         }
         let saved = format!("{snapshots:?}");
         let error = snapshots
-            .negation_expression(point, &input, &mut checker.flow, Span::default())
+            .negation_expression(
+                point,
+                &input,
+                &observations,
+                &mut checker.flow,
+                Span::default(),
+            )
             .unwrap_err();
         assert!(error.message.contains("identity"), "{fault}");
         assert_eq!(format!("{snapshots:?}"), saved);
@@ -125,9 +141,11 @@ pub(crate) fn boolean_negation_snapshots_publish_only_at_exact_work_and_storage_
         control: Some(false),
     };
     let span = Span::default();
+    let definitions = definitions::Definitions::default();
+    let observations = observations::Observations::new(&definitions);
     let start = checker.flow.work;
     snapshots
-        .negation_expression(point, &input, &mut checker.flow, span)
+        .negation_expression(point, &input, &observations, &mut checker.flow, span)
         .unwrap();
     let cost = checker.flow.work - start;
     let expected = snapshots.expressions.remove(&point).unwrap();
@@ -142,7 +160,8 @@ pub(crate) fn boolean_negation_snapshots_publish_only_at_exact_work_and_storage_
         checker.flow.full = false;
         checker.flow.work = crate::flow::MAX_PROOF_WORK - cost + short;
         let saved = format!("{snapshots:?}");
-        let result = snapshots.negation_expression(point, &input, &mut checker.flow, span);
+        let result =
+            snapshots.negation_expression(point, &input, &observations, &mut checker.flow, span);
         if pass {
             assert_eq!(result.unwrap(), Some(false));
             assert_eq!(snapshots.expressions[&point], expected);
