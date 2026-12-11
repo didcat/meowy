@@ -1,6 +1,14 @@
 use super::{super::tests::context, *};
 
 pub(super) const CODE: &str = "a<boolean><null>:true;b<boolean><null>:null;a!=b";
+const BITWISE: &str = r#"bits:@"bits";x<uint8>:3;combine:bits.xor;x.(combine,5)"#;
+
+#[test]
+pub(crate) fn direct_bitwise_observations_check_partial_stages_and_atomic_budgets() {
+    check_stale_edges(BITWISE);
+    check_partial_stages(BITWISE);
+    check_payload_limits(BITWISE);
+}
 
 #[test]
 pub(crate) fn integer_ordering_has_the_same_direct_operand_and_result_edges() {
@@ -32,8 +40,12 @@ pub(crate) fn integer_ordering_has_the_same_direct_operand_and_result_edges() {
 
 #[test]
 pub(crate) fn boolean_equality_observations_reject_stale_input_operation_and_result_edges() {
+    check_stale_edges(CODE);
+}
+
+fn check_stale_edges(code: &str) {
     for step in 0..4 {
-        let (mut checker, reports, ports) = context(CODE);
+        let (mut checker, reports, ports) = context(code);
         let (&point, op) = checker.binaries.first_key_value().unwrap();
         let [left, right] = op.inputs;
         let definitions = definitions::Definitions::default();
@@ -60,8 +72,12 @@ pub(crate) fn boolean_equality_observations_reject_stale_input_operation_and_res
 
 #[test]
 pub(crate) fn boolean_equality_observations_validate_partial_stages_and_exact_work() {
+    check_partial_stages(CODE);
+}
+
+fn check_partial_stages(code: &str) {
     for (operation, result) in [(true, false), (false, true), (true, true)] {
-        let (mut checker, mut reports, ports) = context(CODE);
+        let (mut checker, mut reports, ports) = context(code);
         let (&point, op) = checker.binaries.first_key_value().unwrap();
         let inputs = op.inputs;
         let owner = op.owner;
@@ -122,7 +138,11 @@ pub(crate) fn boolean_equality_observations_validate_partial_stages_and_exact_wo
 
 #[test]
 pub(crate) fn boolean_equality_observations_reserve_both_stages_before_publishing() {
-    let (mut checker, reports, ports) = context(CODE);
+    check_payload_limits(CODE);
+}
+
+fn check_payload_limits(code: &str) {
+    let (mut checker, reports, ports) = context(code);
     let point = *checker.binaries.first_key_value().unwrap().0;
     let source = (point, &reports.effects[&point]);
     let span = Span::default();

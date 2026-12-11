@@ -2,6 +2,8 @@ use super::super::super::capture::tests::capture;
 use super::*;
 use crate::check::dependencies::ScalarKind;
 
+mod boundaries;
+
 #[test]
 pub(crate) fn direct_bitwise_results_use_both_saved_operands_across_writes() {
     for (name, expected) in [

@@ -140,4 +140,34 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    pub(crate) fn integer_bitwise_domains_reject_invalid_operands_in_either_position() {
+        let mut flow = Flow::default();
+        let span = Span::default();
+        let kind = ScalarKind::Int {
+            bits: 8,
+            signed: false,
+        };
+        let value = integer_domain(Integers::Set(vec![7]));
+        let mut nullable = value.clone();
+        nullable.null = true;
+
+        for bad in [
+            Domain::boolean(false),
+            nullable,
+            integer_domain(Integers::Set(vec![-1])),
+            integer_domain(Integers::Interval(0, 256)),
+            integer_domain(Integers::Set(vec![7, 7])),
+        ] {
+            for (left, right) in [(&bad, &value), (&value, &bad), (&Domain::BOTTOM, &bad)] {
+                assert!(
+                    left.bitwise_integer(right, BitOp::Xor, kind, &mut flow, span)
+                        .unwrap_err()
+                        .message
+                        .contains("identity")
+                );
+            }
+        }
+    }
 }

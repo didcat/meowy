@@ -73,20 +73,20 @@ Direct `bits.and`, `bits.or` and `bits.xor` use the saved signed or unsigned
 operands in evaluation order. Finite pairs produce a canonical exact set or
 its hull. An interval operand yields the full declared result domain. An
 ordinary completion preserves storage and gives the result a fresh origin.
+Partial histories leave values unavailable, and known proof control propagates.
+Observation and result publication respect the existing work and storage limits.
 
 ## Next steps
 
-1. Verify partial observations, unknown and dependent histories, and exact
-   work and storage limits in the observation and snapshot boundary tests.
-2. Add native conformance for the resolved bit functions, verify both profiles
+1. Add native conformance for the resolved bit functions, verify both profiles
    and commit the case and regenerated evidence. Update the handoffs and run
    the full gate before committing the documentation.
 
 ## Validation
 
-All 606 scalar fact and intrinsic tests passed, along with Clippy. They cover signed
-and unsigned finite pairs at each width, set and hull results, the interval
-fallback and a write during the right operand of a receiver call.
+All 612 scalar fact and intrinsic tests passed, along with Clippy. They cover
+signed and unsigned finite pairs, interval fallback, saved operands, partial and
+dependent evidence, stopped inputs and exact work and storage limits.
 
 All 634 focused projected and scalar-fact tests passed, including saved sparse
 sets and intervals, ineligible primaries, independent stages, proof control and
