@@ -2591,15 +2591,24 @@ without a unique version can be narrowed at the same snapshot. Reads of a
 stored boolean and proof-dependent decisions supply no integer constraint.
 Nested matcher arms retain each selected constraint.
 
-The true edge of `&&` and the false edge of `||` reuse the completed right
-operand's state in an enclosing matcher. That state includes the left-edge
-refinement and any right-hand writes. A final comparison further narrows a
-stable version, so `n >= 0 && n <= 9` admits the exact set 0 through 9 on its
-true edge. Groups and unchanged ascriptions preserve these histories across
-nested `&&` true edges and nested `||` false edges. The other outcomes use the
-joined logical result state.
+Enclosing matchers join the operand histories that can produce each outcome.
+The true edge of `&&` and the false edge of `||` use the completed right
+operand's state. The other two edges can also use the state where the left
+operand skipped the right operand. The evaluated state includes the left-edge
+refinement and right-hand writes. A terminal comparison narrows the integer
+only while its saved read still identifies the current version.
+
+For example, `n >= 0 && n <= 9` admits exactly 0 through 9 on its true edge.
+The true edge of `n == 1 || n == 5` and the false edge of `n != 1 && n != 5`
+admit exactly 1 and 5. Transparent wrappers preserve the histories of nested
+logical conditions. Joins retain exact sets within the domain limit and discard
+unique versions when the paths disagree. Missing or dependent evidence remains
+conservative.
+Branch transfer reserves the work and storage for the entire join before
+publishing its result.
 [Guard evaluation and writes](../../docs/conformance/sources/integer_guard_paths.mwy) ·
 [Compound guard writes](../../docs/conformance/sources/integer_compound_guard_writes.mwy) ·
+[Alternate guard outcomes](../../docs/conformance/sources/integer_guard_alternatives.mwy) ·
 [Range proof obligation](../../docs/conformance/sources/proof_integer_guard_range.mwy) ·
 [Interior exclusion proof obligation](../../docs/conformance/sources/proof_integer_guard_exclusion.mwy)
 
