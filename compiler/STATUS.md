@@ -33,13 +33,26 @@ a fresh origin. Missing histories remain unavailable, bottom stays empty and
 known proof dependencies propagate. Stage qualification and fact publication
 share the scalar work and storage limits.
 
+## Projected boolean negation
+
+The active slice complements a qualified step-zero boolean primary. The result
+uses the saved projected value even when a later write changes its original
+source. Keep projection, operation and result observations independent and
+preserve unavailable values, bottom, control and exact publication limits.
+The saved operand check now accepts normal and projection ports. Its focused
+regression verifies exact projection ownership and the missing fact and row
+cases. All 555 scalar fact tests passed.
+
 ## Next steps
 
-1. Qualify `!` on a projected boolean primary through
-   [unary observation](src/check/dependencies/edges/forward/facts/observations/wrappers/negation.rs)
-   and [primary snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/primaries.rs).
-   Verify the independent projection, operation and result stages and the
-   exact saved boolean domain after writes.
+1. Qualify projected boolean `!` in
+   [unary observation](src/check/dependencies/edges/forward/facts/observations/wrappers/negation.rs).
+   Verify each stage, matching primary evidence and operation passthrough.
+2. Publish the complemented domain from the saved projection in
+   [negation snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/negation.rs).
+   Test writes, origins, control and exact budgets.
+3. Verify native conformance in both profiles, refresh coverage and run the
+   full repository gate.
 
 ## Validation
 

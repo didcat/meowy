@@ -2,6 +2,32 @@ use super::super::super::capture::tests::{capture, capture_with};
 use super::*;
 
 #[test]
+pub(crate) fn primary_operands_use_the_qualified_projection_row_and_fact() {
+    for fault in 0..4 {
+        let (_, _, _, mut snapshots) = capture("!({->true;->tag:7})");
+        let (&port, fact) = snapshots.projections.iter().next().unwrap();
+        let owner = fact.owner;
+        match fault {
+            0 => (),
+            1 => {
+                snapshots.projections.remove(&port);
+            }
+            2 => {
+                snapshots.rows.remove(&port);
+            }
+            3 => snapshots.projections.get_mut(&port).unwrap().owner += 1,
+            _ => unreachable!(),
+        }
+        let result = snapshots.scalar_operand(owner, port, Span::default());
+        match fault {
+            0 => assert_eq!(result.unwrap(), snapshots.projections[&port].value.as_ref()),
+            1 => assert!(result.unwrap().is_none()),
+            _ => assert!(result.unwrap_err().message.contains("identity")),
+        }
+    }
+}
+
+#[test]
 pub(crate) fn primary_values_keep_original_emissions_across_tail_writes_and_operand_steps() {
     for source in [
         "x:=7;-(({->x;->tag:false;x=9}))",

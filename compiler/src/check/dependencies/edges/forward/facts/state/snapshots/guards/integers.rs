@@ -57,13 +57,13 @@ impl Snapshots {
                 return Err(budget(span));
             }
             let place = self
-                .scalar_operand(owner, read, span)?
+                .scalar_operand(owner, Port::Normal(read), span)?
                 .ok_or_else(|| invalid(span))?;
             if place.local.is_none() {
                 continue;
             }
             let bound = self
-                .scalar_operand(owner, other, span)?
+                .scalar_operand(owner, Port::Normal(other), span)?
                 .ok_or_else(|| invalid(span))?;
             let Some(Origin::Expression(source, literal)) = bound.origin else {
                 continue;

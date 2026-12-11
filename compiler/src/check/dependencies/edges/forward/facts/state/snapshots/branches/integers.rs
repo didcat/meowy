@@ -15,7 +15,7 @@ impl Snapshots {
         }
         let state = self.states.get(id).ok_or_else(|| invalid(span))?;
         let read = self
-            .scalar_operand(state.owner(), test.read, span)?
+            .scalar_operand(state.owner(), Port::Normal(test.read), span)?
             .ok_or_else(|| invalid(span))?;
         let local = read.local.ok_or_else(|| invalid(span))?;
         let Value::Known(saved) = self.rows[&Port::Normal(test.read)].after else {

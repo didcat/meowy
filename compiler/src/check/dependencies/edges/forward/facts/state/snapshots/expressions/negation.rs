@@ -37,7 +37,7 @@ impl Snapshots {
         } else {
             false
         };
-        let operand = self.scalar_operand(*owner, op.input, span)?;
+        let operand = self.scalar_operand(*owner, Port::Normal(op.input), span)?;
         let control = history::combine(input.control, row.control);
         let mut control = history::combine(control, operand.map(|value| value.control));
         let domain = match row.after {

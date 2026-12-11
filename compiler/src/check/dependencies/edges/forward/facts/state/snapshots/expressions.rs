@@ -218,11 +218,15 @@ impl Snapshots {
     pub(super) fn scalar_operand(
         &self,
         owner: usize,
-        point: PointId,
+        port: Port,
         span: Span,
     ) -> Result<Option<&Scalar>> {
-        let row = self.rows.get(&Port::Normal(point));
-        let fact = self.expressions.get(&point);
+        let row = self.rows.get(&port);
+        let fact = match port {
+            Port::Normal(point) => self.expressions.get(&point),
+            Port::Projection { step: 0 | 1, .. } => self.projections.get(&port),
+            _ => return Err(invalid(span)),
+        };
         if row.is_some_and(|row| row.owner != owner || row.before != row.after)
             || fact.is_some_and(|fact| fact.owner != owner || row.is_none())
         {

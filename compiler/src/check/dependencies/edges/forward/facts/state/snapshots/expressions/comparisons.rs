@@ -45,8 +45,8 @@ impl Snapshots {
                 entered = false;
             }
         }
-        let left = self.scalar_operand(*owner, left, span)?;
-        let right = self.scalar_operand(*owner, right, span)?;
+        let left = self.scalar_operand(*owner, Port::Normal(left), span)?;
+        let right = self.scalar_operand(*owner, Port::Normal(right), span)?;
         let mut control = history::combine(input.control, row.control);
         for operand in [left, right] {
             control = history::combine(control, operand.map(|value| value.control));
