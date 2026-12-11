@@ -60,11 +60,15 @@ writes and bottom from a saved minimum. Clippy passed.
 All 584 scalar fact tests passed. They cover unavailable projection, scope and
 operation evidence, dependent overflow, stale signed widths and exact observation
 and bottom publication budgets. Clippy passed.
+The native fixture uses a saved representable value before a write to the
+minimum, then an immutable copy of the minimum after another write. In debug
+and release it matched the expected output and P002. The adjacent unary cases
+passed and both proof fixtures returned their pinned B001.
+The conformance catalog validates 550 fixtures and 37 reference records.
 
 ## Next steps
 
-1. Verify the native projected cases in both profiles, refresh coverage and
-   run the full repository gate.
+1. Update compiler documentation and run the full repository gate.
 
 ## Validation
 

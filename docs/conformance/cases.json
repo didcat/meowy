@@ -1830,6 +1830,18 @@
       "reference": "../reference/types.md#numeric-behavior"
     },
     {
+      "id": "projected_signed_negation_checked_result",
+      "phase": "run",
+      "source": "sources/projected_signed_negation_checked_result.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "127\n-128\n7\n",
+        "panic": "P002",
+        "exit": 1
+      },
+      "reference": "../reference/types.md#numeric-behavior"
+    },
+    {
       "id": "binary_effect_domains",
       "phase": "run",
       "source": "sources/binary_effect_domains.mwy",

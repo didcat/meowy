@@ -1,0 +1,17 @@
+debug : @"debug"
+
+n <int8> := -127
+saved : -({
+    -> n
+    -> tag : true
+    n = -128
+})
+debug.print(saved)
+debug.print(n)
+
+row : { -> n; -> tag : true }
+copy : row
+n = 7
+debug.print(n)
+-(copy~<{ -> <int8>; tag<boolean> }>)
+debug.print("unreachable")
