@@ -38,7 +38,7 @@ eligible immutable record. Later writes to the source local preserve that
 saved operand. Projection, operation and result each require independent
 observations, and unavailable stages supply no operand or result domain.
 
-## Direct signed integer negation
+## Signed integer negation
 
 The checked result maps the saved non-null signed operand and omits its
 minimum. Successful results retain the canonical set or interval with a fresh
@@ -47,40 +47,31 @@ bottom. The operation retains its incoming state. Dependent overflow keeps
 its control mark and an unavailable result. Result and successor publication
 share the existing budgets.
 
-## Projected signed integer negation
-
-The active slice maps a saved signed primary on the checked result edge.
-Later writes must leave the saved domain and its overflow outcome intact.
-Projection, operation and result remain independently observed. Missing
-histories and proof-dependent overflow keep their conservative boundaries.
-The unary classifier now admits signed primary projections through the shared
-checked transfer. All 580 scalar fact tests passed, including independently
-observed stages, checked edge identity, successful saved operands across
-writes and bottom from a saved minimum. Clippy passed.
-All 584 scalar fact tests passed. They cover unavailable projection, scope and
-operation evidence, dependent overflow, stale signed widths and exact observation
-and bottom publication budgets. Clippy passed.
-The native fixture uses a saved representable value before a write to the
-minimum, then an immutable copy of the minimum after another write. In debug
-and release it matched the expected output and P002. The adjacent unary cases
-passed and both proof fixtures returned their pinned B001.
-The conformance catalog validates 550 fixtures and 37 reference records.
+Projected `-` uses the signed primary saved at step zero, including from an
+inline emission or an eligible stored record. Later writes can change the
+source while the saved domain determines checked completion. Projection,
+operation and result are independently observed and share the work and
+storage limits.
 
 ## Next steps
 
-1. Update compiler documentation and run the full repository gate.
+1. Qualify direct `bits.not` in
+   [unary effects](src/check/dependencies/edges/forward/effects/unary.rs)
+   and map saved integer values in [scalar domains](src/check/dependencies/edges/forward/facts/domain.rs).
+   Verify signed and unsigned extrema, normalized sets and intervals,
+   fresh origins and exact budgets.
 
 ## Validation
 
-All 578 scalar fact tests passed. They cover all signed widths, mixed sets,
-saved values, unreachable successors, proof-dependent control and exact budgets.
-The saved runtime result and P002 overflow, constant E107 and adjacent unary
-cases passed in both profiles. Both integer guard proof fixtures returned their
-pinned B001. The catalog validates 549 fixtures and 37 reference records.
+All 584 scalar fact tests passed, including projected operands across writes,
+exact signed widths, dependent overflow, unavailable histories and atomic
+budget failures. The projected native fixture and adjacent unary cases passed
+in debug and release. Both integer guard proof fixtures returned their pinned
+B001. The catalog validates 550 fixtures and 37 reference records.
 
 The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
-It passed 3,971 library tests and 925 native tests. In debug and release,
-528 required conformance cases passed, 21 pinned gaps remained and zero failed.
+It passed 3,977 library tests and 925 native tests. In debug and release,
+529 required conformance cases passed, 21 pinned gaps remained and zero failed.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement
 and unary negation await human review.

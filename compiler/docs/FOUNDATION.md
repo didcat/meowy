@@ -2573,6 +2573,13 @@ control still propagates.
 [Saved result and runtime overflow](../../docs/conformance/sources/signed_negation_checked_result.mwy) ·
 [Constant overflow](../../docs/conformance/sources/signed_negation_constant_overflow.mwy)
 
+Projected signed integer `-` applies the same checked transfer to the saved
+step-zero primary. An `int8` emission of `-127` yields `127` after its source
+changes to `-128`. An immutable copy of the saved `-128` still overflows
+after its source becomes `7`. The projection and operation retain their
+histories when the checked normal successor becomes bottom.
+[Projected signed negation across writes](../../docs/conformance/sources/projected_signed_negation_checked_result.mwy)
+
 Direct `==` and `!=` comparisons on booleans and nullable booleans use the
 value saved at the end of each operand. Null is a third alternative. If both
 operands have the same known origin, only matching alternatives can reach the

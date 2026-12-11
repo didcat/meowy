@@ -2,9 +2,9 @@
 
 ## Active work
 
-Direct signed integer negation retains representable results at the checked
-edge. A known independent all-overflow operand ends the normal path. The next
-slice uses saved signed primary projections as operands.
+Signed negation uses saved primary values at the checked result edge, including
+after later writes to the source. An independent all-overflow operand ends the
+normal path. The next slice tracks direct `bits.not`.
 [Compiler handoff](compiler/STATUS.md#next-steps)
 
 ## Project handoff
@@ -23,9 +23,9 @@ define the remaining scope.
 
 ## Verification
 
-`make test LOG_DIR=build/verification-signed-negation` passed all 14 groups.
-It passed 3,971 library tests, 925 native tests and 86 Python tests. The runtime
-passed 100 regular cases plus subprocess probes in each of debug, release and
-sanitizer builds. In debug and release, 528 required conformance cases passed,
-21 pinned gaps remained and zero failed. Two gaps track integer guard proof
-queries.
+`make test LOG_DIR=build/verification-projected-signed-negation` passed all 14
+groups. It passed 3,977 library tests, 925 native tests and 86 Python tests.
+The runtime passed 100 regular cases plus subprocess probes in each of debug,
+release and sanitizer builds. In debug and release, 529 required conformance
+cases passed, 21 pinned gaps remained and zero failed. Two gaps track integer
+guard proof queries.
