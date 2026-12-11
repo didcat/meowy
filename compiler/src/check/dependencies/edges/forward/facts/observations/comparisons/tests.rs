@@ -4,6 +4,7 @@ pub(super) const CODE: &str = "a<boolean><null>:true;b<boolean><null>:null;a!=b"
 const BITWISE: &str = r#"bits:@"bits";x<uint8>:3;combine:bits.xor;x.(combine,5)"#;
 const PROJECTED_BITWISE: &str = r#"bits:@"bits";bits.xor({->7;->tag:true},{->4;->tag:false})"#;
 const CHECKED_ADDITION: &str = "f:(n<int8>){n+1}";
+const CHECKED_SUBTRACTION: &str = "f:(n<int8>){n-1}";
 
 #[test]
 pub(crate) fn direct_bitwise_observations_check_partial_stages_and_atomic_budgets() {
@@ -68,13 +69,22 @@ pub(crate) fn projected_bitwise_observations_validate_edges_and_reserve_payload_
 
 #[test]
 pub(crate) fn checked_addition_observations_require_the_checked_completion_edge() {
+    check_completion_edge(CHECKED_ADDITION);
+}
+
+#[test]
+pub(crate) fn checked_subtraction_observations_require_the_checked_completion_edge() {
+    check_completion_edge(CHECKED_SUBTRACTION);
+}
+
+fn check_completion_edge(source: &str) {
     for (operation, result, route) in [
         (true, false, Route::Checked),
         (false, true, Route::Checked),
         (true, true, Route::Checked),
         (true, true, Route::Next),
     ] {
-        let (mut checker, mut reports, ports) = context(CHECKED_ADDITION);
+        let (mut checker, mut reports, ports) = context(source);
         let point = *checker.binaries.first_key_value().unwrap().0;
         let (_, Effect::Binary(op)) = reports.effects.get_mut(&point).unwrap() else {
             panic!()
@@ -124,7 +134,7 @@ pub(crate) fn checked_addition_observations_require_the_checked_completion_edge(
             assert_eq!(parts, 2);
         }
     }
-    check_payload_limits(CHECKED_ADDITION);
+    check_payload_limits(source);
 }
 
 #[test]

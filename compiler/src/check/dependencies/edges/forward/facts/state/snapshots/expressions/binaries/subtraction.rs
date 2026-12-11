@@ -87,6 +87,20 @@ pub(crate) fn checked_subtraction_publishes_a_clipped_hull_with_an_interval_on_t
 }
 
 #[test]
+pub(crate) fn checked_subtraction_uses_all_pairs_for_operands_with_a_shared_origin() {
+    let (checker, _, _, snapshots) = capture("f:(n<int8>){n-n}");
+    let (&point, op) = checker.binaries.first_key_value().unwrap();
+    let [left, right] = op
+        .inputs
+        .map(|id| snapshots.expressions[&id].value.as_ref().unwrap());
+    let result = snapshots.expressions[&point].value.as_ref().unwrap();
+    assert!(left.origin.is_some());
+    assert_eq!(left.origin, right.origin);
+    assert_eq!(result.domain, left.domain);
+    assert_ne!(result.origin, left.origin);
+}
+
+#[test]
 pub(crate) fn checked_subtraction_stops_only_the_overflowing_normal_successor() {
     for (source, expected) in [
         ("n<int8>:=-128;n-{n=9;->1};after:n", Domain::BOTTOM),

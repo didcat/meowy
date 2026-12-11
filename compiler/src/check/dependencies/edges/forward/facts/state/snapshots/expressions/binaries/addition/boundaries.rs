@@ -2,12 +2,22 @@ use super::super::super::super::capture::tests::capture_with;
 use super::*;
 
 const OVERFLOW: &str = "n<int8>:=127;(n)+(1);after:n";
+const UNDERFLOW: &str = "n<uint8>:=0;(n)-(1);after:n";
 
 #[test]
 pub(crate) fn checked_addition_keeps_overflow_with_missing_or_dependent_operands_live() {
+    check_partial_operands(OVERFLOW, "n<int8>:=126;n+1", 127);
+}
+
+#[test]
+pub(crate) fn checked_subtraction_keeps_overflow_with_missing_or_dependent_operands_live() {
+    check_partial_operands(UNDERFLOW, "n<uint8>:=1;n-1", 0);
+}
+
+fn check_partial_operands(overflow: &str, success: &str, expected: i128) {
     for step in [0, 1] {
         for control in [None, Some(true)] {
-            let (checker, _, _, snapshots) = capture_with(OVERFLOW, |obs| {
+            let (checker, _, _, snapshots) = capture_with(overflow, |obs| {
                 let input = obs.binary_results.values().next().unwrap();
                 let (_, Effect::Binary(op)) = input.source else {
                     panic!()
@@ -29,7 +39,7 @@ pub(crate) fn checked_addition_keeps_overflow_with_missing_or_dependent_operands
         }
     }
 
-    let (mut checker, _, _, snapshots) = capture_with("n<int8>:=126;n+1", |obs| {
+    let (mut checker, _, _, snapshots) = capture_with(success, |obs| {
         obs.binary_results.values_mut().next().unwrap().control = Some(true);
     });
     let point = *checker.binaries.first_key_value().unwrap().0;
@@ -37,19 +47,28 @@ pub(crate) fn checked_addition_keeps_overflow_with_missing_or_dependent_operands
     assert!(result.control);
     assert_eq!(
         result.domain,
-        Domain::integer(127, &mut checker.flow, Span::default()).unwrap()
+        Domain::integer(expected, &mut checker.flow, Span::default()).unwrap()
     );
 }
 
-fn overflow_without_result() -> (Checker, Reports, Snapshots, PointId) {
-    let (checker, _, reports, snapshots) = capture_with(OVERFLOW, |obs| obs.binary_results.clear());
+fn overflow_without_result(source: &str) -> (Checker, Reports, Snapshots, PointId) {
+    let (checker, _, reports, snapshots) = capture_with(source, |obs| obs.binary_results.clear());
     let point = *checker.binaries.first_key_value().unwrap().0;
     (checker, reports, snapshots, point)
 }
 
 #[test]
 pub(crate) fn checked_addition_keeps_a_result_without_its_operation_unavailable() {
-    let (mut checker, mut reports, mut snapshots, point) = overflow_without_result();
+    check_result_without_operation(OVERFLOW);
+}
+
+#[test]
+pub(crate) fn checked_subtraction_keeps_a_result_without_its_operation_unavailable() {
+    check_result_without_operation(UNDERFLOW);
+}
+
+fn check_result_without_operation(source: &str) {
+    let (mut checker, mut reports, mut snapshots, point) = overflow_without_result(source);
     let (_, Effect::Binary(op)) = reports.effects.get_mut(&point).unwrap() else {
         panic!()
     };
@@ -80,7 +99,16 @@ pub(crate) fn checked_addition_keeps_a_result_without_its_operation_unavailable(
 
 #[test]
 pub(crate) fn checked_addition_reserves_bottom_and_result_together() {
-    let (mut checker, reports, mut snapshots, point) = overflow_without_result();
+    check_bottom_reservation(OVERFLOW);
+}
+
+#[test]
+pub(crate) fn checked_subtraction_reserves_bottom_and_result_together() {
+    check_bottom_reservation(UNDERFLOW);
+}
+
+fn check_bottom_reservation(source: &str) {
+    let (mut checker, reports, mut snapshots, point) = overflow_without_result(source);
     let span = Span::default();
     let definitions = definitions::Definitions::default();
     let input = observations::BinaryResult {
@@ -100,7 +128,7 @@ pub(crate) fn checked_addition_reserves_bottom_and_result_together() {
     assert_eq!(used, snapshots.expressions[&point].weight() + 1);
 
     for (room, short, pass) in [(used - 1, 0, false), (used, 1, false), (used, 0, true)] {
-        let (mut checker, reports, mut snapshots, point) = overflow_without_result();
+        let (mut checker, reports, mut snapshots, point) = overflow_without_result(source);
         let input = observations::BinaryResult {
             point,
             source: &reports.effects[&point],
@@ -135,11 +163,15 @@ pub(crate) fn checked_addition_reserves_bottom_and_result_together() {
 }
 
 #[test]
-pub(crate) fn checked_addition_observations_exclude_float_projected_and_stopped_forms() {
+pub(crate) fn checked_arithmetic_observations_exclude_float_projected_and_stopped_forms() {
     for source in [
         "f:(n<float32>){n+1.0}",
         "row:{->7;->tag:true};row+1",
         r#"stop<never>:(){@"debug".panic("stop")};7+stop()"#,
+        "f:(n<float32>){n-1.0}",
+        "row:{->7;->tag:true};row-1",
+        "row:{->1;->tag:true};7-row",
+        r#"stop<never>:(){@"debug".panic("stop")};7-stop()"#,
     ] {
         let (checker, _, _, snapshots) = capture(source);
         let point = *checker.binaries.first_key_value().unwrap().0;

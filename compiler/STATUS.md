@@ -96,11 +96,9 @@ Direct checked integer subtraction qualifies when saved operands produce
 ordered differences, clipped interval hulls and bottom on independent
 all-overflow inputs. Proof queries remain gated.
 
-1. Verify partial, dependent and budget-limited histories through the checked
-   subtraction path. Commit the boundary tests.
-2. Commit required conformance for ordered execution, runtime P002 and static
+1. Commit required conformance for ordered execution, runtime P002 and static
    E107 with the regenerated coverage report.
-3. Run `make test LOG_DIR=build/verification-direct-checked-subtraction`, then
+2. Run `make test LOG_DIR=build/verification-direct-checked-subtraction`, then
    record the qualified scope, verification and next step.
 
 ## Validation
@@ -111,19 +109,9 @@ saved reads across writes and bottom restricted to the normal successor.
 Coverage validated 556 fixtures and 37 reference records. The local
 LLVM/Clang/LLD/ar 23.1.5 toolchain matches the pin.
 
-The preceding addition slice passed the full gate below.
-
-All 625 scalar fact tests and Clippy passed. Direct addition regressions cover
-finite pairs, interval clipping, saved operand order, unavailable and dependent
-histories, and exact budgets for bottom publication.
-
-The new addition cases matched the required stdout, runtime P002 and static
-E107 in debug and release. The catalog validates 556 fixtures and 37 reference
-records. Both integer guard proof fixtures returned their pinned B001.
-
-The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
-It passed 4,018 library tests and 925 native tests. In debug and release, 535
-required conformance cases passed. There were 21 pinned gaps and zero failures.
+All 635 scalar fact tests, formatting and Clippy passed after adding checked
+route, unavailable and dependent history, atomic bottom and excluded operand
+cases. Native subtraction conformance and the full gate remain pending.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
 unary scalar analysis, binary bitwise analysis and direct checked addition await
