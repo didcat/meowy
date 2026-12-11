@@ -78,9 +78,8 @@ Observation and result publication respect the existing work and storage limits.
 
 ## Next steps
 
-1. Add native conformance for the resolved bit functions, verify both profiles
-   and commit the case and regenerated evidence. Update the handoffs and run
-   the full gate before committing the documentation.
+1. Update the foundation notes and both handoffs, then run the full gate and
+   commit the documentation with its results.
 
 ## Validation
 
@@ -88,10 +87,9 @@ All 612 scalar fact and intrinsic tests passed, along with Clippy. They cover
 signed and unsigned finite pairs, interval fallback, saved operands, partial and
 dependent evidence, stopped inputs and exact work and storage limits.
 
-All 634 focused projected and scalar-fact tests passed, including saved sparse
-sets and intervals, ineligible primaries, independent stages, proof control and
-atomic work and storage limits. Both integer guard proof fixtures returned
-their pinned B001.
+The native direct bitwise case and adjacent binary and unary cases passed in
+debug and release. The catalog validates 553 fixtures and 37 reference records.
+Both integer guard proof fixtures returned their pinned B001.
 
 The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
 It passed 3,989 library tests and 925 native tests. The catalog validates 552

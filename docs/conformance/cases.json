@@ -1862,6 +1862,16 @@
       "reference": "../reference/stdlib/text-and-data.md#numeric-conversions-and-shifts"
     },
     {
+      "id": "direct_binary_bitwise",
+      "phase": "run",
+      "source": "sources/direct_binary_bitwise.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "-128\n3\n-125\n7\n9223372036854775815\n9223372036854775808\n"
+      },
+      "reference": "../reference/stdlib/text-and-data.md#numeric-conversions-and-shifts"
+    },
+    {
       "id": "binary_effect_domains",
       "phase": "run",
       "source": "sources/binary_effect_domains.mwy",

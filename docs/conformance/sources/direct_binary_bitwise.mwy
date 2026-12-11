@@ -1,0 +1,20 @@
+debug : @"debug"
+bits : @"bits"
+combine : bits.xor
+
+read <int8> : (value <int8>) {
+    debug.print(value)
+    -> value
+}
+
+n <int8> := -128
+saved : read(n).(combine, {
+    n = 7
+    -> read(3)
+})
+debug.print(saved)
+debug.print(n)
+
+wide <uint64> : 9223372036854775808
+debug.print(bits.or(wide, 7))
+debug.print(bits.and(wide, 9223372036854775809))
