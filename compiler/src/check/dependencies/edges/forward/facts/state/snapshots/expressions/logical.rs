@@ -9,6 +9,11 @@ pub(super) struct LogicalHistory<'a> {
     pub(self) right: Option<(u8, bool)>,
 }
 
+pub(in super::super) struct LogicalPaths<'a> {
+    pub(in super::super) bypass: Option<usize>,
+    pub(in super::super) right: Option<(usize, &'a Scalar)>,
+}
+
 impl Snapshots {
     pub(super) fn logical_expression(
         &mut self,
@@ -123,6 +128,25 @@ impl Snapshots {
         flow: &mut Flow,
         span: Span,
     ) -> Result<Option<(usize, &Scalar)>> {
+        let Some(paths) = self.logical_paths(point, logical, before, !logical.or, flow, span)?
+        else {
+            return Ok(None);
+        };
+        if paths.bypass.is_some() {
+            return Err(invalid(span));
+        }
+        Ok(paths.right)
+    }
+
+    pub(in super::super) fn logical_paths(
+        &self,
+        point: PointId,
+        logical: &Logical,
+        before: usize,
+        taken: bool,
+        flow: &mut Flow,
+        span: Span,
+    ) -> Result<Option<LogicalPaths<'_>>> {
         let LogicalHistory {
             row,
             guard,
@@ -133,32 +157,69 @@ impl Snapshots {
             return Err(invalid(span));
         }
 
-        let (Some((left, false)), Some((right, false))) = (left, right) else {
+        let Some((left, false)) = left else {
             return Ok(None);
         };
-        let bit = if logical.or { 1 } else { 2 };
         if row.control != Some(false)
             || guard.input.control != Some(false)
             || guard.authority != guards::Authority::Boolean(left)
-            || left & right & bit == 0
         {
             return Ok(None);
         }
 
-        let arm = guard.input.arms[usize::from(logical.or)];
-        let region = &self.rows[&Port::Normal(arm)];
-        let source = &self.rows[&Port::Normal(logical.right)];
-        if region.control != Some(false) || source.control != Some(false) {
-            return Ok(None);
-        }
-        let Value::Known(id) = source.after else {
-            return Err(invalid(span));
+        let bit = 1 << u8::from(taken);
+        let eval = 1 << u8::from(!logical.or);
+        let right = if left & eval != 0 {
+            let Some((values, false)) = right else {
+                return Ok(None);
+            };
+            if values & bit != 0 {
+                let arm = guard.input.arms[usize::from(logical.or)];
+                let region = &self.rows[&Port::Normal(arm)];
+                let source = &self.rows[&Port::Normal(logical.right)];
+                if region.control != Some(false) || source.control != Some(false) {
+                    return Ok(None);
+                }
+                let Value::Known(id) = source.after else {
+                    return Err(invalid(span));
+                };
+                let value = self.expressions[&logical.right]
+                    .value
+                    .as_ref()
+                    .ok_or_else(|| invalid(span))?;
+                Some((id, value))
+            } else {
+                None
+            }
+        } else {
+            None
         };
-        let value = self.expressions[&logical.right]
-            .value
-            .as_ref()
-            .ok_or_else(|| invalid(span))?;
-        Ok(Some((id, value)))
+        let mut bypass = None;
+        if taken == logical.or && left & bit != 0 {
+            if !flow.spend(7) {
+                return Err(budget(span));
+            }
+            let arm = guard.input.arms[usize::from(!logical.or)];
+            if !self.rows.contains_key(&Port::Normal(arm)) {
+                return Ok(None);
+            }
+            let history =
+                self.expression_history(row.owner, Port::Entry(arm), Port::Normal(arm), span)?;
+            let Value::Known(id) = history.after else {
+                return Ok(None);
+            };
+            let state = self.states.get(id).ok_or_else(|| invalid(span))?;
+            if state.owner() != row.owner {
+                return Err(invalid(span));
+            }
+            if state.reach != FALSE {
+                if history.control != Some(false) {
+                    return Ok(None);
+                }
+                bypass = Some(id);
+            }
+        }
+        Ok(Some(LogicalPaths { bypass, right }))
     }
 
     pub(self) fn logical_operand(

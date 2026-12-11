@@ -29,17 +29,17 @@ the existing work and storage limits.
 Integer refinement now computes an unpublished state and keeps it through the
 existing direct transfer. All 26 branch regression tests passed, including
 stale-version rejection and exact work and storage limits.
+Outcome qualification now checks the bypass entry and normal ports and
+retains only executable paths admitting the outcome. All 12 logical snapshot
+tests passed, including one-path outcomes, missing rows and dependent controls.
 
 ## Next steps
 
-1. Qualify the bypass and evaluated histories in
-   [logical snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/logical.rs).
-   Verify normal predecessor identity, control and result masks.
-2. Record the selected state and join paths per outcome in
+1. Record the selected state and join paths per outcome in
    [guard capture](src/check/dependencies/edges/forward/facts/state/snapshots/guards/logical.rs)
    and [branch transfer](src/check/dependencies/edges/forward/facts/state/snapshots/branches.rs).
    Verify sparse domains, writes, missing histories and atomic budget failures.
-3. Verify native branch behavior in both profiles, refresh conformance evidence
+2. Verify native branch behavior in both profiles, refresh conformance evidence
    and run the full repository gate before updating the handoff.
 
 ## Validation

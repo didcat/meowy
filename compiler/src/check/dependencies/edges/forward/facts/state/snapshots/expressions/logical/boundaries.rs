@@ -326,3 +326,46 @@ pub(crate) fn scalar_logical_boundaries_reserve_exact_work_and_payload_before_pu
     );
     assert_eq!(format!("{snapshots:?}"), before);
 }
+
+#[test]
+pub(crate) fn scalar_logical_paths_require_both_live_histories_and_independent_control() {
+    for fault in 0..5 {
+        let (mut checker, mut snapshots, point, logical) = setup("f:(a<boolean>,b<boolean>){a&&b}");
+        let arm = snapshots.guards[&logical.condition].input.arms[1];
+        let port = Port::Normal(arm);
+        match fault {
+            0 => {
+                snapshots.rows.remove(&port);
+            }
+            1 => {
+                snapshots.rows.get_mut(&Port::Entry(arm)).unwrap().control = Some(true);
+                snapshots.rows.get_mut(&port).unwrap().control = Some(true);
+            }
+            2 => snapshots.rows.get_mut(&port).unwrap().after = Value::Missing,
+            3 => snapshots.rows.get_mut(&port).unwrap().owner += 1,
+            4 => {
+                snapshots.expressions.remove(&logical.right);
+            }
+            _ => unreachable!(),
+        }
+
+        let Value::Known(id) = snapshots.rows[&Port::Normal(point)].after else {
+            panic!()
+        };
+        let before = format!("{snapshots:?}");
+        let paths = snapshots.logical_paths(
+            point,
+            &logical,
+            id,
+            false,
+            &mut checker.flow,
+            Span::default(),
+        );
+        if matches!(fault, 2 | 3) {
+            assert!(paths.err().unwrap().message.contains("identity"));
+        } else {
+            assert!(paths.unwrap().is_none());
+        }
+        assert_eq!(format!("{snapshots:?}"), before);
+    }
+}
