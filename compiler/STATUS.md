@@ -47,13 +47,23 @@ bottom. The operation retains its incoming state. Dependent overflow keeps
 its control mark and an unavailable result. Result and successor publication
 share the existing budgets.
 
+## Projected signed integer negation
+
+The active slice maps a saved signed primary on the checked result edge.
+Later writes must leave the saved domain and its overflow outcome intact.
+Projection, operation and result remain independently observed. Missing
+histories and proof-dependent overflow keep their conservative boundaries.
+The unary classifier now admits signed primary projections through the shared
+checked transfer. All 580 scalar fact tests passed, including independently
+observed stages, checked edge identity, successful saved operands across
+writes and bottom from a saved minimum. Clippy passed.
+
 ## Next steps
 
-1. Qualify a saved signed primary on the checked `-` edge in
-   [negation observations](src/check/dependencies/edges/forward/facts/observations/wrappers/negation.rs)
-   and [negation snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/negation.rs).
-   Verify the projected value after writes, independently observed stages
-   and bottom on known overflow.
+1. Exercise missing projection evidence, dependent overflow and exact budgets
+   in [negation snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/negation.rs).
+2. Verify the native projected cases in both profiles, refresh coverage, and
+   run the full repository gate.
 
 ## Validation
 

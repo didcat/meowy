@@ -1,5 +1,5 @@
 use super::super::super::tests::context;
-use super::signed::SOURCE as SIGNED;
+use super::signed::{PROJECTED_SIGNED, SOURCE as SIGNED};
 use super::*;
 
 pub(super) const CODE: &str = "f:(b<boolean>){!b}";
@@ -60,7 +60,7 @@ pub(crate) fn boolean_negation_observations_validate_independent_stages() {
 
 #[test]
 pub(crate) fn negation_observations_exclude_other_unary_operations() {
-    let source = "bits:@\"bits\";f:(b<boolean>,n<int32>,u<uint64>,x<float32>){!b;-n;bits.not(u);-x;!({->b;->tag:3});-({->n;->tag:true})}";
+    let source = "bits:@\"bits\";f:(b<boolean>,n<int32>,u<uint64>,x<float32>){!b;-n;bits.not(u);-x;!({->b;->tag:3});-({->n;->tag:true});-({->x;->tag:true})}";
     let (mut checker, reports, ports) = context(source);
     let span = Span::default();
     let (graph, _) = checker
@@ -71,23 +71,27 @@ pub(crate) fn negation_observations_exclude_other_unary_operations() {
         .scalar_observations(&reports, &graph, &definitions, span, MAX_EDGES)
         .unwrap();
     let points = checker.unaries.keys().copied().collect::<Vec<_>>();
-    let [direct, signed, _, _, projected, _] = points.as_slice() else {
+    let [direct, signed, _, _, projected, projected_signed, _] = points.as_slice() else {
         panic!()
     };
+    let expected = [*direct, *signed, *projected, *projected_signed];
     for &id in checker.unaries.keys() {
         assert_eq!(
             observed.sources.contains_key(&Port::Operation(id)),
-            [*direct, *signed, *projected].contains(&id)
+            expected.contains(&id)
         );
-        assert_eq!(
-            observed.negations.contains_key(&id),
-            [*direct, *signed, *projected].contains(&id)
-        );
+        assert_eq!(observed.negations.contains_key(&id), expected.contains(&id));
     }
 }
 
 #[test]
-pub(crate) fn projected_boolean_negation_observations_check_independent_stages() {
+pub(crate) fn projected_negation_observations_check_independent_stages() {
+    for (code, route) in [(PROJECTED, Route::Next), (PROJECTED_SIGNED, Route::Checked)] {
+        check_projected_stages(code, route);
+    }
+}
+
+pub(super) fn check_projected_stages(code: &str, route: Route) {
     for (projected, operation, result) in [
         (true, false, false),
         (true, true, false),
@@ -97,7 +101,7 @@ pub(crate) fn projected_boolean_negation_observations_check_independent_stages()
         (false, false, true),
         (false, true, true),
     ] {
-        let (mut checker, mut reports, ports) = context(PROJECTED);
+        let (mut checker, mut reports, ports) = context(code);
         let point = *checker.unaries.first_key_value().unwrap().0;
         let (_, Effect::Unary(op)) = reports.effects.get_mut(&point).unwrap() else {
             panic!()
@@ -119,6 +123,13 @@ pub(crate) fn projected_boolean_negation_observations_check_independent_stages()
             if !seen {
                 omit_stage(&mut graph, stage);
             }
+        }
+        if result {
+            let input = &graph.nodes[&Port::Normal(point)].incoming[0];
+            assert_eq!(
+                graph.edges[input.edge].1,
+                Edge::new(Port::Operation(point), Port::Normal(point), route)
+            );
         }
 
         let definitions = definitions::Definitions::default();

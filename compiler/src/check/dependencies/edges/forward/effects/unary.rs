@@ -39,23 +39,26 @@ pub(crate) struct Observed {
 
 impl Observed {
     pub(in super::super) fn negation_operand(&self, point: PointId) -> Option<Port> {
-        match (self.op, self.ty, self.primary, self.checked, self.projected) {
-            (UnaryKind::Not, ScalarKind::Bool, true, false, _) => {
-                Some(Port::Projection { point, step: 0 })
-            }
-            (UnaryKind::Not, ScalarKind::Bool, false, false, false)
-            | (
-                UnaryKind::Negate,
-                ScalarKind::Int {
-                    bits: 8 | 16 | 32 | 64,
-                    signed: true,
-                },
-                false,
-                true,
-                false,
-            ) => Some(Port::Normal(self.input)),
-            _ => None,
+        let supported = matches!(
+            (self.op, self.ty, self.checked),
+            (UnaryKind::Not, ScalarKind::Bool, false)
+                | (
+                    UnaryKind::Negate,
+                    ScalarKind::Int {
+                        bits: 8 | 16 | 32 | 64,
+                        signed: true,
+                    },
+                    true,
+                )
+        );
+        if !supported || self.projected && !self.primary {
+            return None;
         }
+        Some(if self.primary {
+            Port::Projection { point, step: 0 }
+        } else {
+            Port::Normal(self.input)
+        })
     }
 }
 

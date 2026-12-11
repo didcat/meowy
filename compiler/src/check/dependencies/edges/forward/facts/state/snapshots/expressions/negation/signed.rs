@@ -3,6 +3,7 @@ use super::*;
 use std::cmp::Ordering;
 
 mod boundaries;
+mod projected;
 
 #[test]
 pub(crate) fn signed_negation_snapshots_map_the_full_declared_range() {

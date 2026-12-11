@@ -65,7 +65,16 @@ pub(crate) fn primary_values_keep_original_emissions_across_tail_writes_and_oper
             assert_eq!(value.version, None);
             assert!(!value.control);
             assert_eq!(snapshots.before(port), snapshots.after(port));
-            assert!(!snapshots.expressions.contains_key(&point));
+            if let Some(unary) = checker.unaries.get(&point) {
+                let result = snapshots.expressions[&point].value.as_ref().unwrap();
+                assert_eq!(
+                    result.domain,
+                    Domain::integer(-7, &mut checker.flow, Span::default()).unwrap()
+                );
+                assert_eq!(result.origin, Some(Origin::Expression(unary.owner, point)));
+            } else {
+                assert!(!snapshots.expressions.contains_key(&point));
+            }
             assert!(
                 !snapshots
                     .expressions

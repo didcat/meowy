@@ -35,6 +35,13 @@ pub(crate) fn stored_primary_values_preserve_original_values_across_copies_and_t
             };
             if checker.coercions.contains_key(&point) {
                 assert_eq!(snapshots.expressions[&point], *fact);
+            } else if let Some(unary) = checker.unaries.get(&point) {
+                let result = snapshots.expressions[&point].value.as_ref().unwrap();
+                assert_eq!(
+                    result.domain,
+                    Domain::integer(-7, &mut checker.flow, Span::default()).unwrap()
+                );
+                assert_eq!(result.origin, Some(Origin::Expression(unary.owner, point)));
             } else {
                 assert!(!snapshots.expressions.contains_key(&point));
             }

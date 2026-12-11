@@ -3,6 +3,7 @@ use super::tests::omit_stage;
 use super::*;
 
 pub(super) const SOURCE: &str = "f:(n<int8>){-n}";
+pub(super) const PROJECTED_SIGNED: &str = "-({->7;->tag:true})";
 
 #[test]
 pub(crate) fn signed_negation_observations_keep_operation_and_checked_result_stages_distinct() {
@@ -52,7 +53,13 @@ pub(crate) fn signed_negation_observations_keep_operation_and_checked_result_sta
 
 #[test]
 pub(crate) fn signed_negation_observations_reject_an_unchecked_result_edge_atomically() {
-    let (mut checker, mut reports, ports) = context(SOURCE);
+    for code in [SOURCE, PROJECTED_SIGNED] {
+        reject_unchecked_result(code);
+    }
+}
+
+pub(super) fn reject_unchecked_result(code: &str) {
+    let (mut checker, mut reports, ports) = context(code);
     let point = *checker.unaries.first_key_value().unwrap().0;
     let edge = Edge::new(Port::Operation(point), Port::Normal(point), Route::Checked);
     let (_, recorded) = reports
@@ -70,12 +77,16 @@ pub(crate) fn signed_negation_observations_reject_an_unchecked_result_edge_atomi
     let definitions = definitions::Definitions::default();
     let mut observed = Observations::new(&definitions);
     let mut parts = MAX_EDGES;
-    let before = format!("{observed:?}");
     let source = (point, &reports.effects[&point]);
+    checker
+        .scalar_primary_observation(&reports, &graph, source, &mut observed, span, &mut parts)
+        .unwrap();
+    let before = format!("{observed:?}");
+    let room = parts;
     let error = checker
         .scalar_negation_observation(&graph, source, &mut observed, span, &mut parts)
         .unwrap_err();
     assert!(error.message.contains("identity"));
-    assert_eq!(parts, MAX_EDGES);
+    assert_eq!(parts, room);
     assert_eq!(format!("{observed:?}"), before);
 }
