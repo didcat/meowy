@@ -1,9 +1,9 @@
 use super::super::super::capture::tests::{capture, capture_with};
 use super::*;
 
-pub(self) const COMPLEMENT: &str = "bits:@\"bits\";f:(n<uint8>){bits.not((n))}";
+const COMPLEMENT: &str = "bits:@\"bits\";f:(n<uint8>){bits.not((n))}";
 
-pub(self) fn setup(code: &str) -> (Checker, Reports, Snapshots, PointId) {
+pub(super) fn setup(code: &str) -> (Checker, Reports, Snapshots, PointId) {
     let (checker, _, reports, mut snapshots) = capture(code);
     let point = *checker.unaries.first_key_value().unwrap().0;
     snapshots.expressions.remove(&point).unwrap();
@@ -144,7 +144,7 @@ pub(crate) fn integer_complement_snapshots_publish_only_at_exact_work_and_storag
     check_direct_limits(COMPLEMENT);
 }
 
-pub(self) fn check_direct_limits(code: &str) {
+fn check_direct_limits(code: &str) {
     let (mut checker, reports, mut snapshots, point) = setup(code);
     let input = observations::Negation {
         point,

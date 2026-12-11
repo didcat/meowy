@@ -4,7 +4,7 @@ use super::*;
 
 pub(super) const CODE: &str = "f:(b<boolean>){!b}";
 pub(super) const PROJECTED: &str = "!({->true;->tag:7})";
-pub(self) const COMPLEMENT: &str = "bits:@\"bits\";f:(n<uint8>){bits.not(n)}";
+const COMPLEMENT: &str = "bits:@\"bits\";f:(n<uint8>){bits.not(n)}";
 
 pub(super) fn omit_stage(graph: &mut graph::Graph<'_>, port: Port) {
     let node = graph.nodes.remove(&port).unwrap();
@@ -29,7 +29,7 @@ pub(crate) fn integer_complement_observations_validate_independent_stages() {
     check_direct_edges(COMPLEMENT);
 }
 
-pub(self) fn check_direct_stages(code: &str) {
+fn check_direct_stages(code: &str) {
     for (operation, result) in [(true, false), (false, true), (true, true)] {
         let (mut checker, mut reports, ports) = context(code);
         let point = *checker.unaries.first_key_value().unwrap().0;
@@ -224,7 +224,7 @@ pub(crate) fn boolean_negation_observations_reject_changed_operand_and_result_ed
     check_direct_edges(CODE);
 }
 
-pub(self) fn check_direct_edges(code: &str) {
+fn check_direct_edges(code: &str) {
     for step in 0..3 {
         let (mut checker, reports, ports) = context(code);
         let (&point, unary) = checker.unaries.first_key_value().unwrap();
