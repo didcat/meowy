@@ -1,0 +1,21 @@
+debug : @"debug"
+
+show <null> : (n <int8>) 'done {
+    x := n
+    | x == 1 || (x == 5 || x == {
+        x = 42
+        -> 9
+    }) | debug.print(x)
+
+    y := n
+    | y != 1 && (y != 5 && y != {
+        y = 42
+        -> 9
+    }) | 'done.leave()
+    debug.print(y)
+}
+
+show(1)
+show(3)
+show(5)
+show(9)

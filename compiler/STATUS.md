@@ -41,11 +41,16 @@ All three joined-outcome boundary tests passed. They cover replacement
 versions, writes to another local and missing live operands. One-short work
 or storage leaves the snapshots intact. Exact budgets publish one result
 after both joins.
+The new native case matched stdout in debug and release, including continuation
+after the conjunction's true arm leaves its scope. The earlier native guard
+fixtures also passed. Both integer guard proof fixtures returned their pinned
+B001 in both profiles.
+The conformance catalog validates 544 fixtures and 37 reference records.
 
 ## Next steps
 
-1. Verify native branch behavior in both profiles, refresh conformance evidence
-   and run the full repository gate before updating the handoff.
+1. Update the compiler documentation, run the full repository gate and record
+   its results in both handoffs.
 
 ## Validation
 
