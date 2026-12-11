@@ -83,19 +83,16 @@ eligible immutable records retain the saved integer across source writes.
 
 ## Next steps
 
-1. Verify independent projection, operation and result stages, unavailable
-   histories and exact budgets. Commit the boundary tests after validation.
-2. Add the native conformance case, run both profiles, regenerate coverage
+1. Add the native conformance case, run both profiles, regenerate coverage
    and commit the evidence.
-3. Update the foundation notes and both handoffs, run the full gate and
+2. Update the foundation notes and both handoffs, run the full gate and
    commit the documentation with the results.
 
 ## Validation
 
-All 645 projected and scalar fact tests passed, along with Clippy. The new
-cases use a projected receiver, a projected right operand and two projected
-operands. Each checks the saved value, evaluation order and preserved state at
-ordinary completion.
+All 652 projected and scalar fact tests passed. They cover saved operands on
+both sides, independent stages, missing and dependent evidence, interval
+fallback and exact work and storage limits.
 
 The native direct bitwise case and adjacent binary and unary cases passed in
 debug and release. The catalog validates 553 fixtures and 37 reference records.

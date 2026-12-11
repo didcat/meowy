@@ -2,12 +2,67 @@ use super::{super::tests::context, *};
 
 pub(super) const CODE: &str = "a<boolean><null>:true;b<boolean><null>:null;a!=b";
 const BITWISE: &str = r#"bits:@"bits";x<uint8>:3;combine:bits.xor;x.(combine,5)"#;
+const PROJECTED_BITWISE: &str = r#"bits:@"bits";bits.xor({->7;->tag:true},{->4;->tag:false})"#;
 
 #[test]
 pub(crate) fn direct_bitwise_observations_check_partial_stages_and_atomic_budgets() {
     check_stale_edges(BITWISE);
     check_partial_stages(BITWISE);
     check_payload_limits(BITWISE);
+}
+
+#[test]
+pub(crate) fn projected_bitwise_observations_keep_all_four_stages_independent() {
+    for mask in 1..16 {
+        let [left, right, operation, result] = [1, 2, 4, 8].map(|bit| mask & bit != 0);
+        let (mut checker, mut reports, ports) = context(PROJECTED_BITWISE);
+        let point = *checker.binaries.first_key_value().unwrap().0;
+        let (_, Effect::Binary(op)) = reports.effects.get_mut(&point).unwrap() else {
+            panic!()
+        };
+        assert_eq!(op.plan.primary, [true; 2]);
+        let [left_port, right_port] = op.operand_ports(point);
+        op.projected = [left, right];
+        op.operation = operation;
+        op.result = result;
+
+        let span = Span::default();
+        let operation_port = Port::Operation(point);
+        let (mut graph, _) = checker
+            .scalar_graph(&reports, ports, span, MAX_EDGES)
+            .unwrap();
+        for (port, reached) in [
+            (left_port, left),
+            (right_port, right),
+            (operation_port, operation),
+            (Port::Normal(point), result),
+        ] {
+            if !reached {
+                omit_stage(&mut graph, port);
+            }
+        }
+
+        let definitions = definitions::Definitions::default();
+        let (obs, _) = checker
+            .scalar_observations(&reports, &graph, &definitions, span, MAX_EDGES)
+            .unwrap();
+        assert_eq!(obs.primaries.contains_key(&left_port), left);
+        assert_eq!(obs.primaries.contains_key(&right_port), right);
+        assert_eq!(
+            obs.sources.contains_key(&operation_port),
+            left && right && operation
+        );
+        assert_eq!(
+            obs.binary_results.contains_key(&point),
+            left && right && result
+        );
+    }
+}
+
+#[test]
+pub(crate) fn projected_bitwise_observations_validate_edges_and_reserve_payload_atomically() {
+    check_stale_edges(PROJECTED_BITWISE);
+    check_payload_limits(PROJECTED_BITWISE);
 }
 
 #[test]
@@ -45,7 +100,7 @@ pub(crate) fn boolean_equality_observations_reject_stale_input_operation_and_res
 }
 
 fn check_stale_edges(code: &str) {
-    for step in 0..4 {
+    for step in 0..6 {
         let (mut checker, reports, ports) = context(code);
         let (&point, op) = checker.binaries.first_key_value().unwrap();
         let [left, right] = op.inputs;
@@ -62,8 +117,14 @@ fn check_stale_edges(code: &str) {
             Port::Entry(right),
             Port::Operation(point),
             Port::Normal(point),
+            Port::Projection { point, step: 0 },
+            Port::Projection { point, step: 1 },
         ][step];
-        graph.nodes.get_mut(&port).unwrap().incoming[0].edge = usize::MAX;
+        let Some(node) = graph.nodes.get_mut(&port) else {
+            assert!(matches!(port, Port::Projection { .. }));
+            continue;
+        };
+        node.incoming[0].edge = usize::MAX;
         let error = checker
             .scalar_observations(&reports, &graph, &definitions, span, MAX_EDGES)
             .unwrap_err();
@@ -97,15 +158,7 @@ fn check_partial_stages(code: &str) {
             (Port::Normal(point), result),
         ] {
             if !seen {
-                let node = graph.nodes.remove(&port).unwrap();
-                graph.external.insert(port, node.site);
-                for target in graph.nodes.values_mut() {
-                    for input in &mut target.incoming {
-                        if graph.edges[input.edge].1.from == port {
-                            input.reached = false;
-                        }
-                    }
-                }
+                omit_stage(&mut graph, port);
             }
         }
         let definitions = definitions::Definitions::default();
@@ -138,6 +191,18 @@ fn check_partial_stages(code: &str) {
     }
 }
 
+fn omit_stage(graph: &mut graph::Graph<'_>, port: Port) {
+    let node = graph.nodes.remove(&port).unwrap();
+    graph.external.insert(port, node.site);
+    for target in graph.nodes.values_mut() {
+        for input in &mut target.incoming {
+            if graph.edges[input.edge].1.from == port {
+                input.reached = false;
+            }
+        }
+    }
+}
+
 #[test]
 pub(crate) fn boolean_equality_observations_reserve_both_stages_before_publishing() {
     check_payload_limits(CODE);
@@ -152,7 +217,12 @@ fn check_payload_limits(code: &str) {
     let (graph, _) = checker
         .scalar_graph(&reports, ports, span, MAX_EDGES)
         .unwrap();
+    let (qualified, _) = checker
+        .scalar_observations(&reports, &graph, &definitions, span, MAX_EDGES)
+        .unwrap();
+    let primaries = qualified.primaries;
     let mut observations = Observations::new(&definitions);
+    observations.primaries = primaries.clone();
     let mut parts = 2;
     let start = checker.flow.work;
     checker
@@ -163,6 +233,7 @@ fn check_payload_limits(code: &str) {
     for (available, short, pass) in [(1, 0, false), (2, 1, false), (2, 0, true)] {
         let mut room = available;
         let mut observations = Observations::new(&definitions);
+        observations.primaries = primaries.clone();
         checker.flow.work = crate::flow::MAX_PROOF_WORK - cost + short;
         checker.flow.full = false;
         let result =
@@ -170,6 +241,7 @@ fn check_payload_limits(code: &str) {
         assert_eq!(result.is_ok(), pass);
         assert_eq!(observations.sources.len(), usize::from(pass));
         assert_eq!(observations.binary_results.len(), usize::from(pass));
+        assert_eq!(observations.primaries, primaries);
         assert_eq!(room, if pass { 0 } else { available });
     }
 }
