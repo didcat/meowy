@@ -1,0 +1,20 @@
+debug : @"debug"
+
+probe <boolean> : (value <boolean>) {
+    debug.print("probe")
+    -> value
+}
+
+show <null> : (value <boolean>) {
+    flag := value
+    saved : !probe(flag)
+    flag = true
+    debug.print(saved)
+    debug.print(!flag)
+
+    | false && !probe(flag) | debug.print("unreachable")
+    | !saved || !probe(flag) | debug.print("taken")
+}
+
+show(false)
+show(true)

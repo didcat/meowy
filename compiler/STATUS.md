@@ -45,12 +45,15 @@ copies, branches and bypass paths. Clippy passed.
 All 554 scalar fact tests passed. Boundary tests cover missing and dependent
 control, stale and nonboolean operands, stopped inputs and exact work and
 storage limits. Clippy passed.
+The native fixture covers a saved negation across a write and both evaluation
+and skipping of a negated call. It passed in debug and release alongside the
+existing unary and short-circuit cases. Both integer guard proof fixtures
+returned their pinned B001 in both profiles.
+The conformance catalog validates 546 fixtures and 37 reference records.
 
 ## Next steps
 
-1. Verify native negation, operand order and short-circuit skipping in debug
-   and release. Refresh conformance evidence for the snapshot tests.
-2. Update documentation and run the full repository gate.
+1. Update documentation and run the full repository gate.
 
 ## Validation
 
