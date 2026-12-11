@@ -2540,6 +2540,13 @@ Both operand control marks and enclosing captured control survive into later gua
 Operand/result owners, normal histories and boolean shapes are checked before atomic
 publication; earlier reads and copied snapshots remain unchanged.
 
+When an evaluated path ends in a stable boolean read, the enclosing matcher can
+narrow that local to the selected value. The read must match the exact normal
+snapshot, including for merged versions and transparent wrappers. A skipped path
+joins with the evaluated state after refinement. Testing a stored flag narrows
+its own boolean cell and leaves earlier observations historical.
+[Short-circuit boolean reads](../../docs/conformance/sources/boolean_short_circuit_reads.mwy)
+
 Direct `==` and `!=` comparisons on booleans and nullable booleans use the
 value saved at the end of each operand. Null is a third alternative. If both
 operands have the same known origin, only matching alternatives can reach the

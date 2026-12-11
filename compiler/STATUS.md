@@ -1,6 +1,6 @@
 # meowy compiler handoff
 
-## Integer guard refinement
+## Scalar guard refinement
 
 A direct comparison against a compatible constant narrows a stable non-null
 integer local on both branches. All six operators work in either operand
@@ -20,45 +20,32 @@ to a stable current version. Transparent wrappers preserve nested histories.
 Missing or dependent evidence remains conservative. Guard metadata and the
 complete branch join share the existing work and storage limits.
 
-## Stable right operand boolean reads
-
-The active slice applies the selected outcome to a stable boolean read on the
-evaluated path. Preserve the read's local, version, origin and exact snapshot.
-Verify both outcomes, joined versions, copies and ordinary joins. Reading a
-stored flag can refine its boolean cell while the source integer keeps its
-current domain. Missing and dependent evidence must remain conservative.
-Direct branch refinement now constructs a state before the caller publishes it.
-All 30 branch regressions passed, including stale reads, merged versions and
-the existing work and storage limits.
-The selected guard now carries the boolean read's point and applies the shared
-check before the join. All 539 scalar fact tests passed, including nested and
-merged reads, copies, stored flags and the join with a skipped path.
-All 543 scalar fact tests passed. A stale read cannot narrow an equal cell from
-a later snapshot. Missing and dependent reads grant no right-hand refinement.
-Exact budgets publish the refinement and join together. Clippy passed.
-The native short-circuit fixture matched stdout in debug and release for the
-skipped and evaluated paths, the saved flag and the integer write. The three
-integer guard fixtures passed too. Both proof fixtures returned their pinned
-B001 in both profiles.
-The catalog validates 545 fixtures and 37 reference records.
+A stable boolean read at the end of the evaluated path narrows its own cell
+in the exact saved snapshot, including after versions merge. A stored flag
+supplies its own boolean value. Earlier integer observations stay historical.
+The refinement and subsequent join publish together within existing budgets.
 
 ## Next steps
 
-1. Update compiler documentation and run the full repository gate.
+1. Qualify direct boolean `!` through the checked unary observation in
+   [wrapper qualification](src/check/dependencies/edges/forward/facts/observations/wrappers.rs)
+   and [expression snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions.rs).
+   Verify complemented domains, a fresh result origin, dependent control,
+   missing operands and exact budgets.
 
 ## Validation
 
-All 536 scalar fact tests passed, including exact sparse sets, writes,
-unavailable histories and atomic publication at exact limits. All three native
-integer guard fixtures matched stdout in debug and release. The range and
-interior-exclusion proof fixtures returned the pinned B001 in both profiles.
-The catalog validates 544 fixtures and 37 reference records.
+All 543 scalar fact tests passed, including nested and merged boolean reads,
+copies, unavailable histories and exact guard and branch budgets. Four native
+guard fixtures matched stdout in debug and release. The range and interior
+exclusion proof fixtures returned the pinned B001 in both profiles.
+The catalog validates 545 fixtures and 37 reference records.
 
 The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
-It passed 3,929 library tests and 925 native tests. In debug and release,
-523 required conformance cases passed, 21 pinned gaps remained and zero failed.
+It passed 3,936 library tests and 925 native tests. In debug and release,
+524 required conformance cases passed, 21 pinned gaps remained and zero failed.
 
-Nullable integer equality, non-null integer ordering and integer guard
+Nullable integer equality, non-null integer ordering and scalar guard
 refinement await human review.
 [Project verification](../STATUS.md#verification)
 
