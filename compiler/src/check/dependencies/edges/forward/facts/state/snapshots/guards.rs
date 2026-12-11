@@ -3,7 +3,9 @@ use super::*;
 use domain::Values;
 
 mod integers;
+mod logical;
 pub(super) use integers::Constraint;
+use logical::Selected;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Authority {
@@ -18,6 +20,7 @@ pub(super) struct Fact {
     pub(super) input: Input,
     pub(super) authority: Authority,
     pub(super) integer: Option<Constraint>,
+    pub(super) selected: Option<Selected>,
 }
 
 impl Snapshots {
@@ -81,18 +84,31 @@ impl Snapshots {
         } else {
             values.map_or(Authority::Unknown, Authority::Boolean)
         };
-        let integer = match (authority, value) {
-            (Authority::Boolean(3), Some(value)) => {
-                self.integer_constraint(input, value, observations, flow, span)?
+        let (integer, selected) = match (authority, value, row.after) {
+            (Authority::Boolean(3), Some(value), Value::Known(id)) => {
+                let selected = self.logical_guard(input, value, id, observations, flow, span)?;
+                let integer = if selected.is_none() {
+                    self.integer_constraint(
+                        row.owner,
+                        input.source.input,
+                        value,
+                        observations,
+                        flow,
+                        span,
+                    )?
+                } else {
+                    None
+                };
+                (integer, selected)
             }
-            _ => None,
+            _ => (None, None),
         };
         let std::collections::hash_map::Entry::Vacant(entry) = self.guards.entry(point) else {
             return Err(invalid(span));
         };
         let parts = self
             .parts
-            .checked_sub(1 + usize::from(integer.is_some()))
+            .checked_sub(1 + usize::from(integer.is_some()) + selected.map_or(0, Selected::weight))
             .ok_or_else(|| budget(span))?;
         let row = self.rows.get_mut(&port).ok_or_else(|| invalid(span))?;
         let control = match authority {
@@ -104,10 +120,37 @@ impl Snapshots {
             input: *input,
             authority,
             integer,
+            selected,
         });
         row.control = history::combine(row.control, control);
         self.parts = parts;
         Ok(())
+    }
+
+    pub(self) fn guard_source(
+        mut from: PointId,
+        point: PointId,
+        owner: usize,
+        observations: &observations::Observations<'_, '_>,
+        flow: &mut Flow,
+        span: Span,
+    ) -> Result<bool> {
+        while from != point {
+            if !flow.spend(3) {
+                return Err(budget(span));
+            }
+            let Some(forward) = observations.forwarded.get(&Port::Normal(from)) else {
+                return Ok(false);
+            };
+            let Port::Normal(inner) = forward.input else {
+                return Ok(false);
+            };
+            if forward.owner != owner || forward.control || inner <= from {
+                return Err(invalid(span));
+            }
+            from = inner;
+        }
+        Ok(true)
     }
 }
 

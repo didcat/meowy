@@ -94,3 +94,6 @@ mod tests;
 
 #[cfg(test)]
 mod histories;
+
+#[cfg(test)]
+mod compound;

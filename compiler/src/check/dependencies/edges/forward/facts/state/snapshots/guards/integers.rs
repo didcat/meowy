@@ -14,13 +14,14 @@ pub(in super::super) struct Constraint {
 impl Snapshots {
     pub(super) fn integer_constraint(
         &self,
-        input: &Input,
+        owner: usize,
+        source: PointId,
         guard: &Scalar,
         observations: &observations::Observations<'_, '_>,
         flow: &mut Flow,
         span: Span,
     ) -> Result<Option<Constraint>> {
-        let Some(Origin::Expression(owner, point)) = guard.origin else {
+        let Some(Origin::Expression(origin, point)) = guard.origin else {
             return Ok(None);
         };
         if guard.local.is_some() || observations.comparisons.is_empty() {
@@ -35,7 +36,7 @@ impl Snapshots {
         let (reported, Effect::Binary(op)) = comparison.source else {
             return Err(invalid(span));
         };
-        if owner != input.source.owner || *reported != owner || comparison.point != point {
+        if origin != owner || *reported != owner || comparison.point != point {
             return Err(invalid(span));
         }
         let BinaryClass::Scalar(kind @ ScalarKind::Int { .. }) = op.types.inputs[0] else {
@@ -45,21 +46,8 @@ impl Snapshots {
             return Err(invalid(span));
         }
 
-        let mut current = input.source.input;
-        while current != point {
-            if !flow.spend(3) {
-                return Err(budget(span));
-            }
-            let Some(forward) = observations.forwarded.get(&Port::Normal(current)) else {
-                return Ok(None);
-            };
-            let Port::Normal(inner) = forward.input else {
-                return Ok(None);
-            };
-            if forward.owner != owner || forward.control || inner <= current {
-                return Err(invalid(span));
-            }
-            current = inner;
+        if !Self::guard_source(source, point, owner, observations, flow, span)? {
+            return Ok(None);
         }
 
         let [left, right] = op.inputs;

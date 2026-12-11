@@ -25,21 +25,19 @@ The graph already qualifies both operand regions. The selected branch can reuse
 the right operand's completed state, which includes the left branch's refinement
 and any intervening writes. The opposite edge keeps the logical result join.
 LLVM, Clang, LLD and ar match the 23.1.5 pin. Host Rust is 1.100.1.
-Logical results now use a shared operand-history check. A regression covers
-the distinct right-hand write history and joined result for both operators.
-All 10 logical snapshot tests passed, including the existing identity, control,
-and exact-budget checks.
+Branch transfer now reuses the qualified right-hand state and applies the final
+comparison against its current version. Qualification follows direct logical
+results through transparent wrappers and compatible nested selections.
+All 528 scalar fact tests passed. They cover the exact range, joined continuation,
+replacement value, stored flag and dependent or missing right-hand controls.
 
 ## Next steps
 
-1. Qualify the selected path with the shared
-   [logical history check](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/logical.rs)
-   and use it in [branch transfer](src/check/dependencies/edges/forward/facts/state/snapshots/branches.rs).
-   Check that the enclosing matcher in the [range fixture](../docs/conformance/sources/proof_integer_guard_range.mwy)
-   admits exactly 0 through 9. Verify right-hand writes, dependent control,
-   joins and exact work and storage limits. Commit the behavior with its tests.
-2. Check native and proof-fixture coverage, update the compiler documentation
-   and handoffs, and run the full repository gate.
+1. Verify exact work and storage limits at compound guard publication and
+   branch transfer. Check that a write to a different local retains both bounds.
+2. Add a native case for short-circuit writes and read back the pinned range
+   proof outcome. Update the coverage, compiler documentation and handoffs.
+3. Run the full repository gate across the compound guard slices.
 
 ## Validation
 

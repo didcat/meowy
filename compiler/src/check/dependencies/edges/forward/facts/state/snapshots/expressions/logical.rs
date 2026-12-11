@@ -115,6 +115,52 @@ impl Snapshots {
         })
     }
 
+    pub(in super::super) fn logical_selected(
+        &self,
+        point: PointId,
+        logical: &Logical,
+        before: usize,
+        flow: &mut Flow,
+        span: Span,
+    ) -> Result<Option<(usize, &Scalar)>> {
+        let LogicalHistory {
+            row,
+            guard,
+            left,
+            right,
+        } = self.logical_history(point, logical, flow, span)?;
+        if row.after != Value::Known(before) || logical.right <= point {
+            return Err(invalid(span));
+        }
+
+        let (Some((left, false)), Some((right, false))) = (left, right) else {
+            return Ok(None);
+        };
+        let bit = if logical.or { 1 } else { 2 };
+        if row.control != Some(false)
+            || guard.input.control != Some(false)
+            || guard.authority != guards::Authority::Boolean(left)
+            || left & right & bit == 0
+        {
+            return Ok(None);
+        }
+
+        let arm = guard.input.arms[usize::from(logical.or)];
+        let region = &self.rows[&Port::Normal(arm)];
+        let source = &self.rows[&Port::Normal(logical.right)];
+        if region.control != Some(false) || source.control != Some(false) {
+            return Ok(None);
+        }
+        let Value::Known(id) = source.after else {
+            return Err(invalid(span));
+        };
+        let value = self.expressions[&logical.right]
+            .value
+            .as_ref()
+            .ok_or_else(|| invalid(span))?;
+        Ok(Some((id, value)))
+    }
+
     pub(self) fn logical_operand(
         &self,
         point: PointId,

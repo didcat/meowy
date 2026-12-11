@@ -64,15 +64,34 @@ impl Snapshots {
                 values & bit != 0
             }
         };
-        if allowed {
-            return if fact.authority == Authority::Boolean(3) {
-                self.refine(fact, id, arm == 0, flow, span)
-            } else {
-                Ok(before)
-            };
+        if !allowed {
+            let state = state.restrict(FALSE, flow, span, self.room())?;
+            return self.keep(state, span);
         }
-        let state = state.restrict(FALSE, flow, span, self.room())?;
-        self.keep(state, span)
+        if fact.authority != Authority::Boolean(3) {
+            return Ok(before);
+        }
+        let taken = arm == 0;
+        let Some(selected) = fact.selected else {
+            return self.refine(fact, id, taken, flow, span);
+        };
+        if selected.taken != taken {
+            return Ok(before);
+        }
+        if !flow.spend(3) {
+            return Err(budget(span));
+        }
+        if self
+            .states
+            .get(selected.state)
+            .is_none_or(|state| state.owner() != row.owner || state.reach == FALSE)
+        {
+            return Err(invalid(span));
+        }
+        match selected.integer {
+            Some(test) => self.integer(test, selected.state, taken, flow, span),
+            None => Ok(Value::Known(selected.state)),
+        }
     }
 }
 
