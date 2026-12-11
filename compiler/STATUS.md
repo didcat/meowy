@@ -78,8 +78,9 @@ Observation and result publication respect the existing work and storage limits.
 
 ## Next steps
 
-1. Update the foundation notes and both handoffs, then run the full gate and
-   commit the documentation with its results.
+1. Qualify projected `bits.and`, `bits.or` and `bits.xor` with the existing
+   primary observations and `expressions/binaries.rs` snapshot path. Verify
+   each operand position, saved records across writes and independent stages.
 
 ## Validation
 
@@ -92,13 +93,12 @@ debug and release. The catalog validates 553 fixtures and 37 reference records.
 Both integer guard proof fixtures returned their pinned B001.
 
 The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
-It passed 3,989 library tests and 925 native tests. The catalog validates 552
-fixtures and 37 reference records. In debug and release, 531 required conformance
-cases passed, including the projected complement. There were 21 pinned gaps
-and zero failures.
+It passed 3,999 library tests and 925 native tests. In debug and release, 532
+required conformance cases passed, including direct binary bitwise. There were
+21 pinned gaps and zero failures.
 
-Nullable integer equality, non-null integer ordering, scalar guard refinement
-and unary scalar analysis await human review.
+Nullable integer equality, non-null integer ordering, scalar guard refinement,
+unary scalar analysis and direct binary bitwise analysis await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation

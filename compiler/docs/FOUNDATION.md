@@ -2596,6 +2596,14 @@ normal completion require independent observations. The result uses the same
 width-specific transfer and receives a fresh origin.
 [Projected bitwise complement across writes](../../docs/conformance/sources/projected_bitwise_complement.mwy)
 
+Direct `bits.and`, `bits.or` and `bits.xor` use the integer values saved after
+each operand. Finite operands use every pair and canonicalize the result to a
+set or its hull. An interval operand yields the full declared integer range.
+Ordinary completion gives the result a fresh origin. A write during the right
+operand preserves the earlier left value. Missing histories leave the value
+unavailable, and known proof control propagates to the result.
+[Direct bitwise operand order and widths](../../docs/conformance/sources/direct_binary_bitwise.mwy)
+
 Direct `==` and `!=` comparisons on booleans and nullable booleans use the
 value saved at the end of each operand. Null is a third alternative. If both
 operands have the same known origin, only matching alternatives can reach the
