@@ -2,9 +2,9 @@ use super::super::super::capture::tests::{capture, capture_with};
 use super::tests::domain;
 use super::*;
 
-pub(super) fn digits(flow: &mut Flow, span: Span) -> Domain {
+pub(super) fn set(values: impl IntoIterator<Item = i128>, flow: &mut Flow, span: Span) -> Domain {
     let mut domain = Domain::BOTTOM;
-    for n in 0..=9 {
+    for n in values {
         let value = Domain::integer(n, flow, span).unwrap();
         domain = domain.join(&value, flow, span).unwrap();
     }
@@ -31,7 +31,7 @@ pub(crate) fn compound_guards_narrow_the_selected_arm_and_preserve_joins() {
             .unwrap();
         let local = program.functions[0].params[0];
         let span = Span::default();
-        let expected = digits(&mut checker.flow, span);
+        let expected = set(0..=9, &mut checker.flow, span);
 
         let Some(View::Known(selected)) = snapshots.before(Port::Entry(guard.input.arms[arm]))
         else {
@@ -63,7 +63,7 @@ pub(crate) fn compound_guards_preserve_replacement_values_and_skip_stale_reads()
             .values()
             .find(|guard| checker.points[guard.input.point].kind == PointKind::Match)
             .unwrap();
-        let saved = guard.selected.unwrap().integer.unwrap().read;
+        let saved = guard.selected[arm].as_ref().unwrap().integer.unwrap().read;
         let saved = snapshots.expressions[&saved].value.as_ref().unwrap();
         let Some(View::Known(state)) = snapshots.before(Port::Entry(guard.input.arms[arm])) else {
             panic!()
@@ -93,7 +93,10 @@ pub(crate) fn compound_guards_require_a_direct_independent_logical_result() {
             .values()
             .find(|guard| checker.points[guard.input.point].kind == PointKind::Match)
             .unwrap();
-        assert_eq!(guard.selected.is_some(), control == Some(false));
+        assert_eq!(
+            guard.selected.iter().any(Option::is_some),
+            control == Some(false)
+        );
     }
 
     let source = "f:(n<int8>){flag:n>=0&&n<=9;|flag|n}";
@@ -103,7 +106,7 @@ pub(crate) fn compound_guards_require_a_direct_independent_logical_result() {
         .iter()
         .find(|(_, guard)| checker.points[guard.input.point].kind == PointKind::Match)
         .unwrap();
-    assert!(guard.selected.is_none());
+    assert!(guard.selected.iter().all(Option::is_none));
     let Some(View::Known(before)) = snapshots.after(Port::Normal(point)) else {
         panic!()
     };
@@ -145,7 +148,7 @@ pub(crate) fn compound_guards_reserve_the_selected_branch_atomically_after_unrel
     let read = checker.local_reads.values().next_back().unwrap();
     assert_eq!(
         domain(state, program.functions[0].params[0]),
-        &digits(&mut checker.flow, span)
+        &set(0..=9, &mut checker.flow, span)
     );
     assert_eq!(
         domain(state, read.local),
@@ -166,5 +169,37 @@ pub(crate) fn compound_guards_reserve_the_selected_branch_atomically_after_unrel
             assert!(next.unwrap_err().message.contains("budget"));
             assert_eq!(format!("{snapshots:?}"), saved);
         }
+    }
+}
+
+#[test]
+pub(crate) fn compound_guards_join_only_paths_producing_the_selected_outcome() {
+    let cases: &[(&str, usize, &[i128])] = &[
+        ("n == 1 || n == 5", 0, &[1, 5]),
+        ("n != 1 && n != 5", 1, &[1, 5]),
+        ("(n == 1 || (n == 5 || n == 9))~<boolean>", 0, &[1, 5, 9]),
+        ("n != 1 && (n != 5 && n != 9)", 1, &[1, 5, 9]),
+        ("n == 1 || (n >= 0 && n == 5)", 0, &[1, 5]),
+        ("n != 1 && (n < 5 || n > 5)", 1, &[1, 5]),
+        ("(n == 1 || n == 5) && n >= 0", 0, &[1, 5]),
+        ("n == 1 || false", 0, &[1]),
+        ("n != 1 && true", 1, &[1]),
+        ("false || n == 5", 0, &[5]),
+        ("true && n != 5", 1, &[5]),
+    ];
+    for &(condition, arm, values) in cases {
+        let (mut checker, program, _, snapshots) =
+            capture(&format!("f:(n<int8>){{|{condition}|n;n}}"));
+        let guard = snapshots
+            .guards
+            .values()
+            .find(|guard| checker.points[guard.input.point].kind == PointKind::Match)
+            .unwrap();
+        let Some(View::Known(state)) = snapshots.before(Port::Entry(guard.input.arms[arm])) else {
+            panic!("{condition}")
+        };
+        let local = program.functions[0].params[0];
+        let expected = set(values.iter().copied(), &mut checker.flow, Span::default());
+        assert_eq!(domain(state, local), &expected, "{condition}");
     }
 }

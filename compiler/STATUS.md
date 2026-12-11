@@ -32,13 +32,17 @@ stale-version rejection and exact work and storage limits.
 Outcome qualification now checks the bypass entry and normal ports and
 retains only executable paths admitting the outcome. All 12 logical snapshot
 tests passed, including one-path outcomes, missing rows and dependent controls.
+Guard records now carry a selected state and its bypass alternatives for each
+boolean outcome. Branch transfer narrows the terminal comparison and joins
+from the innermost condition outward before publishing. All 533 scalar fact
+tests passed, including sparse joins, mixed nesting and the retained guard
+metadata budget. Formatting and Clippy passed.
 
 ## Next steps
 
-1. Record the selected state and join paths per outcome in
-   [guard capture](src/check/dependencies/edges/forward/facts/state/snapshots/guards/logical.rs)
-   and [branch transfer](src/check/dependencies/edges/forward/facts/state/snapshots/branches.rs).
-   Verify sparse domains, writes, missing histories and atomic budget failures.
+1. Verify [joined branch transfer](src/check/dependencies/edges/forward/facts/state/snapshots/branches/logical.rs)
+   with writes to the compared and unrelated locals, unavailable histories,
+   and exact work and storage limits across multiple joins.
 2. Verify native branch behavior in both profiles, refresh conformance evidence
    and run the full repository gate before updating the handoff.
 

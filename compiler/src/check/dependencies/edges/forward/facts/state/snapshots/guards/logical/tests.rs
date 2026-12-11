@@ -10,7 +10,7 @@ pub(crate) fn compound_guards_reserve_the_selected_history_and_integer_constrain
         .find(|(_, guard)| checker.points[guard.input.point].kind == PointKind::Match)
         .unwrap();
     let input = guard.input;
-    let expected = *guard;
+    let expected = guard.clone();
     let logical = Port::Normal(input.source.input);
     let (&condition, left) = snapshots
         .guards
@@ -49,7 +49,7 @@ pub(crate) fn compound_guards_reserve_the_selected_history_and_integer_constrain
     let span = Span::default();
     let start = checker.flow.work;
     snapshots.guards.remove(&point);
-    snapshots.parts = 3;
+    snapshots.parts = 6;
     snapshots
         .observe_guard(port, &input, &observations, &mut checker.flow, span)
         .unwrap();
@@ -58,7 +58,7 @@ pub(crate) fn compound_guards_reserve_the_selected_history_and_integer_constrain
     assert_eq!(snapshots.room(), 0);
     snapshots.guards.remove(&point);
 
-    for (room, short, pass) in [(2, 0, false), (3, 1, false), (3, 0, true)] {
+    for (room, short, pass) in [(5, 0, false), (6, 1, false), (6, 0, true)] {
         snapshots.parts = room;
         checker.flow.full = false;
         checker.flow.work = crate::flow::MAX_PROOF_WORK - cost + short;

@@ -5,7 +5,7 @@ use domain::Values;
 mod integers;
 mod logical;
 pub(super) use integers::Constraint;
-use logical::Selected;
+pub(super) use logical::Selected;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Authority {
@@ -15,12 +15,12 @@ pub(super) enum Authority {
     Boolean(u8),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Fact {
     pub(super) input: Input,
     pub(super) authority: Authority,
     pub(super) integer: Option<Constraint>,
-    pub(super) selected: Option<Selected>,
+    pub(super) selected: [Option<Selected>; 2],
 }
 
 impl Snapshots {
@@ -86,8 +86,11 @@ impl Snapshots {
         };
         let (integer, selected) = match (authority, value, row.after) {
             (Authority::Boolean(3), Some(value), Value::Known(id)) => {
-                let selected = self.logical_guard(input, value, id, observations, flow, span)?;
-                let integer = if selected.is_none() {
+                let selected = [
+                    self.logical_guard(input, (id, value), true, observations, flow, span)?,
+                    self.logical_guard(input, (id, value), false, observations, flow, span)?,
+                ];
+                let integer = if selected.iter().all(Option::is_none) {
                     self.integer_constraint(
                         row.owner,
                         input.source.input,
@@ -101,14 +104,19 @@ impl Snapshots {
                 };
                 (integer, selected)
             }
-            _ => (None, None),
+            _ => (None, [None, None]),
         };
         let std::collections::hash_map::Entry::Vacant(entry) = self.guards.entry(point) else {
             return Err(invalid(span));
         };
+        let selected_parts = selected
+            .iter()
+            .flatten()
+            .map(Selected::weight)
+            .sum::<usize>();
         let parts = self
             .parts
-            .checked_sub(1 + usize::from(integer.is_some()) + selected.map_or(0, Selected::weight))
+            .checked_sub(1 + usize::from(integer.is_some()) + selected_parts)
             .ok_or_else(|| budget(span))?;
         let row = self.rows.get_mut(&port).ok_or_else(|| invalid(span))?;
         let control = match authority {

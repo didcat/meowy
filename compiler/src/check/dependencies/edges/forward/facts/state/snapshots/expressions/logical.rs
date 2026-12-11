@@ -120,24 +120,6 @@ impl Snapshots {
         })
     }
 
-    pub(in super::super) fn logical_selected(
-        &self,
-        point: PointId,
-        logical: &Logical,
-        before: usize,
-        flow: &mut Flow,
-        span: Span,
-    ) -> Result<Option<(usize, &Scalar)>> {
-        let Some(paths) = self.logical_paths(point, logical, before, !logical.or, flow, span)?
-        else {
-            return Ok(None);
-        };
-        if paths.bypass.is_some() {
-            return Err(invalid(span));
-        }
-        Ok(paths.right)
-    }
-
     pub(in super::super) fn logical_paths(
         &self,
         point: PointId,

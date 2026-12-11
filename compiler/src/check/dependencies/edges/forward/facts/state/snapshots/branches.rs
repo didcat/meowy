@@ -3,6 +3,7 @@ use guards::Authority;
 
 mod booleans;
 mod integers;
+mod logical;
 
 impl Snapshots {
     pub(super) fn branch(
@@ -18,7 +19,7 @@ impl Snapshots {
         let Port::Normal(point) = edge.from else {
             return Ok(before);
         };
-        let Some(fact) = self.guards.get(&point).copied() else {
+        let Some(fact) = self.guards.get(&point) else {
             return Ok(Value::Missing);
         };
         let (arm, bit) = match edge.route {
@@ -72,25 +73,13 @@ impl Snapshots {
             return Ok(before);
         }
         let taken = arm == 0;
-        let Some(selected) = fact.selected else {
+        let Some(selected) = &fact.selected[arm] else {
             return self.refine(fact.input.source.input, fact.integer, id, taken, flow, span);
         };
-        if selected.taken != taken {
-            return Ok(before);
-        }
-        if !flow.spend(3) {
-            return Err(budget(span));
-        }
-        if self
-            .states
-            .get(selected.state)
-            .is_none_or(|state| state.owner() != row.owner || state.reach == FALSE)
-        {
-            return Err(invalid(span));
-        }
-        match selected.integer {
-            Some(test) => self.integer(test, selected.state, taken, flow, span),
-            None => Ok(Value::Known(selected.state)),
+        let (id, state) = self.selected_branch(selected, id, row.owner, taken, flow, span)?;
+        match state {
+            Some(after) => self.keep(after, span),
+            None => Ok(Value::Known(id)),
         }
     }
 }
