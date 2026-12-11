@@ -2,6 +2,7 @@ use super::*;
 use crate::check::dependencies::grouped::MAX_GROUPS;
 
 mod conversions;
+mod negation;
 mod primaries;
 pub(in super::super) use primaries::Primary;
 
@@ -116,16 +117,26 @@ impl Checker {
                         span,
                         &mut parts,
                     )?;
-                    if let Effect::Binary(op) = effect
-                        && op.direct_scalar_comparison()
-                    {
-                        self.scalar_comparison_observation(
-                            graph,
-                            (point, source),
-                            &mut observations,
-                            span,
-                            &mut parts,
-                        )?;
+                    match effect {
+                        Effect::Unary(op) if op.direct_boolean_not() => {
+                            self.scalar_negation_observation(
+                                graph,
+                                (point, source),
+                                &mut observations,
+                                span,
+                                &mut parts,
+                            )?;
+                        }
+                        Effect::Binary(op) if op.direct_scalar_comparison() => {
+                            self.scalar_comparison_observation(
+                                graph,
+                                (point, source),
+                                &mut observations,
+                                span,
+                                &mut parts,
+                            )?;
+                        }
+                        _ => {}
                     }
                     continue;
                 }

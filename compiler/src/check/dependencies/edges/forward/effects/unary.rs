@@ -37,6 +37,16 @@ pub(crate) struct Observed {
     pub(crate) result: bool,
 }
 
+impl Observed {
+    pub(in super::super) fn direct_boolean_not(&self) -> bool {
+        self.op == UnaryKind::Not
+            && self.ty == ScalarKind::Bool
+            && !self.primary
+            && !self.checked
+            && !self.projected
+    }
+}
+
 impl Checker {
     pub(super) fn record_unary_effect(
         &mut self,

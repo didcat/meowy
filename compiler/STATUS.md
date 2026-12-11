@@ -25,13 +25,29 @@ in the exact saved snapshot, including after versions merge. A stored flag
 supplies its own boolean value. Earlier integer observations stay historical.
 The refinement and subsequent join publish together within existing budgets.
 
+## Direct boolean negation
+
+The active slice complements a saved non-null boolean domain at the observed
+normal result. The result gets a fresh origin. Skipped and bottom paths,
+missing operands, enclosing control and proof-dependent values retain their
+existing distinctions. Qualification and publication share the scalar work
+and storage limits.
+Wrapper qualification now validates direct unary edges and preserves the
+observed operation state. All 547 scalar fact tests passed, including partial
+stages, projected and nonboolean exclusions, stale edges and exact observation
+limits. Clippy passed.
+
 ## Next steps
 
-1. Qualify direct boolean `!` through the checked unary observation in
-   [wrapper qualification](src/check/dependencies/edges/forward/facts/observations/wrappers.rs)
-   and [expression snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions.rs).
-   Verify complemented domains, a fresh result origin, dependent control,
-   missing operands and exact budgets.
+1. Share the saved operand lookup from
+   [comparison snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/comparisons.rs)
+   with other scalar expressions and rerun its existing consumers.
+2. Publish the complemented domain in
+   [expression snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions.rs).
+   Verify both boolean values, full and bottom domains, a fresh origin, missing
+   evidence and control propagation through ordinary consumers.
+3. Verify exact publication budgets and native behavior, update conformance
+   evidence and run the full repository gate.
 
 ## Validation
 
