@@ -124,4 +124,29 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    pub(crate) fn integer_addition_validates_both_operands_before_calculating() {
+        let mut flow = Flow::default();
+        let span = Span::default();
+        let kind = ScalarKind::Int {
+            bits: 8,
+            signed: false,
+        };
+        let good = integer_domain(Integers::Set(vec![7]));
+        for bad in [
+            Domain::NULL,
+            Domain::boolean(false),
+            integer_domain(Integers::Set(vec![256])),
+        ] {
+            for (left, right) in [(&bad, &good), (&good, &bad), (&Domain::BOTTOM, &bad)] {
+                assert!(
+                    left.add_integer(right, kind, &mut flow, span)
+                        .unwrap_err()
+                        .message
+                        .contains("identity")
+                );
+            }
+        }
+    }
 }

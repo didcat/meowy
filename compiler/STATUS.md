@@ -92,17 +92,16 @@ leaves the result unavailable.
 
 ## Next steps
 
-1. Verify missing and dependent histories and exact budgets. Commit the
-   boundary tests after validation.
-2. Add native conformance for checked addition. Verify both profiles and
+1. Add native conformance for checked addition. Verify both profiles and
    regenerate coverage before committing.
-3. Update the handoffs and run the full gate before the documentation commit.
+2. Update the handoffs and run the full gate before the documentation commit.
 
 ## Validation
 
-All 620 scalar fact tests, all 4,013 library tests and Clippy passed for direct
-addition. The tests cover finite pairs, interval clipping, saved operand order,
-bottom on the checked edge and the opaque arithmetic fixtures.
+All 625 scalar fact tests and Clippy passed. Direct addition regressions cover
+finite pairs, interval clipping, saved operand order, unavailable and dependent
+histories, and exact budgets for bottom publication. The implementation slice
+also passed all 4,013 library tests before the boundary cases were added.
 
 All 652 projected and scalar fact tests passed, along with Clippy. They cover
 saved operands on both sides, independent stages, missing and dependent

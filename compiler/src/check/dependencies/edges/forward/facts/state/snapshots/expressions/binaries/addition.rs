@@ -4,6 +4,8 @@ use crate::check::dependencies::ScalarKind;
 use domain::Values;
 use std::cmp::Ordering;
 
+mod boundaries;
+
 #[test]
 pub(crate) fn checked_addition_keeps_saved_left_values_and_successful_pairs() {
     for (ty, low, high) in [
