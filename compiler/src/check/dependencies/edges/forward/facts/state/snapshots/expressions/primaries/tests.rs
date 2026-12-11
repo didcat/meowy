@@ -135,7 +135,7 @@ pub(crate) fn primary_values_keep_projection_only_and_unknown_tail_boundaries() 
         assert!(!op.operation && !op.result);
         assert!(!snapshots.rows.contains_key(&Port::Operation(point)));
     }
-    for source in ["-{->7;->tag:false;1+2}", "-{->7;->tag:1+2}"] {
+    for source in ["-{->7;->tag:false;1*3}", "-{->7;->tag:1*3}"] {
         let (_, _, _, snapshots) = capture(source);
         assert_eq!(snapshots.projections.len(), 1);
         assert!(

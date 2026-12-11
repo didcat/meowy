@@ -67,7 +67,7 @@ pub(crate) fn projected_forward_values_feed_calls_without_specializing_callee_re
 pub(crate) fn projected_forward_values_distinguish_bottom_unavailable_and_stopped_histories() {
     for (source, bottom) in [
         ("f:(n<never>){r:{->7;->tag:false};v<int32>:r}", true),
-        ("r:{->7;->tag:false};1+2;v<int32>:r", false),
+        ("r:{->7;->tag:false};1*3;v<int32>:r", false),
     ] {
         let (checker, _, _, snapshots) = capture(source);
         let point = checker

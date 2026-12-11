@@ -52,7 +52,7 @@ pub(crate) fn stored_primary_values_preserve_original_values_across_copies_and_t
 #[test]
 pub(crate) fn stored_primary_values_keep_unknown_current_control_and_state_unavailable() {
     for source in [
-        "r:{->7;->tag:false};1+2;v<int32>:r",
+        "r:{->7;->tag:false};1*3;v<int32>:r",
         "r:{->7;->tag:false};|true|1;v<int32>:r",
     ] {
         let (_, _, _, snapshots) = capture_with(source, |obs| {

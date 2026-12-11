@@ -79,7 +79,7 @@ pub(crate) fn record_storage_does_not_recover_absent_record_facts_or_unknown_sta
         let source = if missing {
             "r:{->7;->tag:false}"
         } else {
-            "r:{->7;->tag:false;1+2}"
+            "r:{->7;->tag:false;1*3}"
         };
         let (_, program, reports, snapshots) = capture_with(source, |obs| {
             if missing {

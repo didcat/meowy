@@ -65,7 +65,7 @@ pub(crate) fn record_reads_preserve_exact_parameter_domains_groups_and_ascribed_
 
 #[test]
 pub(crate) fn record_reads_keep_unknown_current_history_and_unsupported_sources_opaque() {
-    for source in ["r:{->7;->tag:false};1+2;r", "r:{->7;->tag:false};|true|1;r"] {
+    for source in ["r:{->7;->tag:false};1*3;r", "r:{->7;->tag:false};|true|1;r"] {
         let (checker, program, _, snapshots) = capture_with(source, |obs| {
             for guard in obs.guards.values_mut() {
                 guard.control = None;
