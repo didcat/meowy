@@ -1,6 +1,7 @@
 use super::super::effects::Effect;
 use super::*;
 
+mod binaries;
 mod borrows;
 mod call_results;
 mod calls;
@@ -12,7 +13,7 @@ mod reads;
 mod scopes;
 mod slots;
 mod wrappers;
-pub(super) use comparisons::Comparison;
+pub(super) use binaries::BinaryResult;
 pub(super) use emissions::Emission;
 pub(super) use logical::Logical;
 pub(super) use slots::Slot;
@@ -53,7 +54,7 @@ pub(super) struct Observations<'a, 'd> {
     pub(super) stopped_roots: HashMap<hir::BlockId, PointId>,
     pub(super) guards: guards::Inputs,
     pub(super) logical: HashMap<Port, Logical>,
-    pub(super) comparisons: HashMap<PointId, Comparison<'a>>,
+    pub(super) binary_results: HashMap<PointId, BinaryResult<'a>>,
     pub(super) negations: HashMap<PointId, Negation<'a>>,
     pub(super) calls: Option<&'d super::super::arguments::Mutations>,
     pub(super) call_controls: HashMap<Port, Option<bool>>,
@@ -123,7 +124,7 @@ impl<'a, 'd> Observations<'a, 'd> {
             stopped_roots: HashMap::new(),
             guards: guards::Inputs::new(),
             logical: HashMap::new(),
-            comparisons: HashMap::new(),
+            binary_results: HashMap::new(),
             negations: HashMap::new(),
             calls: None,
             call_controls: HashMap::new(),

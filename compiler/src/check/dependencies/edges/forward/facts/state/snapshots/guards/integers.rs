@@ -24,13 +24,13 @@ impl Snapshots {
         let Some(Origin::Expression(origin, point)) = guard.origin else {
             return Ok(None);
         };
-        if guard.local.is_some() || observations.comparisons.is_empty() {
+        if guard.local.is_some() || observations.binary_results.is_empty() {
             return Ok(None);
         }
         if !flow.spend(5) {
             return Err(budget(span));
         }
-        let Some(comparison) = observations.comparisons.get(&point) else {
+        let Some(comparison) = observations.binary_results.get(&point) else {
             return Ok(None);
         };
         let (reported, Effect::Binary(op)) = comparison.source else {

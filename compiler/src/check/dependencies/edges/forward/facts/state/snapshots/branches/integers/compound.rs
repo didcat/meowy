@@ -90,7 +90,7 @@ pub(crate) fn compound_guards_require_a_direct_independent_logical_result() {
         let source = "f:(n<int8>){|n>=0&&n<=9|n}";
         let (checker, _, _, snapshots) = capture_with(source, |obs| {
             let logical = obs.logical.values().next().unwrap();
-            obs.comparisons.get_mut(&logical.right).unwrap().control = control;
+            obs.binary_results.get_mut(&logical.right).unwrap().control = control;
         });
         let guard = snapshots
             .guards

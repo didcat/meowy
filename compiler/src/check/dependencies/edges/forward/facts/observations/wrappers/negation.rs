@@ -70,7 +70,7 @@ impl Checker {
             }
         }
         if observations.negations.contains_key(&point)
-            || observations.comparisons.contains_key(&point)
+            || observations.binary_results.contains_key(&point)
             || [operation, result].iter().any(|port| {
                 observations.sources.contains_key(port)
                     || observations.forwarded.contains_key(port)

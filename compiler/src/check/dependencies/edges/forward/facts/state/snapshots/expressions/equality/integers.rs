@@ -67,7 +67,7 @@ pub(crate) fn integer_comparisons_publish_only_with_exact_work_and_storage() {
     ] {
         let (mut checker, _, reports, mut snapshots) = capture(code);
         let point = *checker.binaries.first_key_value().unwrap().0;
-        let input = observations::Comparison {
+        let input = observations::BinaryResult {
             point,
             source: &reports.effects[&point],
             control: Some(false),

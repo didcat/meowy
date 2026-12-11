@@ -80,9 +80,9 @@ pub(crate) fn compound_guards_reserve_the_selected_history_and_integer_constrain
     let mut observations = observations::Observations::new(&definitions);
     observations.reports = Some(&reports);
     observations.logical.insert(port, logical);
-    observations.comparisons.insert(
+    observations.binary_results.insert(
         right,
-        observations::Comparison {
+        observations::BinaryResult {
             point: right,
             source: &reports.effects[&right],
             control: Some(false),

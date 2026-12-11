@@ -7,7 +7,7 @@ impl Snapshots {
     pub(super) fn comparison_expression(
         &mut self,
         point: PointId,
-        input: &observations::Comparison<'_>,
+        input: &observations::BinaryResult<'_>,
         flow: &mut Flow,
         span: Span,
     ) -> Result<Option<bool>> {

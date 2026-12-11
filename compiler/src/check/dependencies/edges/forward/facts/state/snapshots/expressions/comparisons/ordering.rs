@@ -109,8 +109,8 @@ pub(crate) fn integer_ordering_guards_preserve_dependent_and_missing_control() {
         (None, Authority::Unknown),
     ] {
         let (checker, _, _, snapshots) = capture_with("f:(n<uint64>){| n <= n | 1}", |obs| {
-            assert_eq!(obs.comparisons.len(), 1);
-            obs.comparisons.values_mut().next().unwrap().control = control;
+            assert_eq!(obs.binary_results.len(), 1);
+            obs.binary_results.values_mut().next().unwrap().control = control;
         });
         let point = checker.binaries.first_key_value().unwrap().0;
         let value = snapshots.expressions[point].value.as_ref();
@@ -143,7 +143,7 @@ pub(crate) fn integer_ordering_rejects_stale_operand_types_even_for_equal_values
                 panic!()
             };
             op.types.inputs[index] = BinaryClass::Scalar(kind);
-            let input = observations::Comparison {
+            let input = observations::BinaryResult {
                 point,
                 source: &source,
                 control: Some(false),

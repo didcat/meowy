@@ -87,7 +87,7 @@ pub(crate) fn integer_guard_evidence_requires_a_direct_independent_integer_test_
     for control in [Some(true), None] {
         let (_, _, _, snapshots) =
             super::super::capture::tests::capture_with("f:(n<uint64>){| n >= 5 | n}", |obs| {
-                obs.comparisons.values_mut().next().unwrap().control = control
+                obs.binary_results.values_mut().next().unwrap().control = control
             });
         assert!(snapshots.guards.values().next().unwrap().integer.is_none());
     }

@@ -13,8 +13,8 @@ pub(crate) fn boolean_comparison_guards_require_available_independent_history() 
     ] {
         let (checker, _, _, snapshots) =
             capture_with("get<boolean><null>:(){->false};a:get();|a==a|1", |obs| {
-                assert_eq!(obs.comparisons.len(), 1);
-                obs.comparisons.values_mut().next().unwrap().control = control;
+                assert_eq!(obs.binary_results.len(), 1);
+                obs.binary_results.values_mut().next().unwrap().control = control;
             });
         let point = checker.binaries.first_key_value().unwrap().0;
         let value = snapshots.expressions[point].value.as_ref();
@@ -123,7 +123,7 @@ pub(crate) fn boolean_comparison_boundaries_keep_incomplete_operand_histories_un
                 op.operation = false;
             }
         }
-        let input = observations::Comparison {
+        let input = observations::BinaryResult {
             point,
             source: &reports.effects[&point],
             control: Some(false),
@@ -144,12 +144,12 @@ pub(crate) fn boolean_comparison_boundaries_reserve_exact_work_and_storage_befor
     let (mut checker, _, reports, mut snapshots) = capture("a<boolean><null>:null;a==a;a!=a");
     let (&point, _) = checker.binaries.first_key_value().unwrap();
     let (&other, _) = checker.binaries.last_key_value().unwrap();
-    let input = observations::Comparison {
+    let input = observations::BinaryResult {
         point,
         source: &reports.effects[&point],
         control: Some(false),
     };
-    let wrong = observations::Comparison {
+    let wrong = observations::BinaryResult {
         point: other,
         source: &reports.effects[&other],
         control: Some(false),
@@ -159,7 +159,7 @@ pub(crate) fn boolean_comparison_boundaries_reserve_exact_work_and_storage_befor
     let before = format!("{snapshots:?}");
     let definitions = definitions::Definitions::default();
     let mut observations = observations::Observations::new(&definitions);
-    observations.comparisons.insert(point, input);
+    observations.binary_results.insert(point, input);
     observations
         .sources
         .insert(Port::Operation(point), wrong.source);

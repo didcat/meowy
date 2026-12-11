@@ -128,7 +128,7 @@ impl Checker {
                             )?;
                         }
                         Effect::Binary(op) if op.direct_scalar_comparison() => {
-                            self.scalar_comparison_observation(
+                            self.scalar_binary_observation(
                                 graph,
                                 (point, source),
                                 &mut observations,

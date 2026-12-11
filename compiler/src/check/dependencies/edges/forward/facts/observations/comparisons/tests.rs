@@ -16,13 +16,13 @@ pub(crate) fn integer_ordering_has_the_same_direct_operand_and_result_edges() {
             .unwrap();
 
         checker
-            .scalar_comparison_edges(&graph, owner, point, inputs, span)
+            .scalar_direct_binary_edges(&graph, owner, point, inputs, span)
             .unwrap();
         let right = graph.nodes.get_mut(&Port::Entry(inputs[1])).unwrap();
         right.incoming[0].edge = usize::MAX;
         assert!(
             checker
-                .scalar_comparison_edges(&graph, owner, point, inputs, span)
+                .scalar_direct_binary_edges(&graph, owner, point, inputs, span)
                 .unwrap_err()
                 .message
                 .contains("identity")
@@ -98,20 +98,20 @@ pub(crate) fn boolean_equality_observations_validate_partial_stages_and_exact_wo
             observations.sources.contains_key(&Port::Operation(point)),
             operation
         );
-        assert_eq!(observations.comparisons.contains_key(&point), result);
-        if let Some(input) = observations.comparisons.get(&point) {
+        assert_eq!(observations.binary_results.contains_key(&point), result);
+        if let Some(input) = observations.binary_results.get(&point) {
             assert_eq!((input.point, input.control), (point, Some(false)));
             assert!(std::ptr::eq(input.source, &reports.effects[&point]));
         }
         let before = checker.flow.work;
         checker
-            .scalar_comparison_edges(&graph, owner, point, inputs, span)
+            .scalar_direct_binary_edges(&graph, owner, point, inputs, span)
             .unwrap();
         let cost = checker.flow.work - before;
         for short in [0, 1] {
             checker.flow.work = crate::flow::MAX_PROOF_WORK - cost + short;
             checker.flow.full = false;
-            let checked = checker.scalar_comparison_edges(&graph, owner, point, inputs, span);
+            let checked = checker.scalar_direct_binary_edges(&graph, owner, point, inputs, span);
             assert_eq!(checked.is_ok(), short == 0);
             if short != 0 {
                 assert!(checked.unwrap_err().message.contains("budget"));
@@ -134,7 +134,7 @@ pub(crate) fn boolean_equality_observations_reserve_both_stages_before_publishin
     let mut parts = 2;
     let start = checker.flow.work;
     checker
-        .scalar_comparison_observation(&graph, source, &mut observations, span, &mut parts)
+        .scalar_binary_observation(&graph, source, &mut observations, span, &mut parts)
         .unwrap();
     let cost = checker.flow.work - start;
     assert_eq!(parts, 0);
@@ -143,16 +143,11 @@ pub(crate) fn boolean_equality_observations_reserve_both_stages_before_publishin
         let mut observations = Observations::new(&definitions);
         checker.flow.work = crate::flow::MAX_PROOF_WORK - cost + short;
         checker.flow.full = false;
-        let result = checker.scalar_comparison_observation(
-            &graph,
-            source,
-            &mut observations,
-            span,
-            &mut room,
-        );
+        let result =
+            checker.scalar_binary_observation(&graph, source, &mut observations, span, &mut room);
         assert_eq!(result.is_ok(), pass);
         assert_eq!(observations.sources.len(), usize::from(pass));
-        assert_eq!(observations.comparisons.len(), usize::from(pass));
+        assert_eq!(observations.binary_results.len(), usize::from(pass));
         assert_eq!(room, if pass { 0 } else { available });
     }
 }

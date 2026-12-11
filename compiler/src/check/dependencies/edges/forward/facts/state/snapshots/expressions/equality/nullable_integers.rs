@@ -88,7 +88,7 @@ pub(crate) fn nullable_integer_equality_reserves_full_work_and_storage_before_pu
     let (mut checker, _, reports, mut snapshots) =
         capture("f:(a<uint64><null>,b<uint64><null>){a!=b}");
     let point = *checker.binaries.first_key_value().unwrap().0;
-    let input = observations::Comparison {
+    let input = observations::BinaryResult {
         point,
         source: &reports.effects[&point],
         control: Some(false),

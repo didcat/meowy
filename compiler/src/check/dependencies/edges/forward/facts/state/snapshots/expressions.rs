@@ -70,18 +70,18 @@ impl Snapshots {
                     || observations.forwarded.contains_key(&port)
                     || observations.logical.contains_key(&port)
                     || observations.records.contains_key(&point)
-                    || observations.comparisons.contains_key(&point)
+                    || observations.binary_results.contains_key(&point)
                 {
                     return Err(invalid(span));
                 }
                 return self.negation_expression(point, input, observations, flow, span);
             }
         }
-        if !observations.comparisons.is_empty() {
+        if !observations.binary_results.is_empty() {
             if !flow.spend(1) {
                 return Err(budget(span));
             }
-            if let Some(input) = observations.comparisons.get(&point) {
+            if let Some(input) = observations.binary_results.get(&point) {
                 if observations.sources.contains_key(&port)
                     || observations.forwarded.contains_key(&port)
                     || observations.logical.contains_key(&port)
