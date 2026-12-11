@@ -40,53 +40,35 @@ observations, and unavailable stages supply no operand or result domain.
 
 ## Direct signed integer negation
 
-The active slice maps saved non-null signed integer domains through `-` at the
-checked result edge. The signed minimum contributes no result. A known,
-independent all-overflow operand makes the normal successor bottom. Keep the
-operand and operation histories, known proof control, and the existing work
-and storage limits.
-The signed domain transfer is available to unit tests before snapshot wiring.
-It validates the width, omits its minimum and canonicalizes the remaining
-values. Four domain tests passed, including all `int8` singletons, all signed
-widths, malformed inputs and exact work limits.
-Observation now qualifies direct signed operations and their checked result
-edges. All 570 scalar fact tests passed, including independent stages and
-atomic rejection of an unchecked edge. Clippy passed. Result publication is
-pending.
-Expression publication now reserves a bottom successor and its fact before
-updating the normal row. All 571 scalar fact tests passed, including the
-combined budget test and preservation of the incoming state.
-Signed negation is wired to the observed result and publishes bottom only for
-an independently known failed completion. All 574 scalar fact tests passed,
-including exact full ranges, mixed sets, saved copies, all-overflow bottom and
-the live bypass of an overflowing branch.
-All 578 scalar fact tests passed. Missing and dependent inputs retain their
-control boundaries. Out-of-width operands reject, and the checked result and
-bottom state publish together at exact budgets. Clippy passed.
-Native fixtures now cover a successful saved negation, a runtime overflow and
-the constant overflow diagnostic. Both profiles matched the saved output and
-P002 at runtime, and E107 for the constant overflow. Adjacent unary cases
-passed and the two integer guard proof fixtures returned their pinned B001.
-The conformance catalog validates 549 fixtures and 37 reference records.
+The checked result maps the saved non-null signed operand and omits its
+minimum. Successful results retain the canonical set or interval with a fresh
+origin. A known independent all-overflow input makes the normal successor
+bottom. The operation retains its incoming state. Dependent overflow keeps
+its control mark and an unavailable result. Result and successor publication
+share the existing budgets.
 
 ## Next steps
 
-1. Update the compiler documentation and run the full repository gate.
+1. Qualify a saved signed primary on the checked `-` edge in
+   [negation observations](src/check/dependencies/edges/forward/facts/observations/wrappers/negation.rs)
+   and [negation snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/negation.rs).
+   Verify the projected value after writes, independently observed stages
+   and bottom on known overflow.
 
 ## Validation
 
-All 564 scalar fact tests passed, including saved projections, independent
-stages, unavailable histories, known control and exact budgets. The projected
-negation native case and adjacent unary cases passed in debug and release.
-Both integer guard proof fixtures returned their pinned B001 in both profiles.
-The catalog validates 547 fixtures and 37 reference records.
+All 578 scalar fact tests passed. They cover all signed widths, mixed sets,
+saved values, unreachable successors, proof-dependent control and exact budgets.
+The saved runtime result and P002 overflow, constant E107 and adjacent unary
+cases passed in both profiles. Both integer guard proof fixtures returned their
+pinned B001. The catalog validates 549 fixtures and 37 reference records.
 
 The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
-It passed 3,957 library tests and 925 native tests. In debug and release,
-526 required conformance cases passed, 21 pinned gaps remained and zero failed.
+It passed 3,971 library tests and 925 native tests. In debug and release,
+528 required conformance cases passed, 21 pinned gaps remained and zero failed.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement
-and boolean negation await human review.
+and unary negation await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation

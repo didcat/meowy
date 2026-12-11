@@ -2563,6 +2563,16 @@ fresh origin. Missing projection or operation evidence leaves the result
 unavailable.
 [Projected boolean negation across writes](../../docs/conformance/sources/projected_boolean_negation_results.mwy)
 
+Direct signed integer `-` maps the saved operand at the checked result edge.
+It omits the signed minimum from the finite set or interval and canonicalizes
+the negated image. For example, a full `int8` domain produces `-127` through `127`.
+A known independent overflow with no successful result makes the normal path
+bottom. The operation and operand histories retain their original state.
+Missing or proof-dependent evidence supplies no overflow pruning. Known proof
+control still propagates.
+[Saved result and runtime overflow](../../docs/conformance/sources/signed_negation_checked_result.mwy) ·
+[Constant overflow](../../docs/conformance/sources/signed_negation_constant_overflow.mwy)
+
 Direct `==` and `!=` comparisons on booleans and nullable booleans use the
 value saved at the end of each operand. Null is a third alternative. If both
 operands have the same known origin, only matching alternatives can reach the
