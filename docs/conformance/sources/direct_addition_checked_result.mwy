@@ -1,0 +1,21 @@
+debug : @"debug"
+
+overflow <uint64> : () {
+    value <uint64> := 18446744073709551615
+    -> value + 1
+}
+
+n <int8> := 126
+saved : n + {
+    n = 127
+    -> 1
+}
+wide <uint64> := 18446744073709551614
+maximum : wide + 1
+
+debug.print(saved)
+debug.print(n)
+debug.print(maximum)
+debug.print("before overflow")
+debug.print(overflow())
+debug.print("unreachable")

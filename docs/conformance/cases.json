@@ -1914,6 +1914,28 @@
       "reference": "../reference/syntax.md#operators-and-evaluation-order"
     },
     {
+      "id": "direct_addition_checked_result",
+      "phase": "run",
+      "source": "sources/direct_addition_checked_result.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "127\n127\n18446744073709551615\nbefore overflow\n",
+        "panic": "P002",
+        "exit": 1
+      },
+      "reference": "../reference/types.md#numeric-behavior"
+    },
+    {
+      "id": "direct_addition_constant_overflow",
+      "phase": "check",
+      "source": "sources/direct_addition_constant_overflow.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E107"
+      },
+      "reference": "../reference/types.md#numeric-behavior"
+    },
+    {
       "id": "binary_effect_checked_result",
       "phase": "run",
       "source": "sources/binary_effect_checked_result.mwy",

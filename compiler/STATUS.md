@@ -92,9 +92,8 @@ leaves the result unavailable.
 
 ## Next steps
 
-1. Add native conformance for checked addition. Verify both profiles and
-   regenerate coverage before committing.
-2. Update the handoffs and run the full gate before the documentation commit.
+1. Update the foundation notes and handoffs, then run the full gate before
+   committing the documentation.
 
 ## Validation
 
@@ -103,13 +102,9 @@ finite pairs, interval clipping, saved operand order, unavailable and dependent
 histories, and exact budgets for bottom publication. The implementation slice
 also passed all 4,013 library tests before the boundary cases were added.
 
-All 652 projected and scalar fact tests passed, along with Clippy. They cover
-saved operands on both sides, independent stages, missing and dependent
-evidence, interval fallback and exact work and storage limits.
-
-The projected bitwise case and adjacent binary and unary cases passed in debug
-and release. The catalog validates 554 fixtures and 37 reference records. Both
-integer guard proof fixtures returned their pinned B001.
+The new addition cases matched the required stdout, runtime P002 and static
+E107 in debug and release. The catalog validates 556 fixtures and 37 reference
+records. Both integer guard proof fixtures returned their pinned B001.
 
 The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
 It passed 4,007 library tests and 925 native tests. In debug and release, 533
