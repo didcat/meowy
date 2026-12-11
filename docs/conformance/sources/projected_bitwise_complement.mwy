@@ -1,0 +1,20 @@
+debug : @"debug"
+bits : @"bits"
+invert : bits.not
+
+n <int8> := -128
+small : invert({
+    -> n
+    -> tag : true
+    n = 7
+})
+debug.print(small)
+debug.print(n)
+
+u <uint64> := 0
+row : { -> u; -> tag : true }
+copy : row
+u = 9
+wide : invert(copy~<{ -> <uint64>; tag<boolean> }>)
+debug.print(wide)
+debug.print(u)

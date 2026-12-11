@@ -69,18 +69,17 @@ and missing histories keep the value unavailable.
 
 ## Next steps
 
-1. Add a source case for inline emission and immutable-record operands to the
-   conformance catalog. Verify exact stdout in debug and release, regenerate
-   coverage and commit the native evidence.
-2. Update the foundation notes and both handoffs, then run the full gate and
+1. Update the foundation notes and both handoffs, then run the full gate and
    commit the handoff with the results.
 
 ## Validation
 
 All 634 projected and scalar-fact tests passed, including saved sparse sets
 and intervals, ineligible primaries, independent stages, proof control and
-atomic work and storage limits. Rust formatting passed. Projected native
-conformance and the full gate are pending.
+atomic work and storage limits. Rust formatting passed. The projected and
+direct complements and adjacent projected unary cases passed in debug and
+release. The catalog validates 552 fixtures and 37 reference records. The
+full gate remains pending.
 
 The preceding direct-complement gate passed all 14 groups on LLVM/Clang/LLD/ar
 23.1.5 and Rust 1.100.1. Both integer guard proof fixtures returned their pinned
