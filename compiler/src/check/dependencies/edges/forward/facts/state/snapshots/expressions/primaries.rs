@@ -1,8 +1,31 @@
 use super::*;
+use crate::check::dependencies::ScalarKind;
 
 mod stored;
 
 impl Snapshots {
+    pub(super) fn saved_primary_operand(
+        &self,
+        port: Port,
+        primary: &observations::Primary,
+        kind: ScalarKind,
+        observations: &observations::Observations<'_, '_>,
+        span: Span,
+    ) -> Result<Option<&Scalar>> {
+        let operand = self.scalar_operand(primary.owner, port, span)?;
+        if operand.is_some_and(|value| value.local.is_some() || value.version.is_some()) {
+            return Err(invalid(span));
+        }
+        self.expression_history(primary.owner, Port::Normal(primary.input), port, span)?;
+        let scope = observations.scopes.get(&primary.block);
+        if scope.is_some_and(|scope| {
+            scope.owner != primary.owner || scope.scalar.kind != kind || scope.scalar.nullable
+        }) {
+            return Err(invalid(span));
+        }
+        Ok(operand.filter(|_| scope.is_some()))
+    }
+
     pub(in super::super) fn primary_expression(
         &mut self,
         port: Port,

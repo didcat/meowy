@@ -41,7 +41,6 @@ impl Snapshots {
         } else {
             false
         };
-        let operand = self.scalar_operand(*owner, port, span)?;
         let operand = if op.primary {
             if !flow.spend(8) {
                 return Err(budget(span));
@@ -54,20 +53,12 @@ impl Snapshots {
                 || primary.owner != *owner
                 || primary.input != op.input
                 || primary.control != op.control
-                || operand.is_some_and(|value| value.local.is_some() || value.version.is_some())
             {
                 return Err(invalid(span));
             }
-            self.expression_history(*owner, Port::Normal(op.input), port, span)?;
-            let scope = observations.scopes.get(&primary.block);
-            if scope.is_some_and(|scope| {
-                scope.owner != *owner || scope.scalar.kind != op.ty || scope.scalar.nullable
-            }) {
-                return Err(invalid(span));
-            }
-            operand.filter(|_| scope.is_some())
+            self.saved_primary_operand(port, primary, op.ty, observations, span)?
         } else {
-            operand
+            self.scalar_operand(*owner, port, span)?
         };
         let control = history::combine(input.control, row.control);
         let operand_control = operand
