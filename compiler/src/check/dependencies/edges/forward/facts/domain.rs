@@ -5,6 +5,7 @@ use crate::flow::Flow;
 use crate::hir::Type;
 use integers::Integers;
 
+mod addition;
 mod bitwise;
 mod declared;
 mod integers;

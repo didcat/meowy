@@ -31,8 +31,9 @@ impl Snapshots {
         };
         let [left, right] = op.inputs;
         let bitwise = op.integer_bitwise();
+        let addition = op.direct_integer_addition();
         if input.point != point
-            || (bitwise.is_none() && !op.direct_scalar_comparison())
+            || (bitwise.is_none() && addition.is_none() && !op.direct_scalar_comparison())
             || !op.result
             || left == right
             || op.inputs.contains(&point)
@@ -85,10 +86,11 @@ impl Snapshots {
             };
             operands[step] = operand;
             let own = operand
-                .filter(|value| !projected || value.domain != Domain::BOTTOM)
+                .filter(|value| !(projected || op.plan.checked) || value.domain != Domain::BOTTOM)
                 .map(|value| value.control);
             control = history::combine(control, own);
         }
+        let mut stopped = None;
         let domain = match row.after {
             Value::Missing => None,
             Value::Known(id) => {
@@ -98,22 +100,37 @@ impl Snapshots {
                 }
                 if state.reach == FALSE {
                     Some(Domain::BOTTOM)
-                } else if let (true, [Some(left), Some(right)], Some(_)) =
+                } else if let (true, [Some(left), Some(right)], Some(dependent)) =
                     (entered, operands, control)
                 {
-                    Some(match bitwise {
-                        Some((bit, kind)) => {
+                    let domain = match (addition, bitwise) {
+                        (Some(kind), _) => {
+                            left.domain.add_integer(&right.domain, kind, flow, span)?
+                        }
+                        (None, Some((bit, kind))) => {
                             left.domain
                                 .bitwise_integer(&right.domain, bit, kind, flow, span)?
                         }
-                        None => compare(left, right, op.types.inputs[0], op.op, flow, span)?,
-                    })
+                        (None, None) => {
+                            compare(left, right, op.types.inputs[0], op.op, flow, span)?
+                        }
+                    };
+                    if op.plan.checked && domain == Domain::BOTTOM {
+                        if dependent {
+                            None
+                        } else {
+                            stopped = Some(state.restrict(FALSE, flow, span, self.room())?);
+                            Some(domain)
+                        }
+                    } else {
+                        Some(domain)
+                    }
                 } else {
                     None
                 }
             }
         };
-        if domain.is_none() {
+        if domain.is_none() || stopped.is_some() {
             control = history::combine(control, None);
         }
         let value = domain.map(|domain| Scalar {
@@ -121,20 +138,24 @@ impl Snapshots {
             domain,
             local: None,
             version: None,
-            control: control.unwrap_or(true),
+            control: control.unwrap_or(!op.plan.checked),
         });
-        self.record_expression(
+        self.record_expression_with_bottom(
             point,
             Fact {
                 owner: *owner,
                 value,
             },
+            stopped,
             flow,
             span,
         )?;
         Ok(control)
     }
 }
+
+#[cfg(test)]
+mod addition;
 
 #[cfg(test)]
 mod bitwise;

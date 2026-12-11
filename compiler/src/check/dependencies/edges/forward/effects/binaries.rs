@@ -72,6 +72,19 @@ impl Observed {
         .then_some((op, kind))
     }
 
+    pub(in super::super) fn direct_integer_addition(&self) -> Option<ScalarKind> {
+        let Class::Scalar(kind @ ScalarKind::Int { .. }) = self.types.result else {
+            return None;
+        };
+
+        (self.op == "+"
+            && self.plan.primary == [false; 2]
+            && self.projected == [false; 2]
+            && self.fields == [None; 2]
+            && signature(self.op, self.types, self.plan))
+        .then_some(kind)
+    }
+
     pub(in super::super) fn operand_ports(&self, point: PointId) -> [Port; 2] {
         std::array::from_fn(|step| {
             if self.plan.primary[step] {

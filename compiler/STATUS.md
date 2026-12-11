@@ -81,22 +81,28 @@ left projection supplies the value before right evaluation. The right
 projection supplies the value before the operation. Inline emissions and
 eligible immutable records retain the saved integer across source writes.
 
+## Direct checked integer addition
+
+Direct integer `+` uses the two saved operands at the checked result edge.
+Finite inputs contribute exact representable sums. Interval inputs contribute
+the sum hull clipped to the declared width. A live result gets a fresh origin.
+Independent all-overflow inputs give the normal successor a bottom state and
+preserve the operation history. Missing or proof-dependent overflow evidence
+leaves the result unavailable.
+
 ## Next steps
 
-1. Publish direct checked `+` from saved operands. Verify exact finite pairs,
-   clipped interval hulls and a bottom successor on independent all-overflow
-   inputs. Commit the transfer with its focused domain and snapshot regressions.
-2. Verify missing and dependent histories and exact budgets. Add native
-   conformance, verify both profiles and regenerate coverage. Update the
-   handoffs and run the full gate before the final documentation commit.
+1. Verify missing and dependent histories and exact budgets. Commit the
+   boundary tests after validation.
+2. Add native conformance for checked addition. Verify both profiles and
+   regenerate coverage before committing.
+3. Update the handoffs and run the full gate before the documentation commit.
 
 ## Validation
 
-All 615 scalar fact tests passed. They cover the extracted pair mapper,
-independent checked operation and result stages and atomic rejection of an
-ordinary completion edge for a checked addition.
-The opaque arithmetic fixtures passed with multiplication, including all 28
-focused comparison tests after the final fixture changes.
+All 620 scalar fact tests, all 4,013 library tests and Clippy passed for direct
+addition. The tests cover finite pairs, interval clipping, saved operand order,
+bottom on the checked edge and the opaque arithmetic fixtures.
 
 All 652 projected and scalar fact tests passed, along with Clippy. They cover
 saved operands on both sides, independent stages, missing and dependent

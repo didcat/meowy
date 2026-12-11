@@ -1,0 +1,127 @@
+use super::*;
+
+impl Domain {
+    pub(in super::super) fn add_integer(
+        &self,
+        other: &Self,
+        kind: ScalarKind,
+        flow: &mut Flow,
+        span: Span,
+    ) -> Result<Self> {
+        let ScalarKind::Int { bits, signed } = kind else {
+            return Err(invalid(span));
+        };
+        let left = self.integer_operand(bits, signed, flow, span)?;
+        let right = other.integer_operand(bits, signed, flow, span)?;
+        let (Some((left, bounds)), Some((right, _))) = (left, right) else {
+            return Ok(Self::BOTTOM);
+        };
+        let (min, max) = bounds.bounds();
+
+        let values = match (left, right) {
+            (Integers::Set(left), Integers::Set(right)) => Integers::map_pairs(
+                left,
+                right,
+                |a, b| {
+                    let sum = a + b;
+                    (min..=max).contains(&sum).then_some(sum)
+                },
+                flow,
+                span,
+            )?,
+            _ => {
+                if !flow.spend(2) {
+                    return Err(budget(span));
+                }
+                let (a, b) = left.bounds();
+                let (c, d) = right.bounds();
+                Integers::interval((a + c).max(min), (b + d).min(max), flow, span)?
+            }
+        };
+        Ok(Self {
+            values: values.map(Values::Int),
+            null: false,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::negation::integer_domain;
+    use super::*;
+
+    #[test]
+    pub(crate) fn integer_addition_discards_overflowing_pairs_at_each_width() {
+        let mut flow = Flow::default();
+        let span = Span::default();
+        for bits in [8, 16, 32, 64] {
+            let half = 1i128 << (bits - 1);
+            let max = 2 * half - 1;
+            for (signed, left, right, expected) in [
+                (true, [-half, half - 1], [-1, 1], [-half + 1, half - 2]),
+                (false, [max - 2, max], [1, 2], [max - 1, max]),
+            ] {
+                let kind = ScalarKind::Int { bits, signed };
+                let left = integer_domain(Integers::Set(left.to_vec()));
+                let right = integer_domain(Integers::Set(right.to_vec()));
+                assert_eq!(
+                    left.add_integer(&right, kind, &mut flow, span).unwrap(),
+                    integer_domain(Integers::Set(expected.to_vec())),
+                    "{bits} bits, signed={signed}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    pub(crate) fn integer_addition_canonicalizes_successful_sets_and_interval_hulls() {
+        let mut flow = Flow::default();
+        let span = Span::default();
+        let byte = ScalarKind::Int {
+            bits: 8,
+            signed: false,
+        };
+        let signed_byte = ScalarKind::Int {
+            bits: 8,
+            signed: true,
+        };
+        let set = integer_domain(Integers::Set((0..16).collect()));
+        let offsets = integer_domain(Integers::Set(vec![0, 32]));
+        let interval = integer_domain(Integers::Interval(0, 31));
+        let high = integer_domain(Integers::Set(vec![247]));
+        let low = integer_domain(Integers::Interval(-128, -112));
+        let negative = integer_domain(Integers::Interval(-20, -4));
+
+        for (kind, left, right, expected) in [
+            (
+                byte,
+                &set,
+                &offsets,
+                integer_domain(Integers::Interval(0, 47)),
+            ),
+            (
+                byte,
+                &interval,
+                &high,
+                integer_domain(Integers::Set((247..=255).collect())),
+            ),
+            (
+                signed_byte,
+                &low,
+                &negative,
+                integer_domain(Integers::Set((-128..=-116).collect())),
+            ),
+            (signed_byte, &low, &low, Domain::BOTTOM),
+            (byte, &Domain::BOTTOM, &interval, Domain::BOTTOM),
+        ] {
+            assert_eq!(
+                left.add_integer(right, kind, &mut flow, span).unwrap(),
+                expected
+            );
+            assert_eq!(
+                right.add_integer(left, kind, &mut flow, span).unwrap(),
+                expected
+            );
+        }
+    }
+}
