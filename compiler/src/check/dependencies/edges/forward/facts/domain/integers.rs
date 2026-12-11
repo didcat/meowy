@@ -94,7 +94,6 @@ impl Integers {
         }
     }
 
-    #[cfg(test)]
     pub(super) fn negate_signed(
         &self,
         bounds: &Self,

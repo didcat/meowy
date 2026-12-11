@@ -80,7 +80,7 @@ pub(crate) fn negation_observations_exclude_other_unary_operations() {
         );
         assert_eq!(
             observed.negations.contains_key(&id),
-            [*direct, *projected].contains(&id)
+            [*direct, *signed, *projected].contains(&id)
         );
     }
 }

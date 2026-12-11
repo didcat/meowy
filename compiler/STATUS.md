@@ -56,12 +56,16 @@ pending.
 Expression publication now reserves a bottom successor and its fact before
 updating the normal row. All 571 scalar fact tests passed, including the
 combined budget test and preservation of the incoming state.
+Signed negation is wired to the observed result and publishes bottom only for
+an independently known failed completion. All 574 scalar fact tests passed,
+including exact full ranges, mixed sets, saved copies, all-overflow bottom and
+the live bypass of an overflowing branch.
 
 ## Next steps
 
-1. Publish the signed result and bottom successor atomically in
+1. Verify missing operations and operands, dependent overflow, malformed
+   domains and exact budgets in
    [negation snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/negation.rs).
-   Verify saved operands, fresh origins, proof control and exact budgets.
 2. Verify native results and overflow in both profiles. Refresh conformance
    evidence and run the full repository gate.
 

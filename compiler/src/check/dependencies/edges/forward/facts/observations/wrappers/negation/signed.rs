@@ -41,7 +41,12 @@ pub(crate) fn signed_negation_observations_keep_operation_and_checked_result_sta
         if let Some(source) = source {
             assert!(std::ptr::eq(*source, &reports.effects[&point]));
         }
-        assert!(!observed.negations.contains_key(&point));
+        let negation = observed.negations.get(&point);
+        assert_eq!(negation.is_some(), result);
+        if let Some(negation) = negation {
+            assert_eq!((negation.point, negation.control), (point, Some(false)));
+            assert!(std::ptr::eq(negation.source, &reports.effects[&point]));
+        }
     }
 }
 

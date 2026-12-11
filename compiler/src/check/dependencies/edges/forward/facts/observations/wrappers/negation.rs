@@ -78,11 +78,10 @@ impl Checker {
         {
             return Err(invalid(span));
         }
-        let publish_result = op.result && !op.checked;
         let left = parts
-            .checked_sub(usize::from(op.operation) + usize::from(publish_result))
+            .checked_sub(usize::from(op.operation) + usize::from(op.result))
             .ok_or_else(|| budget(span))?;
-        if publish_result {
+        if op.result {
             let control = super::super::super::super::controls::dependency(
                 point,
                 *owner,
@@ -91,7 +90,14 @@ impl Checker {
                 &self.branch_inputs,
                 &mut self.flow,
             )
-            .map_err(|error| error.diagnostic("boolean negation", span))?;
+            .map_err(|error| {
+                let kind = if op.checked {
+                    "integer negation"
+                } else {
+                    "boolean negation"
+                };
+                error.diagnostic(kind, span)
+            })?;
             observations.negations.insert(
                 point,
                 Negation {

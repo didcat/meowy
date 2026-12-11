@@ -1,4 +1,5 @@
 use super::*;
+use crate::check::dependencies::ScalarKind;
 use comparisons::alternatives;
 use domain::Values;
 
@@ -21,7 +22,6 @@ impl Snapshots {
         let port = op.negation_operand(point).ok_or_else(|| invalid(span))?;
         let projection = Port::Projection { point, step: 0 };
         if input.point != point
-            || op.checked
             || !op.result
             || op.input == point
             || op.projected != self.rows.contains_key(&projection)
@@ -74,6 +74,7 @@ impl Snapshots {
             .filter(|value| !op.primary || value.domain != Domain::BOTTOM)
             .map(|value| value.control);
         let mut control = history::combine(control, operand_control);
+        let mut stopped = None;
         let domain = match row.after {
             Value::Missing => None,
             Value::Known(id) => {
@@ -83,19 +84,24 @@ impl Snapshots {
                 }
                 if state.reach == FALSE {
                     Some(Domain::BOTTOM)
-                } else if let (true, Some(value), Some(_)) = (entered, operand, control) {
-                    let bits = alternatives(&value.domain, false, span)?;
-                    let inverse = (bits >> 1) | ((bits & 1) << 1);
-                    Some(Domain {
-                        values: (inverse != 0).then_some(Values::Bool(inverse)),
-                        null: false,
-                    })
+                } else if let (true, Some(value), Some(dependent)) = (entered, operand, control) {
+                    let domain = negate(op.ty, &value.domain, flow, span)?;
+                    if op.checked && domain == Domain::BOTTOM {
+                        if dependent {
+                            None
+                        } else {
+                            stopped = Some(state.restrict(FALSE, flow, span, self.room())?);
+                            Some(domain)
+                        }
+                    } else {
+                        Some(domain)
+                    }
                 } else {
                     None
                 }
             }
         };
-        if domain.is_none() {
+        if domain.is_none() || stopped.is_some() {
             control = history::combine(control, None);
         }
         let value = domain.map(|domain| Scalar {
@@ -105,16 +111,37 @@ impl Snapshots {
             version: None,
             control: control == Some(true),
         });
-        self.record_expression(
+        self.record_expression_with_bottom(
             point,
             Fact {
                 owner: *owner,
                 value,
             },
+            stopped,
             flow,
             span,
         )?;
         Ok(control)
+    }
+}
+
+pub(super) fn negate(
+    kind: ScalarKind,
+    value: &Domain,
+    flow: &mut Flow,
+    span: Span,
+) -> Result<Domain> {
+    match kind {
+        ScalarKind::Bool => {
+            let bits = alternatives(value, false, span)?;
+            let inverse = (bits >> 1) | ((bits & 1) << 1);
+            Ok(Domain {
+                values: (inverse != 0).then_some(Values::Bool(inverse)),
+                null: false,
+            })
+        }
+        ScalarKind::Int { bits, signed: true } => value.negate_signed(bits, flow, span),
+        _ => Err(invalid(span)),
     }
 }
 
@@ -126,3 +153,6 @@ mod boundaries;
 
 #[cfg(test)]
 mod projected;
+
+#[cfg(test)]
+mod signed;

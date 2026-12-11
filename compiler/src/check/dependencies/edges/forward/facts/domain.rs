@@ -66,7 +66,6 @@ impl Domain {
         })
     }
 
-    #[cfg(test)]
     pub(super) fn negate_signed(&self, bits: u32, flow: &mut Flow, span: Span) -> Result<Self> {
         let kind = ScalarKind::Int { bits, signed: true };
         let declared = Self::scalar(kind, flow, span)?.ok_or_else(|| invalid(span))?;
