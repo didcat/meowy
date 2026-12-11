@@ -110,3 +110,6 @@ mod histories;
 
 #[cfg(test)]
 mod compound;
+
+#[cfg(test)]
+mod alternatives;

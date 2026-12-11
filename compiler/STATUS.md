@@ -37,13 +37,14 @@ boolean outcome. Branch transfer narrows the terminal comparison and joins
 from the innermost condition outward before publishing. All 533 scalar fact
 tests passed, including sparse joins, mixed nesting and the retained guard
 metadata budget. Formatting and Clippy passed.
+All three joined-outcome boundary tests passed. They cover replacement
+versions, writes to another local and missing live operands. One-short work
+or storage leaves the snapshots intact. Exact budgets publish one result
+after both joins.
 
 ## Next steps
 
-1. Verify [joined branch transfer](src/check/dependencies/edges/forward/facts/state/snapshots/branches/logical.rs)
-   with writes to the compared and unrelated locals, unavailable histories,
-   and exact work and storage limits across multiple joins.
-2. Verify native branch behavior in both profiles, refresh conformance evidence
+1. Verify native branch behavior in both profiles, refresh conformance evidence
    and run the full repository gate before updating the handoff.
 
 ## Validation
