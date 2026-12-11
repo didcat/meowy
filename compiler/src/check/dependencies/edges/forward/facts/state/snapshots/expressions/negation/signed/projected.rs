@@ -1,5 +1,7 @@
 use super::*;
 
+mod boundaries;
+
 #[test]
 pub(crate) fn projected_signed_negation_uses_saved_representable_values_after_writes() {
     for (bits, stored) in [(8, false), (16, true), (32, false), (64, true)] {
@@ -75,5 +77,20 @@ pub(crate) fn projected_signed_negation_overflows_on_the_saved_minimum_after_wri
             snapshots.expressions[read].value.as_ref().unwrap().domain,
             Domain::BOTTOM
         );
+    }
+}
+
+#[test]
+pub(crate) fn projected_signed_negation_keeps_unqualified_primary_layouts_unavailable() {
+    for source in ["-({->7;->tag:=false})", "-({->7;->tag:\"cat\"})"] {
+        let (checker, _, _, snapshots) = capture(source);
+        let (&point, op) = checker.unaries.first_key_value().unwrap();
+        assert!(op.primary, "{source}");
+        assert!(
+            !snapshots
+                .projections
+                .contains_key(&Port::Projection { point, step: 0 })
+        );
+        assert!(!snapshots.expressions.contains_key(&point));
     }
 }

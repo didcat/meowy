@@ -57,12 +57,13 @@ The unary classifier now admits signed primary projections through the shared
 checked transfer. All 580 scalar fact tests passed, including independently
 observed stages, checked edge identity, successful saved operands across
 writes and bottom from a saved minimum. Clippy passed.
+All 584 scalar fact tests passed. They cover unavailable projection, scope and
+operation evidence, dependent overflow, stale signed widths and exact observation
+and bottom publication budgets. Clippy passed.
 
 ## Next steps
 
-1. Exercise missing projection evidence, dependent overflow and exact budgets
-   in [negation snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/negation.rs).
-2. Verify the native projected cases in both profiles, refresh coverage, and
+1. Verify the native projected cases in both profiles, refresh coverage and
    run the full repository gate.
 
 ## Validation
