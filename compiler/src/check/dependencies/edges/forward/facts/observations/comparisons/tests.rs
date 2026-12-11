@@ -3,6 +3,7 @@ use super::{super::tests::context, *};
 pub(super) const CODE: &str = "a<boolean><null>:true;b<boolean><null>:null;a!=b";
 const BITWISE: &str = r#"bits:@"bits";x<uint8>:3;combine:bits.xor;x.(combine,5)"#;
 const PROJECTED_BITWISE: &str = r#"bits:@"bits";bits.xor({->7;->tag:true},{->4;->tag:false})"#;
+const CHECKED_ADDITION: &str = "f:(n<int8>){n+1}";
 
 #[test]
 pub(crate) fn direct_bitwise_observations_check_partial_stages_and_atomic_budgets() {
@@ -66,6 +67,67 @@ pub(crate) fn projected_bitwise_observations_validate_edges_and_reserve_payload_
 }
 
 #[test]
+pub(crate) fn checked_addition_observations_require_the_checked_completion_edge() {
+    for (operation, result, route) in [
+        (true, false, Route::Checked),
+        (false, true, Route::Checked),
+        (true, true, Route::Checked),
+        (true, true, Route::Next),
+    ] {
+        let (mut checker, mut reports, ports) = context(CHECKED_ADDITION);
+        let point = *checker.binaries.first_key_value().unwrap().0;
+        let (_, Effect::Binary(op)) = reports.effects.get_mut(&point).unwrap() else {
+            panic!()
+        };
+        assert!(op.plan.checked);
+        op.operation = operation;
+        op.result = result;
+
+        let op_port = Port::Operation(point);
+        let result_port = Port::Normal(point);
+        let edge = Edge::new(op_port, result_port, Route::Checked);
+        let (_, recorded) = reports
+            .index
+            .edges
+            .iter_mut()
+            .find(|(_, recorded)| *recorded == edge)
+            .unwrap();
+        recorded.route = route;
+        let span = Span::default();
+        let (mut graph, _) = checker
+            .scalar_graph(&reports, ports, span, MAX_EDGES)
+            .unwrap();
+        for (port, seen) in [(op_port, operation), (result_port, result)] {
+            if !seen {
+                omit_stage(&mut graph, port);
+            }
+        }
+
+        let definitions = definitions::Definitions::default();
+        let mut obs = Observations::new(&definitions);
+        let mut parts = 2;
+        let observation = checker.scalar_binary_observation(
+            &graph,
+            (point, &reports.effects[&point]),
+            &mut obs,
+            span,
+            &mut parts,
+        );
+        if route == Route::Checked {
+            observation.unwrap();
+            assert_eq!(obs.sources.contains_key(&op_port), operation);
+            assert_eq!(obs.binary_results.contains_key(&point), result);
+            assert_eq!(parts, 2 - usize::from(operation) - usize::from(result));
+        } else {
+            assert!(observation.unwrap_err().message.contains("identity"));
+            assert!(obs.sources.is_empty() && obs.binary_results.is_empty());
+            assert_eq!(parts, 2);
+        }
+    }
+    check_payload_limits(CHECKED_ADDITION);
+}
+
+#[test]
 pub(crate) fn integer_ordering_has_the_same_direct_operand_and_result_edges() {
     for op in ["<", "<=", ">", ">="] {
         let code = format!("f:(a<int16>,b<int16>){{a {op} b}}");
@@ -80,13 +142,13 @@ pub(crate) fn integer_ordering_has_the_same_direct_operand_and_result_edges() {
             .unwrap();
 
         checker
-            .scalar_binary_edges(&graph, owner, point, inputs, operands, span)
+            .scalar_binary_edges(&graph, (point, owner), inputs, operands, Route::Next, span)
             .unwrap();
         let right = graph.nodes.get_mut(&Port::Entry(inputs[1])).unwrap();
         right.incoming[0].edge = usize::MAX;
         assert!(
             checker
-                .scalar_binary_edges(&graph, owner, point, inputs, operands, span)
+                .scalar_binary_edges(&graph, (point, owner), inputs, operands, Route::Next, span)
                 .unwrap_err()
                 .message
                 .contains("identity")
@@ -176,13 +238,20 @@ fn check_partial_stages(code: &str) {
         }
         let before = checker.flow.work;
         checker
-            .scalar_binary_edges(&graph, owner, point, inputs, operands, span)
+            .scalar_binary_edges(&graph, (point, owner), inputs, operands, Route::Next, span)
             .unwrap();
         let cost = checker.flow.work - before;
         for short in [0, 1] {
             checker.flow.work = crate::flow::MAX_PROOF_WORK - cost + short;
             checker.flow.full = false;
-            let checked = checker.scalar_binary_edges(&graph, owner, point, inputs, operands, span);
+            let checked = checker.scalar_binary_edges(
+                &graph,
+                (point, owner),
+                inputs,
+                operands,
+                Route::Next,
+                span,
+            );
             assert_eq!(checked.is_ok(), short == 0);
             if short != 0 {
                 assert!(checked.unwrap_err().message.contains("budget"));

@@ -20,7 +20,19 @@ impl Checker {
             return Err(invalid(span));
         };
         let operands = op.operand_ports(point);
-        self.scalar_binary_edges(graph, *owner, point, op.inputs, operands, span)?;
+        let completion = if op.plan.checked {
+            Route::Checked
+        } else {
+            Route::Next
+        };
+        self.scalar_binary_edges(
+            graph,
+            (point, *owner),
+            op.inputs,
+            operands,
+            completion,
+            span,
+        )?;
         let mut available = true;
         for (step, port) in operands.into_iter().enumerate() {
             if !op.plan.primary[step] {
@@ -99,25 +111,35 @@ impl Checker {
     pub(super) fn scalar_binary_edges(
         &mut self,
         graph: &graph::Graph<'_>,
-        owner: usize,
-        point: PointId,
+        (point, owner): (PointId, usize),
         [left, right]: [PointId; 2],
         [left_value, right_value]: [Port; 2],
+        completion: Route,
         span: Span,
     ) -> Result<()> {
         let operation = Port::Operation(point);
-        for (family, from, to) in [
-            (Family::Binary, Port::Entry(point), Port::Entry(left)),
-            (Family::Sequence, left_value, Port::Entry(right)),
-            (Family::Binary, right_value, operation),
-            (Family::Binary, operation, Port::Normal(point)),
+        for (family, from, to, route) in [
+            (
+                Family::Binary,
+                Port::Entry(point),
+                Port::Entry(left),
+                Route::Next,
+            ),
+            (
+                Family::Sequence,
+                left_value,
+                Port::Entry(right),
+                Route::Next,
+            ),
+            (Family::Binary, right_value, operation, Route::Next),
+            (Family::Binary, operation, Port::Normal(point), completion),
         ] {
             self.scalar_scope_edges(
                 graph,
                 owner,
                 to,
                 family,
-                &[Edge::new(from, to, Route::Next)],
+                &[Edge::new(from, to, route)],
                 span,
             )?;
         }
