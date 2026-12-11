@@ -5740,6 +5740,16 @@
       "reference": "../reference/stdlib/proof.md#transfers-and-guards"
     },
     {
+      "id": "boolean_short_circuit_reads",
+      "phase": "run",
+      "source": "sources/boolean_short_circuit_reads.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "false\nfalse\n42\ntaken\nfalse\nfalse\n42\ntaken\ntrue\nfalse\n42\ntaken\ntrue\ntrue\n42\n"
+      },
+      "reference": "../reference/stdlib/proof.md#transfers-and-guards"
+    },
+    {
       "id": "proof_integer_guard_range",
       "phase": "check",
       "source": "sources/proof_integer_guard_range.mwy",

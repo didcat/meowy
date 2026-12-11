@@ -36,12 +36,15 @@ merged reads, copies, stored flags and the join with a skipped path.
 All 543 scalar fact tests passed. A stale read cannot narrow an equal cell from
 a later snapshot. Missing and dependent reads grant no right-hand refinement.
 Exact budgets publish the refinement and join together. Clippy passed.
+The native short-circuit fixture matched stdout in debug and release for the
+skipped and evaluated paths, the saved flag and the integer write. The three
+integer guard fixtures passed too. Both proof fixtures returned their pinned
+B001 in both profiles.
+The catalog validates 545 fixtures and 37 reference records.
 
 ## Next steps
 
-1. Check native skipped and evaluated paths and a stored flag with an intervening
-   write in both profiles. Update the conformance evidence.
-2. Update compiler documentation and run the full repository gate.
+1. Update compiler documentation and run the full repository gate.
 
 ## Validation
 

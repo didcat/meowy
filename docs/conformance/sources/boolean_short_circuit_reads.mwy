@@ -1,0 +1,19 @@
+debug : @"debug"
+
+show <null> : (n <int8>, skip <boolean>, enable <boolean>) {
+    x := n
+    flag := x >= 0 && x <= 9
+    saved : flag
+    | enable | flag = true
+    x = 42
+
+    | skip || (true && (flag)~<boolean>) | debug.print("taken")
+    debug.print(flag)
+    debug.print(saved)
+    debug.print(x)
+}
+
+show(-1, false, false)
+show(-1, true, false)
+show(-1, false, true)
+show(5, false, false)
