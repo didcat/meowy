@@ -60,7 +60,7 @@ pub(crate) fn integer_ordering_distinguishes_stops_unreachable_inputs_and_missin
     assert_eq!(value.domain, Domain::BOTTOM);
     assert_eq!(value.origin, None);
 
-    let (checker, _, _, snapshots) = capture("n<int32>:4;n < (2+2)");
+    let (checker, _, _, snapshots) = capture("n<int32>:4;n < (2*2)");
     let point = checker
         .binaries
         .iter()
