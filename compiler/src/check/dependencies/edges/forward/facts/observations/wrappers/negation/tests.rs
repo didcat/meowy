@@ -1,4 +1,5 @@
 use super::super::super::tests::context;
+use super::signed::SOURCE as SIGNED;
 use super::*;
 
 pub(super) const CODE: &str = "f:(b<boolean>){!b}";
@@ -201,8 +202,8 @@ pub(crate) fn boolean_negation_observations_reject_changed_operand_and_result_ed
 }
 
 #[test]
-pub(crate) fn boolean_negation_observations_reserve_exact_work_and_payload_before_publication() {
-    for code in [CODE, PROJECTED] {
+pub(crate) fn negation_observations_reserve_exact_work_and_payload_before_publication() {
+    for code in [CODE, PROJECTED, SIGNED] {
         check_limits(code);
     }
 }

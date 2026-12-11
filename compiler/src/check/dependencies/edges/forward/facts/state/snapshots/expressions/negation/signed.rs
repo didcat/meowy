@@ -2,6 +2,8 @@ use super::super::super::capture::tests::capture;
 use super::*;
 use std::cmp::Ordering;
 
+mod boundaries;
+
 #[test]
 pub(crate) fn signed_negation_snapshots_map_the_full_declared_range() {
     for bits in [8, 16, 32, 64] {

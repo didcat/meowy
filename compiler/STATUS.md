@@ -60,13 +60,15 @@ Signed negation is wired to the observed result and publishes bottom only for
 an independently known failed completion. All 574 scalar fact tests passed,
 including exact full ranges, mixed sets, saved copies, all-overflow bottom and
 the live bypass of an overflowing branch.
+All 578 scalar fact tests passed. Missing and dependent inputs retain their
+control boundaries. Out-of-width operands reject, and the checked result and
+bottom state publish together at exact budgets. Clippy passed.
+Native fixtures now cover a successful saved negation, a runtime overflow and
+the constant overflow diagnostic. Debug and release checks are pending.
 
 ## Next steps
 
-1. Verify missing operations and operands, dependent overflow, malformed
-   domains and exact budgets in
-   [negation snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/negation.rs).
-2. Verify native results and overflow in both profiles. Refresh conformance
+1. Verify native results and overflow in both profiles. Refresh conformance
    evidence and run the full repository gate.
 
 ## Validation
