@@ -5760,6 +5760,16 @@
       "reference": "../reference/stdlib/proof.md#transfers-and-guards"
     },
     {
+      "id": "projected_boolean_negation_results",
+      "phase": "run",
+      "source": "sources/projected_boolean_negation_results.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "false\nfalse\ntrue\ntrue\n"
+      },
+      "reference": "../reference/stdlib/proof.md#transfers-and-guards"
+    },
+    {
       "id": "proof_integer_guard_range",
       "phase": "check",
       "source": "sources/proof_integer_guard_range.mwy",

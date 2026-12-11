@@ -53,11 +53,14 @@ bypasses and unsupported layouts. Clippy passed.
 All 564 scalar fact tests passed. Missing evidence stays unavailable, known
 dependencies propagate and stale evidence fails atomically. The projected
 observation and result each pass at exact work and storage limits.
+The native case compares inline and stored primary negation with the later
+source values. It passed in debug and release alongside existing unary cases.
+The two integer guard proof fixtures returned their pinned B001 in both profiles.
+The conformance catalog validates 547 fixtures and 37 reference records.
 
 ## Next steps
 
-1. Verify a native inline and stored projected negation across writes in debug
-   and release. Refresh coverage and run the full repository gate.
+1. Update the compiler documentation and run the full repository gate.
 
 ## Validation
 

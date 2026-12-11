@@ -1,0 +1,17 @@
+debug : @"debug"
+
+flag := true
+first : !({
+    -> flag
+    -> tag : 7
+    flag = false
+})
+debug.print(first)
+debug.print(flag)
+
+row : { -> flag; -> tag : 7 }
+copy : row
+flag = true
+second : !(copy~<{ -> <boolean>; tag<int32> }>)
+debug.print(second)
+debug.print(flag)
