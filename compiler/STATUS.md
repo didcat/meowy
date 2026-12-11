@@ -90,32 +90,38 @@ Independent all-overflow inputs give the normal successor a bottom state and
 preserve the operation history. Missing or proof-dependent overflow evidence
 leaves the result unavailable.
 
+## Direct checked integer subtraction
+
+Direct integer `-` uses the saved operands in order. Finite operands contribute
+all representable differences, and interval operands use a clipped difference
+hull. A live result gets a fresh origin. Independent all-overflow inputs keep
+the operation state and make the normal successor bottom. Missing or
+proof-dependent overflow evidence leaves the result unavailable.
+
 ## Next steps
 
-Direct checked integer subtraction qualifies when saved operands produce
-ordered differences, clipped interval hulls and bottom on independent
-all-overflow inputs. Proof queries remain gated.
-
-1. Record the checked subtraction behavior in `docs/FOUNDATION.md` and run
-   `make test LOG_DIR=build/verification-direct-checked-subtraction`.
-2. Record the full gate results and the next compiler slice.
+1. Qualify direct checked integer multiplication in `facts/domain/arithmetic.rs`,
+   `effects/binaries.rs` and the binary snapshot path. Verify representable
+   finite products, clipped signed and unsigned hulls including `uint64` products
+   above `i128::MAX`, and bottom on independent all-overflow inputs. Check required
+   P002 and E107 cases in debug and release.
 
 ## Validation
 
-All 4,023 library tests passed with direct subtraction wired through the
-checked edge. Tests cover ordered pairs at every integer width, clipped hulls,
-saved reads across writes and bottom restricted to the normal successor.
-The local LLVM/Clang/LLD/ar 23.1.5 toolchain matches the pin.
+All 635 scalar fact tests, formatting and Clippy passed. Subtraction tests cover
+saved operand order, clipped hulls, checked completion, missing and dependent
+histories and atomic publication. The required subtraction cases matched
+stdout, runtime P002 and static E107 in debug and release.
 
-All 635 scalar fact tests, formatting and Clippy passed after adding checked
-route, unavailable and dependent history, atomic bottom and excluded operand
-cases. The catalog validates 558 fixtures and 37 reference records. The
-required subtraction cases passed in debug and release with the expected
-stdout, runtime P002 and static E107. The full gate remains pending.
+The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
+It passed 4,028 library tests and 925 native tests. The catalog validates 558
+fixtures and 37 reference records. In debug and release, 537 required cases
+passed with 21 pinned gaps and zero failures. The integer guard proof queries
+are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
-unary scalar analysis, binary bitwise analysis and direct checked addition await
-human review.
+unary scalar analysis, binary bitwise analysis and direct checked addition and
+subtraction await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
@@ -127,10 +133,10 @@ escape. Both compiler profiles and editor suites cover this behavior.
 ## Still outside this compiler
 
 - Transitive proof dependencies, per-query E225 checks, restart backedges,
-  termination dependence, alias and composition histories, remaining arithmetic
-  transfers and callee summaries remain open. Descriptor construction and type
-  inspection must charge retained logical budgets before proof outcomes and
-  flags can be enabled.
+  termination dependence, alias and composition histories, remaining direct and
+  projected binary arithmetic transfers and callee summaries remain open.
+  Descriptor construction and type inspection must charge retained logical
+  budgets before proof outcomes and flags can be enabled.
 - General required evaluation, generic specialization, mixed union subtraction,
   first-class metatypes, package/manifest resolution, public FFI and broader
   ownership and deferred cleanup remain open.

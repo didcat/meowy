@@ -4,14 +4,14 @@
 
 ## Active work
 
-Direct checked integer subtraction is the active compiler slice. Its completion
+Direct checked integer multiplication is the next compiler slice. Its completion
 criteria are in the [compiler handoff](compiler/STATUS.md#next-steps).
 
 ## Project handoff
 
 | Area | Current state and outstanding work |
 | --- | --- |
-| Compiler | The bootstrap builds native Linux x86-64 programs. Structural tests cover scalar storage, immutable record primaries, nullable call results, saved dispatch receivers, boolean equality and integer guard refinement. Executable proof queries and transitive proof-dependency checks remain open. |
+| Compiler | The bootstrap builds native Linux x86-64 programs. Structural tests cover scalar storage, immutable record primaries, nullable call results, saved dispatch receivers, boolean equality, integer guard refinement and direct checked `+` and `-`. Executable proof queries and transitive proof-dependency checks remain open. |
 | Documentation tools | Checked links, signatures, examples and file graphs are supported. Multi-file documentation commands and indexes remain open. |
 | Editors | Vim and Neovim cover numeric names, explicit ascriptions, dispatch receivers and task-group syntax. Task-group execution is pending. |
 | Standard library | Integer bit functions and the numeric, boolean and null forms of `core.literal` execute. Proof queries and Net/HTTP need further compiler and library work. |
@@ -23,12 +23,9 @@ define the remaining scope.
 
 ## Verification
 
-`make test LOG_DIR=build/verification-direct-checked-addition` passed all 14
-groups. It passed 4,018 library tests, 925 native tests and 86 Python tests.
+`make test LOG_DIR=build/verification-direct-checked-subtraction` passed all 14
+groups. It passed 4,028 library tests, 925 native tests and 86 Python tests.
 The runtime passed 100 regular cases plus subprocess probes in each of debug,
-release and sanitizer builds. In debug and release, 535 required conformance
+release and sanitizer builds. In debug and release, 537 required conformance
 cases passed, 21 pinned gaps remained and zero failed. Two gaps track integer
 guard proof queries.
-
-`python3 -B tools/verify.py --keep-going` passed all four documentation and
-tooling checks for the roadmap and maintenance rules.

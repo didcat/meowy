@@ -25,7 +25,7 @@ prototype milestones.
 - [x] Qualify bootstrap scalar equality, non-null integer ordering, stable guard refinement and compound guard histories. [Compiler handoff](compiler/STATUS.md#scalar-guard-refinement)
 - [x] Qualify bootstrap direct and projected boolean negation, signed negation, integer complement and binary bitwise operations. [Compiler handoff](compiler/STATUS.md#boolean-negation) · [Binary bit operations](compiler/STATUS.md#binary-bit-operations)
 - [x] Qualify direct checked integer addition, including saved operands, clipped results and the checked completion edge. [Compiler handoff](compiler/STATUS.md#direct-checked-integer-addition)
-- [?] Qualify direct checked integer subtraction, including ordered differences, clipped interval hulls and all-overflow completion. [Compiler handoff](compiler/STATUS.md#next-steps)
+- [x] Qualify direct checked integer subtraction, including ordered differences, clipped interval hulls and all-overflow completion. [Compiler handoff](compiler/STATUS.md#direct-checked-integer-subtraction)
 - [ ] Complete remaining arithmetic transfers, restart headers, alias and composition histories, and callee summaries. [Compiler handoff](compiler/STATUS.md#still-outside-this-compiler)
 - [ ] Complete required evaluation, purity and effect checks, generic specialization, first-class metatypes and logical work accounting. [Required evaluation](docs/reference/compile-time.md)
 - [ ] Qualify executable `proof` queries, transitive proof dependencies, per-query E225 and proof acceptance obligations. [Proof contract](docs/reference/stdlib/proof.md) · [Obligation map](docs/conformance/proof-obligations.json)
