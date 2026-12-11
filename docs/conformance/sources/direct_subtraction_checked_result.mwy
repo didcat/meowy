@@ -1,0 +1,21 @@
+debug : @"debug"
+
+n <int8> := -127
+saved : n - {
+    n = 9
+    -> 1
+}
+wide <uint64> := 18446744073709551615
+
+debug.print(saved)
+debug.print(n)
+debug.print(wide - 1)
+
+zero <uint64> := 0
+debug.print("before underflow")
+debug.print(zero - {
+    zero = 9
+    debug.print(zero)
+    -> 1
+})
+debug.print("unreachable")

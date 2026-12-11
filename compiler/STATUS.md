@@ -96,22 +96,22 @@ Direct checked integer subtraction qualifies when saved operands produce
 ordered differences, clipped interval hulls and bottom on independent
 all-overflow inputs. Proof queries remain gated.
 
-1. Commit required conformance for ordered execution, runtime P002 and static
-   E107 with the regenerated coverage report.
-2. Run `make test LOG_DIR=build/verification-direct-checked-subtraction`, then
-   record the qualified scope, verification and next step.
+1. Record the checked subtraction behavior in `docs/FOUNDATION.md` and run
+   `make test LOG_DIR=build/verification-direct-checked-subtraction`.
+2. Record the full gate results and the next compiler slice.
 
 ## Validation
 
 All 4,023 library tests passed with direct subtraction wired through the
 checked edge. Tests cover ordered pairs at every integer width, clipped hulls,
 saved reads across writes and bottom restricted to the normal successor.
-Coverage validated 556 fixtures and 37 reference records. The local
-LLVM/Clang/LLD/ar 23.1.5 toolchain matches the pin.
+The local LLVM/Clang/LLD/ar 23.1.5 toolchain matches the pin.
 
 All 635 scalar fact tests, formatting and Clippy passed after adding checked
 route, unavailable and dependent history, atomic bottom and excluded operand
-cases. Native subtraction conformance and the full gate remain pending.
+cases. The catalog validates 558 fixtures and 37 reference records. The
+required subtraction cases passed in debug and release with the expected
+stdout, runtime P002 and static E107. The full gate remains pending.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
 unary scalar analysis, binary bitwise analysis and direct checked addition await
