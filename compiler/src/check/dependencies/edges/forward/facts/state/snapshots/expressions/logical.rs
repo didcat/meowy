@@ -2,6 +2,13 @@ use super::*;
 use domain::Values;
 use observations::Logical;
 
+pub(self) struct LogicalHistory<'a> {
+    pub(self) row: &'a Row,
+    pub(self) guard: &'a guards::Fact,
+    pub(self) left: Option<(u8, bool)>,
+    pub(self) right: Option<(u8, bool)>,
+}
+
 impl Snapshots {
     pub(super) fn logical_expression(
         &mut self,
@@ -10,37 +17,13 @@ impl Snapshots {
         flow: &mut Flow,
         span: Span,
     ) -> Result<()> {
-        if !flow.spend(10) {
-            return Err(budget(span));
-        }
-        let guard = self
-            .guards
-            .get(&logical.condition)
-            .ok_or_else(|| invalid(span))?;
-        let input = guard.input;
-        let row = self
-            .rows
-            .get(&Port::Normal(point))
-            .ok_or_else(|| invalid(span))?;
-        if input.point != point
-            || input.source.owner != row.owner
-            || !input.source.normal
-            || input.source.control && input.control != Some(true)
-            || row.before != row.after
-            || [point, logical.condition, input.source.input].contains(&logical.right)
-        {
-            return Err(invalid(span));
-        }
-        let left =
-            self.logical_operand(input.source.input, logical.condition, row.owner, flow, span)?;
-        let right = self.logical_operand(
-            logical.right,
-            input.arms[usize::from(logical.or)],
-            row.owner,
-            flow,
-            span,
-        )?;
-        let control = input.control == Some(true)
+        let LogicalHistory {
+            row,
+            guard,
+            left,
+            right,
+        } = self.logical_history(point, logical, flow, span)?;
+        let control = guard.input.control == Some(true)
             || left.is_some_and(|(_, control)| control)
             || right.is_some_and(|(_, control)| control);
         let values = match row.before {
@@ -52,7 +35,7 @@ impl Snapshots {
                 }
                 if state.reach == FALSE {
                     Some(0)
-                } else if input.control.is_none() {
+                } else if guard.input.control.is_none() {
                     None
                 } else {
                     left.and_then(|(values, _)| {
@@ -85,6 +68,51 @@ impl Snapshots {
             flow,
             span,
         )
+    }
+
+    pub(self) fn logical_history(
+        &self,
+        point: PointId,
+        logical: &Logical,
+        flow: &mut Flow,
+        span: Span,
+    ) -> Result<LogicalHistory<'_>> {
+        if !flow.spend(10) {
+            return Err(budget(span));
+        }
+        let guard = self
+            .guards
+            .get(&logical.condition)
+            .ok_or_else(|| invalid(span))?;
+        let input = guard.input;
+        let row = self
+            .rows
+            .get(&Port::Normal(point))
+            .ok_or_else(|| invalid(span))?;
+        if input.point != point
+            || input.source.owner != row.owner
+            || !input.source.normal
+            || input.source.control && input.control != Some(true)
+            || row.before != row.after
+            || [point, logical.condition, input.source.input].contains(&logical.right)
+        {
+            return Err(invalid(span));
+        }
+        let left =
+            self.logical_operand(input.source.input, logical.condition, row.owner, flow, span)?;
+        let right = self.logical_operand(
+            logical.right,
+            input.arms[usize::from(logical.or)],
+            row.owner,
+            flow,
+            span,
+        )?;
+        Ok(LogicalHistory {
+            row,
+            guard,
+            left,
+            right,
+        })
     }
 
     pub(self) fn logical_operand(

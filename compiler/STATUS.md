@@ -14,15 +14,32 @@ requires the same snapshot. Stored booleans and proof-dependent guards
 supply no integer constraint. Nested matchers and short-circuit right
 operands receive the selected domain.
 
+## Compound integer guards
+
+The active slice must carry selected comparison histories into an enclosing
+matcher. The range fixture must admit exactly 0 through 9. A later write to a
+tested local invalidates its saved comparison, and dependent control blocks
+narrowing. Ambiguous paths must retain their join and budget behavior.
+
+The graph already qualifies both operand regions. The selected branch can reuse
+the right operand's completed state, which includes the left branch's refinement
+and any intervening writes. The opposite edge keeps the logical result join.
+LLVM, Clang, LLD and ar match the 23.1.5 pin. Host Rust is 1.100.1.
+Logical results now use a shared operand-history check. A regression covers
+the distinct right-hand write history and joined result for both operators.
+All 10 logical snapshot tests passed, including the existing identity, control,
+and exact-budget checks.
+
 ## Next steps
 
-1. Qualify the selected operand histories of a compound condition in
-   [logical snapshots](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/logical.rs).
-   Verify the true edge of `&&` and the false edge of `||` against both
-   operands, including a right-hand write and dependent control.
-2. Use those histories in [branch transfer](src/check/dependencies/edges/forward/facts/state/snapshots/branches.rs).
+1. Qualify the selected path with the shared
+   [logical history check](src/check/dependencies/edges/forward/facts/state/snapshots/expressions/logical.rs)
+   and use it in [branch transfer](src/check/dependencies/edges/forward/facts/state/snapshots/branches.rs).
    Check that the enclosing matcher in the [range fixture](../docs/conformance/sources/proof_integer_guard_range.mwy)
-   admits exactly 0 through 9. Verify joins and the exact work and storage limits.
+   admits exactly 0 through 9. Verify right-hand writes, dependent control,
+   joins and exact work and storage limits. Commit the behavior with its tests.
+2. Check native and proof-fixture coverage, update the compiler documentation
+   and handoffs, and run the full repository gate.
 
 ## Validation
 

@@ -110,3 +110,51 @@ pub(crate) fn scalar_logical_results_preserve_old_copies_and_original_read_histo
         Domain::boolean(false)
     );
 }
+
+#[test]
+pub(crate) fn scalar_logical_histories_keep_selected_writes_separate_from_the_result_join() {
+    let span = Span::default();
+
+    for (or, condition) in [
+        (false, "x >= 0 && x <= {x=42;->9}"),
+        (true, "x < 0 || x > {x=42;->9}"),
+    ] {
+        let (mut checker, _, _, snapshots) = capture(&format!("f:(n<int8>){{x:=n;{condition}}}"));
+        let (&point, guard) = snapshots.guards.iter().next().unwrap();
+        let arm = guard.input.arms[usize::from(or)];
+        let Port::Entry(right) = checker.region_edges[&arm][0].to else {
+            panic!()
+        };
+        let logical = Logical {
+            condition: point,
+            right,
+            or,
+        };
+        let history = snapshots
+            .logical_history(guard.input.point, &logical, &mut checker.flow, span)
+            .unwrap();
+        assert_eq!(history.left, Some((3, false)));
+        assert_eq!(history.right, Some((3, false)));
+
+        let left = checker.binaries.values().next().unwrap().inputs[0];
+        let read = snapshots.expressions[&left].value.as_ref().unwrap();
+        let local = read.local.unwrap();
+        let selected = snapshots.rows[&Port::Normal(right)].after;
+        assert_eq!(selected, snapshots.rows[&Port::Normal(arm)].after);
+        assert_ne!(selected, history.row.after);
+        let Some(View::Known(state)) = snapshots.view(selected) else {
+            panic!()
+        };
+        let Data::Initialized {
+            version, domain, ..
+        } = &state.get(local).unwrap().data
+        else {
+            panic!()
+        };
+        assert_ne!(*version, read.version);
+        assert_eq!(
+            *domain,
+            Some(Domain::integer(42, &mut checker.flow, span).unwrap())
+        );
+    }
+}
