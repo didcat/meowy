@@ -2,9 +2,8 @@
 
 ## Active work
 
-Projected binary bit functions use saved integer primaries from inline emissions
-and eligible immutable records. The next compiler slice covers direct checked
-integer addition.
+Direct checked integer addition uses saved operands and publishes representable
+normal results. The next compiler slice covers direct checked integer subtraction.
 [Compiler handoff](compiler/STATUS.md#next-steps)
 
 ## Project handoff
@@ -23,9 +22,9 @@ define the remaining scope.
 
 ## Verification
 
-`make test LOG_DIR=build/verification-projected-binary-bitwise` passed all 14
-groups. It passed 4,007 library tests, 925 native tests and 86 Python tests.
+`make test LOG_DIR=build/verification-direct-checked-addition` passed all 14
+groups. It passed 4,018 library tests, 925 native tests and 86 Python tests.
 The runtime passed 100 regular cases plus subprocess probes in each of debug,
-release and sanitizer builds. In debug and release, 533 required conformance
+release and sanitizer builds. In debug and release, 535 required conformance
 cases passed, 21 pinned gaps remained and zero failed. Two gaps track integer
 guard proof queries.

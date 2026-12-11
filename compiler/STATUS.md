@@ -92,27 +92,27 @@ leaves the result unavailable.
 
 ## Next steps
 
-1. Update the foundation notes and handoffs, then run the full gate before
-   committing the documentation.
+1. Qualify direct checked integer subtraction in `effects/binaries.rs` and the
+   binary snapshot path. Verify ordered finite differences, clipped interval
+   hulls and bottom on independent all-overflow inputs.
 
 ## Validation
 
 All 625 scalar fact tests and Clippy passed. Direct addition regressions cover
 finite pairs, interval clipping, saved operand order, unavailable and dependent
-histories, and exact budgets for bottom publication. The implementation slice
-also passed all 4,013 library tests before the boundary cases were added.
+histories, and exact budgets for bottom publication.
 
 The new addition cases matched the required stdout, runtime P002 and static
 E107 in debug and release. The catalog validates 556 fixtures and 37 reference
 records. Both integer guard proof fixtures returned their pinned B001.
 
 The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
-It passed 4,007 library tests and 925 native tests. In debug and release, 533
-required conformance cases passed, including projected binary bitwise. There
-were 21 pinned gaps and zero failures.
+It passed 4,018 library tests and 925 native tests. In debug and release, 535
+required conformance cases passed. There were 21 pinned gaps and zero failures.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
-unary scalar analysis and binary bitwise analysis await human review.
+unary scalar analysis, binary bitwise analysis and direct checked addition await
+human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
@@ -124,9 +124,10 @@ escape. Both compiler profiles and editor suites cover this behavior.
 ## Still outside this compiler
 
 - Transitive proof dependencies, per-query E225 checks, restart backedges,
-  termination dependence, alias and composition histories, arithmetic and callee
-  summaries remain open. Descriptor construction and type inspection must charge
-  retained logical budgets before proof outcomes and flags can be enabled.
+  termination dependence, alias and composition histories, remaining arithmetic
+  transfers and callee summaries remain open. Descriptor construction and type
+  inspection must charge retained logical budgets before proof outcomes and
+  flags can be enabled.
 - General required evaluation, generic specialization, mixed union subtraction,
   first-class metatypes, package/manifest resolution, public FFI and broader
   ownership and deferred cleanup remain open.

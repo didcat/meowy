@@ -2612,6 +2612,15 @@ The operation and normal result qualify independently once the required
 projection histories are available.
 [Projected bitwise operands across writes](../../docs/conformance/sources/projected_binary_bitwise.mwy)
 
+Direct integer `+` reads the saved operand values in evaluation order. Finite
+operands contribute representable sums, and interval operands contribute the
+sum hull clipped to the result type. A live checked result uses a fresh origin.
+If independent operands admit only overflow, the operation keeps its incoming
+state and the normal successor becomes bottom. Missing histories leave the
+result unavailable, and proof-dependent overflow keeps its control mark.
+[Successful sums and runtime overflow](../../docs/conformance/sources/direct_addition_checked_result.mwy) ·
+[Constant overflow](../../docs/conformance/sources/direct_addition_constant_overflow.mwy)
+
 Direct `==` and `!=` comparisons on booleans and nullable booleans use the
 value saved at the end of each operand. Null is a third alternative. If both
 operands have the same known origin, only matching alternatives can reach the
