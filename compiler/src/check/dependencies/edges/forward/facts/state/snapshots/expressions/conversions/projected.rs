@@ -1,4 +1,4 @@
-use super::super::super::capture::tests::capture;
+use super::super::super::capture::tests::{capture, capture_without_binary};
 use super::*;
 use crate::check::dependencies::ScalarKind;
 
@@ -87,7 +87,7 @@ pub(crate) fn projected_nullable_values_distinguish_bottom_missing_and_unobserve
         ("r:={->7;->tag:false};v<int32><null>:r", None),
         ("r:{->7;->tag:\"cat\"};v<int32><null>:r", None),
     ] {
-        let (checker, _, _, snapshots) = capture(source);
+        let (checker, _, _, snapshots) = capture_without_binary(source, "*");
         let point = checker
             .coercions
             .iter()

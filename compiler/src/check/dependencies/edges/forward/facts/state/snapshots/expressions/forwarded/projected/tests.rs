@@ -1,4 +1,4 @@
-use super::super::super::super::capture::tests::capture;
+use super::super::super::super::capture::tests::{capture, capture_without_binary};
 use super::*;
 use crate::check::dependencies::CoercionKind;
 
@@ -69,7 +69,7 @@ pub(crate) fn projected_forward_values_distinguish_bottom_unavailable_and_stoppe
         ("f:(n<never>){r:{->7;->tag:false};v<int32>:r}", true),
         ("r:{->7;->tag:false};1*3;v<int32>:r", false),
     ] {
-        let (checker, _, _, snapshots) = capture(source);
+        let (checker, _, _, snapshots) = capture_without_binary(source, "*");
         let point = checker
             .coercions
             .iter()

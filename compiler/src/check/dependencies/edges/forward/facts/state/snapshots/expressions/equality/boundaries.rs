@@ -1,5 +1,5 @@
 use super::super::super::{
-    capture::tests::{capture, capture_with},
+    capture::tests::{capture, capture_with, capture_without_binary},
     guards::Authority,
 };
 use super::*;
@@ -24,7 +24,8 @@ pub(crate) fn boolean_comparison_guards_require_available_independent_history() 
             expected
         );
     }
-    let (checker, _, _, snapshots) = capture("get<boolean>:(n<int32>){->true};|get(1*3)==true|1");
+    let (checker, _, _, snapshots) =
+        capture_without_binary("get<boolean>:(n<int32>){->true};|get(1*3)==true|1", "*");
     let point = checker
         .binaries
         .iter()

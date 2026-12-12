@@ -1,4 +1,4 @@
-use super::super::super::capture::tests::capture;
+use super::super::super::capture::tests::{capture, capture_without_binary};
 use super::*;
 
 #[test]
@@ -22,8 +22,10 @@ pub(crate) fn scalar_group_values_preserve_source_domains_origins_and_storage() 
 
 #[test]
 pub(crate) fn scalar_group_values_leave_missing_unsupported_and_stopped_inputs_unavailable() {
-    let (checker, _, _, snapshots) =
-        capture("(1*3);({->7});x:8;(9);d:@\"debug\";(d.panic(\"stop\"));(10)");
+    let (checker, _, _, snapshots) = capture_without_binary(
+        "(1*3);({->7});x:8;(9);d:@\"debug\";(d.panic(\"stop\"));(10)",
+        "*",
+    );
     for point in checker.group_inputs.keys() {
         if let Some(fact) = snapshots.expressions.get(point) {
             assert!(fact.value.is_none());

@@ -1,4 +1,4 @@
-use super::super::super::capture::tests::capture;
+use super::super::super::capture::tests::{capture, capture_without_binary};
 use super::*;
 
 #[test]
@@ -48,7 +48,7 @@ pub(crate) fn integer_equality_distinguishes_stopped_unreachable_and_missing_ope
     assert_eq!(value.domain, Domain::BOTTOM);
     assert_eq!(value.origin, None);
 
-    let (checker, _, _, snapshots) = capture("7==(1*7)");
+    let (checker, _, _, snapshots) = capture_without_binary("7==(1*7)", "*");
     let point = checker
         .binaries
         .iter()
