@@ -255,6 +255,10 @@ shorthand and multi-parameter record constructors. Validate bodies before
 use. Preserve lexical type and value identities, exact widths, runtime
 argument order and the existing borrow and call analysis.
 
+Binder parsing and documentation attachment share the existing alias
+checks. All 44 parser and 19 documentation tests pass. The unconstrained
+and constrained function syntax gates have separate regressions.
+
 ## Next steps
 
 1. Share binder parsing and retain generic function declarations in the

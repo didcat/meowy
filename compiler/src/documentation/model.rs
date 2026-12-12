@@ -1,5 +1,7 @@
 use super::{Example, Link, MAX_SOURCE, MAX_WORK, Result};
-use crate::ast::{Block, Expr, ExprKind, Span, Stmt, StmtKind, StringPart, TypeExpr, TypeKind};
+use crate::ast::{
+    Binder, Block, Expr, ExprKind, Span, Stmt, StmtKind, StringPart, TypeExpr, TypeKind,
+};
 use crate::diagnostic::Diagnostic;
 use crate::lexer::{Documentation, TokenKind};
 use crate::parser::Parsed;
@@ -205,6 +207,40 @@ impl Model {
         }
         Ok(())
     }
+    pub(self) fn walk_binders(
+        &mut self,
+        source: Source<'_>,
+        parsed: &Parsed,
+        params: &[Binder],
+        id: usize,
+    ) -> Result<()> {
+        let stage = self.entries[id].stage;
+        let public = self.entries[id].public;
+        for param in params {
+            let index = parsed
+                .marks
+                .partition_point(|(_, mark)| mark.end <= param.span.start);
+            let (_, colon) = parsed.marks[..index]
+                .iter()
+                .rev()
+                .find(|(kind, _)| *kind != TokenKind::Newline)
+                .ok_or_else(|| Self::budget(param.span))?;
+            if source.slice(*colon) != ":" {
+                return Err(Self::budget(param.span));
+            }
+            self.add(
+                &param.name,
+                Kind::Binder,
+                Span::new(colon.start, param.span.end),
+                stage,
+                Some(id),
+                public,
+                None,
+            )?;
+        }
+        Ok(())
+    }
+
     pub(crate) fn walk_stmt(
         &mut self,
         source: Source<'_>,
@@ -247,28 +283,7 @@ impl Model {
                 };
                 let id = self.add(name, kind, stmt.span, stage, parent, public, None)?;
                 if let StmtKind::TypeAlias { params, .. } = &stmt.kind {
-                    for param in params {
-                        let index = parsed
-                            .marks
-                            .partition_point(|(_, mark)| mark.end <= param.span.start);
-                        let (_, colon) = parsed.marks[..index]
-                            .iter()
-                            .rev()
-                            .find(|(kind, _)| *kind != TokenKind::Newline)
-                            .ok_or_else(|| Self::budget(param.span))?;
-                        if source.slice(*colon) != ":" {
-                            return Err(Self::budget(param.span));
-                        }
-                        self.add(
-                            &param.name,
-                            Kind::Binder,
-                            Span::new(colon.start, param.span.end),
-                            stage,
-                            Some(id),
-                            public,
-                            None,
-                        )?;
-                    }
+                    self.walk_binders(source, parsed, params, id)?;
                 }
                 self.walk_type(source, parsed, ty, id, stage, depth + 1)?;
             }

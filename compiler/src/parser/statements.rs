@@ -131,42 +131,51 @@ impl Parser {
         })
     }
 
+    pub(self) fn binders(&mut self) -> ParseResult<Vec<Binder>> {
+        self.need("<")?;
+        let mut params = Vec::new();
+        loop {
+            self.newlines();
+            self.need(":")?;
+            self.newlines();
+            let token = self.name()?;
+            if params.len() == 64 {
+                return Err(Diagnostic::unsupported(
+                    "type parameters beyond 64 entries",
+                    token.span,
+                ));
+            }
+            params.push(Binder {
+                name: token.text,
+                span: token.span,
+            });
+            self.newlines();
+            if self.at(":") {
+                return Err(Diagnostic::unsupported(
+                    "generic type constraints",
+                    self.token().span,
+                ));
+            }
+            if !self.take(",") {
+                break;
+            }
+        }
+        self.type_close()?;
+        Ok(params)
+    }
+
     pub(crate) fn type_alias(&mut self, exported: bool) -> ParseResult<StmtKind> {
         let start = self.need("<")?.span.start;
         self.newlines();
         let name = self.type_name()?;
         self.newlines();
-        let mut params = Vec::new();
-        if self.take("<") {
-            loop {
-                self.newlines();
-                self.need(":")?;
-                self.newlines();
-                let token = self.name()?;
-                if params.len() == 64 {
-                    return Err(Diagnostic::unsupported(
-                        "type parameters beyond 64 entries",
-                        token.span,
-                    ));
-                }
-                params.push(Binder {
-                    name: token.text,
-                    span: token.span,
-                });
-                self.newlines();
-                if self.at(":") {
-                    return Err(Diagnostic::unsupported(
-                        "generic type constraints",
-                        self.token().span,
-                    ));
-                }
-                if !self.take(",") {
-                    break;
-                }
-            }
-            self.type_close()?;
+        let params = if self.at("<") {
+            let params = self.binders()?;
             self.newlines();
-        }
+            params
+        } else {
+            Vec::new()
+        };
         self.type_close()?;
         let span = Span::new(start, self.end());
         if name.contains('.') {

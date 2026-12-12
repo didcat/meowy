@@ -129,7 +129,7 @@ pub(crate) fn generic_aliases_require_marked_parameters_and_two_closing_brackets
         ("<A<:T,>>:<int8>", "E004"),
         ("<A<:T>:<int8>", "E002"),
         ("<A<:T:memory.Copy>>:<int8>", "B001"),
-        ("f<:T>:(x<T>){->x}", "B001"),
+        ("f<:T:memory.Copy>:(x<T>){->x}", "B001"),
     ] {
         assert_eq!(parse(source).unwrap_err()[0].code, code, "{source}");
     }
