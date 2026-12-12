@@ -4,6 +4,8 @@ use crate::check::dependencies::ScalarKind;
 use domain::Values;
 use std::cmp::Ordering;
 
+mod projected;
+
 #[test]
 pub(crate) fn checked_subtraction_uses_the_left_value_saved_before_the_right_write() {
     for (ty, low, high, offset, difference) in [

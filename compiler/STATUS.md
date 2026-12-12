@@ -140,12 +140,24 @@ The checker still defaults an untyped left literal to `int32` beside an
 inline `int8` primary on the right and reports E207. The interval fixture
 uses a typed offset.
 
+## Projected checked integer subtraction
+
+Qualification requires the saved left value minus the saved right value. Each
+projected operand uses the primary saved from an inline block or eligible
+immutable record. The transfer must filter unrepresentable finite pairs, clip
+difference hulls, and make the checked normal successor bottom when every
+independent pair overflows. Projection and operation histories remain available.
+The host tools match the LLVM 23.1.7 bootstrap pin.
+
+Projected subtraction is enabled on the shared checked path. The new tests
+cover saved operands, clipped hulls, checked edge identity, signed overflow
+and unsigned underflow. All 681 scalar fact tests, formatting and Clippy passed.
+
 ## Next steps
 
-1. Qualify projected checked integer subtraction in `effects/binaries.rs` and
-   `facts/state/snapshots/expressions/binaries.rs`. Verify saved primaries in
-   operand order, clipped difference hulls, signed and unsigned all-overflow
-   completion, and P002 conformance in debug and release.
+1. Verify and commit P002 fixtures for signed overflow and unsigned underflow
+   in debug and release, with conformance coverage. Run `make test` and record
+   the results in the roadmap and handoffs.
 
 ## Validation
 

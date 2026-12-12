@@ -4,6 +4,7 @@ pub(super) const CODE: &str = "a<boolean><null>:true;b<boolean><null>:null;a!=b"
 const BITWISE: &str = r#"bits:@"bits";x<uint8>:3;combine:bits.xor;x.(combine,5)"#;
 const PROJECTED_BITWISE: &str = r#"bits:@"bits";bits.xor({->7;->tag:true},{->4;->tag:false})"#;
 const PROJECTED_ADDITION: &str = "{->7;->tag:false}+{->9;->tag:true}";
+const PROJECTED_SUBTRACTION: &str = "{->7;->tag:false}-{->9;->tag:true}";
 const CHECKED_ADDITION: &str = "f:(n<int8>){n+1}";
 const CHECKED_SUBTRACTION: &str = "f:(n<int8>){n-1}";
 
@@ -22,6 +23,11 @@ pub(crate) fn projected_bitwise_observations_keep_all_four_stages_independent() 
 #[test]
 pub(crate) fn projected_addition_observations_keep_all_four_stages_independent() {
     check_projected_stages(PROJECTED_ADDITION);
+}
+
+#[test]
+pub(crate) fn projected_subtraction_observations_keep_all_four_stages_independent() {
+    check_projected_stages(PROJECTED_SUBTRACTION);
 }
 
 fn check_projected_stages(source: &str) {
@@ -84,8 +90,23 @@ pub(crate) fn projected_addition_observations_validate_edges_and_reserve_payload
 }
 
 #[test]
+pub(crate) fn projected_subtraction_observations_validate_edges_and_reserve_payload_atomically() {
+    check_stale_edges(PROJECTED_SUBTRACTION);
+    check_payload_limits(PROJECTED_SUBTRACTION);
+}
+
+#[test]
 pub(crate) fn projected_addition_observations_require_the_checked_completion_edge() {
-    let (mut checker, mut reports, ports) = context(PROJECTED_ADDITION);
+    check_projected_completion_edge(PROJECTED_ADDITION);
+}
+
+#[test]
+pub(crate) fn projected_subtraction_observations_require_the_checked_completion_edge() {
+    check_projected_completion_edge(PROJECTED_SUBTRACTION);
+}
+
+fn check_projected_completion_edge(source: &str) {
+    let (mut checker, mut reports, ports) = context(source);
     let point = *checker.binaries.first_key_value().unwrap().0;
     let span = Span::default();
     let definitions = definitions::Definitions::default();
