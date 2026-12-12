@@ -285,6 +285,53 @@ mod tests {
     use super::*;
 
     #[test]
+    pub(crate) fn type_queries_on_outer_values_do_not_create_runtime_captures() {
+        for (prefix, query) in [
+            ("x:=1", "x"),
+            ("x:=1", "((x))"),
+            ("x:=1", "x/0"),
+            ("1:2", "1"),
+            ("r:{->n:1}", "r.n"),
+            ("xs:[1,2]", "xs[1]"),
+            ("n:1;p:&n", "*p"),
+        ] {
+            let source = format!(
+                "{prefix};f<int32>:(){{<X>:({query})<>;n<X>:7;->n}};pointer<()->int32>:f;v:pointer()"
+            );
+            let tree = crate::parser::parse(&source).unwrap();
+            let mut checker = Checker::new();
+            checker
+                .block(&tree, None, None)
+                .unwrap_or_else(|error| panic!("{source}: {error:?}"));
+            assert!(checker.environments.is_empty() && !checker.required);
+            assert!(checker.functions[0].as_ref().unwrap().params.is_empty());
+            assert!(
+                checker
+                    .local_reads
+                    .values()
+                    .filter(|read| read.owner == 1)
+                    .all(|read| read.local != 0)
+            );
+            crate::compile(&source).unwrap();
+        }
+        for (source, code) in [
+            ("x:=1;f<null>:(){<X>:missing<>}", "E201"),
+            ("x:=1;f<null>:(){<X>:{n:x;-><uint8[n]>}}", "E211"),
+            ("x:1;f<int32>:(){<T>:x<>;->x};ptr<()->int32>:f", "E207"),
+            (
+                "p:@\"proof\";r:p.can_copy<uint8>();f<null>:(){<T>:r<>}",
+                "E223",
+            ),
+        ] {
+            assert_eq!(
+                crate::compile(source).unwrap_err()[0].code,
+                code,
+                "{source}"
+            );
+        }
+    }
+
+    #[test]
     pub(crate) fn nested_snapshots_keep_original_slots_and_update_their_holders() {
         let source = r#"
 n := 1

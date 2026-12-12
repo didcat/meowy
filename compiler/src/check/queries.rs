@@ -180,8 +180,13 @@ impl Checker {
         while let ExprKind::Group(inner) = &value.kind {
             value = inner;
         }
-        Ok(self.value_name(value).is_some()
-            && matches!(self.symbol(value)?, Some(Value::Pending(_))))
+        let Some(name) = self.value_name(value) else {
+            return Ok(false);
+        };
+        Ok(matches!(
+            self.required_value(name, value.span)?,
+            Value::Pending(_)
+        ))
     }
 }
 

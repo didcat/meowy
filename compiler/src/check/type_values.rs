@@ -98,7 +98,7 @@ impl Checker {
                 let value = literal.as_deref().unwrap_or(value);
                 let number = self.numeric_expression(value);
                 let value = number.as_deref().unwrap_or(value);
-                if let Some(ty) = self.hint(value) {
+                if let Some(ty) = self.required_hint(value) {
                     return Ok(ty);
                 }
                 match &value.kind {

@@ -1338,6 +1338,16 @@
       "reference": "../reference/types.md#callable-environments"
     },
     {
+      "id": "closure_type_only",
+      "phase": "run",
+      "source": "sources/closure_type_only.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "7\n"
+      },
+      "reference": "../reference/types.md#type-queries"
+    },
+    {
       "id": "generic_function_explicit",
       "phase": "run",
       "source": "sources/generic_function_explicit.mwy",

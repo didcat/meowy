@@ -304,6 +304,10 @@ Eight additional callable cases pass in both profiles. They include
 recursive groups, pointer order, nested snapshots, numeric names,
 conflicting loans and rejected pointer coercion. The 632-case
 inventory and local links validate.
+Type-only outer reads now use required lookup and add no hidden parameters.
+All seven capture, 37 query and 204 type-value tests and Clippy pass.
+The 633-case catalog and links validate. The required pointer case
+prints `7` without evaluating `(n / 0)<>` in both profiles.
 
 ## Next steps
 

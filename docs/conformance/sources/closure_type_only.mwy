@@ -1,0 +1,12 @@
+n := 1
+constant <int32> : () {
+    <Integer> : n<>
+    <Same> : (n / 0)<>
+    first <Integer> : 3
+    second <Same> : 4
+    -> first + second
+}
+
+pointer <() -> int32> : constant
+n = 9
+@"debug".print(pointer())
