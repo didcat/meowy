@@ -152,3 +152,161 @@ pub(crate) fn exact_git_content_is_required_before_loading_the_public_facade() {
         }
     }
 }
+
+pub(crate) fn install(case: &Case, mut packages: Vec<Value>, mut requests: Vec<Value>) {
+    let mut lock = lockfiles::empty();
+    packages.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
+    requests.sort_by(|a, b| {
+        (a["from"].as_str(), a["alias"].as_str()).cmp(&(b["from"].as_str(), b["alias"].as_str()))
+    });
+    lock["packages"] = packages.into();
+    lock["requests"] = requests.into();
+    fs::write(
+        case.path.join("mod.lock"),
+        serde_json::to_vec(&lock).unwrap(),
+    )
+    .unwrap();
+}
+
+pub(crate) fn reject(case: &Case, code: &str) -> String {
+    let result = run(case, &["run"]);
+    assert!(result.stdout.is_empty(), "{result:?}");
+    assert_eq!(result.status.code(), Some(1), "{result:?}");
+    let error: Value = serde_json::from_slice(&result.stderr).unwrap();
+    assert_eq!(error["code"], code, "{error}");
+    error["message"].as_str().unwrap().to_owned()
+}
+
+#[test]
+pub(crate) fn selecting_two_revisions_keeps_separate_modules_and_reuses_shared_edges() {
+    let case = Case::new(
+        r#"p:@"current";q:@"old";r:@"same";x<p.Code>:true;y<q.Code>:255
+        d:@"debug";d.print(x);d.print(y);d.print(p.value.n+q.value.n+r.value.n)"#,
+    );
+    let p = package(
+        &case,
+        SOURCE,
+        &[
+            (
+                "mod.mwy",
+                r#"->export:{-><Code>:<boolean>;->value:@"./data.mwy"}"#,
+            ),
+            ("data.mwy", r#"@"debug".print("new");->n:1"#),
+        ],
+    );
+    let q = package(
+        &case,
+        SOURCE,
+        &[
+            (
+                "mod.mwy",
+                r#"->export:{-><Code>:<uint8>;->value:@"./data.mwy"}"#,
+            ),
+            ("data.mwy", r#"@"debug".print("old");->n:5"#),
+        ],
+    );
+    let mut manifest = String::from("->import:{");
+    let mut requests = Vec::new();
+    for (name, input) in [("old", &q), ("current", &p), ("same", &p)] {
+        manifest.push_str(&format!(
+            "->{name}:{{->fetch:\"{SOURCE}\";->hash:{}}};",
+            input["revision"]
+        ));
+        requests.push(request("local:.", name, input));
+    }
+    manifest.push_str("};->build:{->entry:\"main.mwy\"}");
+    fs::write(case.path.join("mod.mwy"), manifest).unwrap();
+    install(&case, vec![q, p], requests);
+    for profile in ["debug", "release"] {
+        let output = run(&case, &["run", "--profile", profile]);
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(output.stdout, b"new\nold\ntrue\n255\n7\n");
+    }
+}
+
+pub(crate) fn declare(case: &Case, alias: &str, package: &Value) {
+    let source = &package["source"];
+    let hash = &package["revision"];
+    let declaration = format!(
+        "->import:{{->{alias}:{{->fetch:{source};->hash:{hash}}}}};->build:{{->entry:\"main.mwy\"}}"
+    );
+    fs::write(case.path.join("mod.mwy"), declaration).unwrap();
+}
+
+#[test]
+pub(crate) fn nested_git_path_packages_use_the_root_lock_and_their_own_request_ids() {
+    let case = Case::new(r#"g:@"geometry";@"debug".print(g.inner.dependency.n)"#);
+    let helper = "https://example.com/helper.git";
+    let child = package(&case, helper, &[("mod.mwy", "->export:{->n:42}")]);
+    let sub = format!(
+        "->import:{{->helper:{{->fetch:\"{helper}\";->hash:{}}}}};->export:{{->dependency:@\"helper\"}}",
+        child["revision"]
+    );
+    let pkg = package(
+        &case,
+        SOURCE,
+        &[
+            (
+                "mod.mwy",
+                r#"->import:{->local:{->path:"./sub"}};->export:{->inner:@"local"}"#,
+            ),
+            ("sub/mod.mwy", &sub),
+            ("sub/mod.lock", "ignored"),
+        ],
+    );
+    declare(&case, "geometry", &pkg);
+    let mut nested = pkg.clone();
+    let origin = key(SOURCE, pkg["revision"].as_str().unwrap(), "sub");
+    nested["id"] = origin.clone().into();
+    nested["directory"] = "sub".into();
+    let packages = vec![pkg.clone(), nested, child.clone()];
+    let primary = request("local:.", "geometry", &pkg);
+    install(&case, packages.clone(), vec![primary.clone()]);
+    assert!(reject(&case, "E503").contains(&origin));
+    install(
+        &case,
+        packages,
+        vec![primary, request(&origin, "helper", &child)],
+    );
+    for profile in ["debug", "release"] {
+        let output = run(&case, &["run", "--profile", profile]);
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(output.stdout, b"42\n");
+    }
+}
+
+#[test]
+pub(crate) fn selected_package_cycles_and_escaping_paths_are_diagnostics() {
+    let case = Case::new(r#"g:@"geometry""#);
+    let link = format!(
+        "->import:{{->self:{{->fetch:\"{SOURCE}\";->ref:\"main\"}}}};->export:{{->link:@\"self\"}}"
+    );
+    let pkg = package(&case, SOURCE, &[("mod.mwy", &link)]);
+    declare(&case, "geometry", &pkg);
+    let mut edge = request(pkg["id"].as_str().unwrap(), "self", &pkg);
+    edge["selector"] = json!({"kind":"ref","value":"refs/heads/main"});
+    install(
+        &case,
+        vec![pkg.clone()],
+        vec![edge, request("local:.", "geometry", &pkg)],
+    );
+    assert!(reject(&case, "E502").contains("self"));
+
+    for (source, code) in [
+        (r#"->import:{->local:{->path:"../outside"}}"#, "E505"),
+        (
+            r#"->import:{->aliases:{->a:"../private"}};->export:{}"#,
+            "E505",
+        ),
+        (r#"->export:{->a:@"../missing.mwy"}"#, "E501"),
+    ] {
+        let pkg = package(&case, SOURCE, &[("mod.mwy", source)]);
+        declare(&case, "geometry", &pkg);
+        install(
+            &case,
+            vec![pkg.clone()],
+            vec![request("local:.", "geometry", &pkg)],
+        );
+        assert!(reject(&case, code).contains("escap"));
+    }
+}

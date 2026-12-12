@@ -338,6 +338,8 @@ matching locked project and reject changed digests in both profiles.
 Sixteen project tests, nine native package and lock tests and Clippy
 pass. The Git fixture uses an isolated store, verifies E504 including
 an unimported file and dependency lock, and executes in both profiles.
+All four Git integration tests and Clippy pass, including shared and
+distinct revisions, subpackage lock origins, cycles and path escapes.
 
 ## Bootstrap distribution
 
@@ -361,10 +363,11 @@ remain open.
 
 ## Next steps
 
-1. Exercise shared and distinct revisions, path subpackage requests,
-   foreign escapes and cycles through offline native fixtures.
-2. Replace temporary checkout paths with package member identities
-   in diagnostics and runtime site labels. Check reproducible paths.
+1. Replace temporary checkout paths with package member identities
+   in diagnostics and runtime site labels. Compare repeated runs.
+2. Implement local store selector lookup and package lock encoding.
+   Test branch normalization, annotated tag peeling and unavailable
+   metadata without contacting a remote.
 3. Resolve and update root locks atomically. Exercise selector
    changes, shared update boundaries, offline metadata, unavailable
    inputs and unchanged lock bytes on failure.
