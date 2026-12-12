@@ -136,10 +136,6 @@ inputs give a clipped sum hull. Independent all-overflow inputs leave the
 projection and operation states intact and make the normal successor bottom.
 Missing or proof-dependent overflow evidence leaves the result unavailable.
 
-The checker still defaults an untyped left literal to `int32` beside an
-inline `int8` primary on the right and reports E207. The interval fixture
-uses a typed offset.
-
 ## Projected checked integer subtraction
 
 Projected integer `-` subtracts the saved right value from the saved left
@@ -179,46 +175,36 @@ Missing or proof-dependent failure evidence leaves the result unavailable.
 
 ## Inline right primary literal widths
 
-The baseline reproduces E207 when `20` precedes an inline block that emits an
-`int8` primary. A typed offset, a stored right operand and the reversed operand
-order all check successfully. The inline block supplies no operand type hint,
-so its primary inherits the left literal's default `int32` context.
-
-The fix will derive an optional width from a directly emitted numeric type
-and its lexical declarations before checking either operand. Source checking
-must preserve left-to-right evaluation, numeric name shadowing and explicit
-width diagnostics. The host tools match the LLVM 23.1.7 bootstrap pin.
-
-The checker now looks for a known inline primary type using lexical declarations
-before checking either operand. All 4,091 library tests, formatting and Clippy
-passed. The tests cover grouped literals, lexical shadowing, fixed-type field
-reads, declared function results, width diagnostics and default fallback.
-
-The native fixture confirmed the inferred `int8` and `uint64` widths and
-left-to-right evaluation. The E207 and E216 fixtures matched both profiles.
-The catalog and local documentation links passed validation.
+An untyped left numeric literal takes a known width from a directly emitted
+primary in an anonymous inline right block. The hint resolves lexical
+declarations before operand checking in source order. Bound
+numeric names and explicitly typed operands keep their widths. Conditional
+primary emissions still use the existing operand context. Two complementary
+emissions of an `int8` value reproduce E207 with `20` on the left. The same
+block checks successfully with an explicitly typed `int8` offset.
 
 ## Next steps
 
-1. Run `make test` across the literal width series and record the observed
-   results in the roadmap and handoffs.
+1. Extend `check/blocks/operands/numeric_hints.rs` to infer a width when
+   conditional primary emissions in an inline right operand agree. Verify the
+   complementary `int8` emission case. Preserve E204 for incomplete primaries
+   and rejection of conflicting widths, and add source conformance.
 
 ## Validation
 
-All 696 scalar fact tests, formatting and Clippy passed. Projected remainder
-tests cover operand order, signed minimum, interval fallback and zero-divisor
-completion. The native fixture returned zero for signed minimum `% -1` and
-matched stdout and P002 for a zero divisor in debug and release.
+All 4,091 library tests, formatting and Clippy passed. Native conformance
+confirmed inferred `int8` and `uint64` widths, lexical shadowing, left-to-right
+evaluation and the E207 and E216 diagnostics in debug and release.
 
 The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,089 library tests and 925 native tests. The catalog validates 571
-fixtures and 37 reference records. In debug and release, 550 required cases
+It passed 4,091 library tests and 925 native tests. The catalog validates 574
+fixtures and 37 reference records. In debug and release, 553 required cases
 passed with 21 pinned gaps and zero failures. The integer guard proof queries
 are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
-unary scalar analysis, binary bitwise analysis and direct and projected checked
-integer arithmetic await human review.
+unary scalar analysis, binary bitwise analysis, direct and projected checked
+integer arithmetic, and inline primary width inference await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
