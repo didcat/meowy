@@ -315,59 +315,25 @@ origins. Each request uses the declaring package's canonical ID and
 alias. The running distribution version and digest must match.
 Ordinary builds retain the original lock without writing it.
 
-A private bare Git reader uses raw objects, a separate configuration,
-no replacement objects or lazy transport and a 256 MiB read budget.
-Nine project and eight native tests and Clippy passed with isolated
-repositories. Three object tests and Clippy also pass after
-distinguishing malformed protocol output (B002) from absent objects
-(E501). The new tree walker checks raw lengths, modes and path
-components and feeds sorted records to SHA-256. Five Git tests, a
-native lock test and Clippy pass. Both profiles reject a wrong digest
-with E504, matching independent hashing of the repository. A valid
-digest is now staged into a private scratch directory without Git
-metadata before checking for a root manifest. All seven Git tests
-and Clippy pass, including file modes, binary content, teardown and
-a second path check at the write boundary. The repository boundary
-applies to alias targets, relative imports, entry paths, native files
-and subpackages. Sixteen project tests, 38 module tests, twelve
-native tests and Clippy pass. Two scoped tests confirm canonical
-sibling IDs and E505 for escapes before opening an external path.
-The builder now follows transitive root requests and keeps the
-snapshot with each manifest. Independent CLI probes execute a
-matching locked project and reject changed digests in both profiles.
-Sixteen project tests, nine native package and lock tests and Clippy
-pass. The Git fixture uses an isolated store, verifies E504 including
-an unimported file and dependency lock, and executes in both profiles.
-All four Git integration tests and Clippy pass, including shared and
-distinct revisions, subpackage lock origins, cycles and path escapes.
-Git diagnostics and panic sites retain package IDs and member paths.
-All 54 selected unit tests, 43 native tests and Clippy pass, including
-byte-identical parser, semantic and panic diagnostics in both profiles.
-Selection is now separate from traversal. Locked selections retain
-their expected digest, including shared edges. All 16 project and
-13 native package and lock tests and Clippy pass.
-Lock records now derive from the selected graph, including supplying
-subpackages but excluding unused requests. All 17 project and 13
-native tests and Clippy pass, including sorted records, missing
-selections and ignored stale requests. The bootstrap inventory now
-includes Git and its non-platform libraries. The relocated debug
-bundle ran local and locked Git projects with empty PATH in both
-profiles. The four xtask and four bundle verifier tests and Clippy
-pass. `deps resolve` selects exact cached hashes, branches and tags,
-rechecks manifests and stages replacements under a directory lock.
-Seventeen project and 17 native tests and Clippy pass. Fresh output
-matched an independent lock calculation, and both profiles ran.
-The native fixture covers annotated tag peeling, exact branch lookup,
-retained pins, conflicts and pruning. Only a full update adopts the
-running distribution. Fifteen dependency and package tests and Clippy
-pass. A named update advanced the exclusive request and retained the
-shared one. Both advanced on full update. Conflicts named the other
-root and preserved the prior lock. Dependency commands validate
-the facade graph without an application entry or initialization,
-then recheck manifests and referenced files before publication.
-All 38 module, 17 project and 16 focused native tests passed with
-Clippy and a debug build, including missing imports, bad types and
-source cycles.
+The offline reader isolates raw Git objects and disables replacement
+objects and lazy transport. Sorted paths, modes and exact blob bytes
+cover the entire tree, including dependency locks and unused files.
+Verified snapshots stay private and retain package IDs and member
+paths in diagnostics. Git imports, aliases, entries, native files and
+path dependencies must stay inside the selected repository.
+
+`deps resolve` retains pins, fills missing requests from cached
+commits, branches or tags, and prunes unused records. Named updates
+retain shared requests. Only full updates adopt a new distribution.
+Commands validate all facades without starting modules or requiring
+an application entry. Under a project directory lock, they recheck
+input snapshots and prior lock bytes before replacing `mod.lock`.
+
+All 18 project and seven dependency command tests, Clippy and a
+debug build passed. Changed inputs, replaced locks, symlinks,
+competing writers and invalid commands preserve prior bytes. A
+no-op preserves the inode. A nested update reported both digests.
+Both update forms reject changed content at a retained revision.
 
 ## Bootstrap distribution
 
@@ -391,11 +357,10 @@ remain open.
 
 ## Next steps
 
-1. Exercise changed inputs, stale locks, symlinks, competing writers,
-   no-op resolution, malformed commands and digest-change output in
-   project and native dependency tests.
-2. Verify dependency commands in the bundle with empty PATH, map
-   coverage and rerun both gates. HTTPS transport remains open.
+1. Verify dependency commands in the relocated bundle with empty
+   PATH and compare the generated lock to an independent record.
+2. Map package and artifact evidence, document the store and rerun
+   both gates. HTTPS transport remains open.
 
 ## Validation
 

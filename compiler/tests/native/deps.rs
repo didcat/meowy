@@ -228,3 +228,102 @@ pub(crate) fn facade_failures_leave_the_lock_untouched_and_checks_never_run_init
     }
     assert!(!case.path.join("build").exists());
 }
+
+#[test]
+pub(crate) fn dependency_commands_protect_the_existing_file_and_coordinate_writers() {
+    use std::os::unix::fs::{MetadataExt, symlink};
+
+    let case = Case::new("unresolved");
+    let path = case.path.join("mod.lock");
+    fs::write(case.path.join("mod.mwy"), "->export:{}").unwrap();
+    let first = resolve(&case);
+    let inode = fs::metadata(&path).unwrap().ino();
+    let bytes = fs::read(&path).unwrap();
+    assert_eq!(resolve(&case), first);
+    assert_eq!(fs::metadata(&path).unwrap().ino(), inode);
+    assert_eq!(fs::read(&path).unwrap(), bytes);
+
+    let writer = fs::File::open(&case.path).unwrap();
+    writer.lock().unwrap();
+    let error = rejected(&case, &["deps", "resolve"], "B002");
+    assert!(error.contains("lock project directory"), "{error}");
+    drop(writer);
+
+    let saved = case.path.join("saved");
+    fs::rename(&path, &saved).unwrap();
+    symlink(&saved, &path).unwrap();
+    rejected(&case, &["deps", "update"], "E503");
+    assert!(path.is_symlink());
+    assert_eq!(fs::read(saved).unwrap(), bytes);
+}
+
+#[test]
+pub(crate) fn invalid_dependency_commands_do_not_write_a_lock() {
+    let case = Case::new("unresolved");
+    fs::write(case.path.join("mod.mwy"), "->export:{}").unwrap();
+    for args in [
+        &["deps"][..],
+        &["deps", "fetch"],
+        &["deps", "resolve", "file.mwy"],
+        &["deps", "update", "a", "b"],
+        &["deps", "update", ""],
+        &["deps", "resolve", "--profile", "release"],
+        &["deps", "update", "--standalone"],
+        &["deps", "update", "--target", "x86_64-unknown-linux-gnu"],
+        &["deps", "resolve", "--output", "mod.lock"],
+        &["deps", "update", "--", "arg"],
+    ] {
+        let output = run(&case, args);
+        assert_eq!(output.status.code(), Some(2), "{args:?}: {output:?}");
+        assert!(output.stdout.is_empty() && !output.stderr.is_empty());
+        assert!(!case.path.join("mod.lock").exists());
+    }
+}
+
+#[test]
+pub(crate) fn updates_report_both_revisions_and_never_repin_changed_content() {
+    let case = Case::new("unresolved");
+    let path = case.path.join("mod.lock");
+    fs::write(
+        case.path.join("mod.mwy"),
+        format!("->import:{{{}}}", request(SOURCE, "item")),
+    )
+    .unwrap();
+    let old = branch(&case, SOURCE, "->export:{->n:1}");
+    let first = resolve(&case);
+    let new = branch(&case, SOURCE, "->export:{->n:2}");
+    let nested = case.path.join("nested");
+    fs::create_dir(&nested).unwrap();
+    let output = super::Command::new(env!("CARGO_BIN_EXE_meowy"))
+        .current_dir(&nested)
+        .env("XDG_CACHE_HOME", case.path.join("cache"))
+        .args(["deps", "update", "item", "--offline"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success() && output.stderr.is_empty(),
+        "{output:?}"
+    );
+    assert!(!nested.join("mod.lock").exists());
+
+    let mut second = resolve(&case);
+    let before = first["packages"][0]["digest"].as_str().unwrap();
+    let after = second["packages"][0]["digest"].as_str().unwrap();
+    assert_ne!(before, after);
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        format!(
+            "remove local:. item {SOURCE} {old} {before}\nselect local:. item {SOURCE} {new} {after}\n"
+        )
+    );
+
+    second["packages"][0]["digest"] = before.into();
+    fs::write(&path, serde_json::to_vec(&second).unwrap()).unwrap();
+    for args in [
+        &["deps", "resolve"][..],
+        &["deps", "update", "item"],
+        &["deps", "update"],
+    ] {
+        rejected(&case, args, "E504");
+    }
+}

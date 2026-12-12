@@ -215,3 +215,48 @@ pub(super) fn failure(path: &Path, code: &'static str, message: String) -> Failu
         errors: vec![Diagnostic::new(code, message, Span::default())],
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    pub(super) fn publication_rechecks_sources_and_exact_lock_bytes_before_replacing_anything() {
+        let dir = Scratch::new(&std::env::temp_dir()).unwrap();
+        let root = dir.path.join("mod.mwy");
+        let module = dir.path.join("api.mwy");
+        let path = dir.path.join("mod.lock");
+        let manifest = r#"->export:{->api:@"./api.mwy"}"#;
+        let old = include_bytes!("../../../docs/schemas/examples/mod.lock");
+        let other = [old.as_slice(), b"\n"].concat();
+        fs::write(&root, manifest).unwrap();
+        fs::write(&module, "->n:1").unwrap();
+
+        let mut builder = Builder::default();
+        builder
+            .visit(Manifest::load(root.clone()).unwrap())
+            .unwrap();
+        let packages = builder.packages;
+        let inputs = Graph::facades(&packages).unwrap();
+        let publish =
+            |before: Option<&[u8]>| write(&path, &packages, &inputs, before, old).unwrap_err();
+        fs::write(&path, &other).unwrap();
+        for expected in [None, Some(old.as_slice())] {
+            let err = publish(expected);
+            assert_eq!(err.errors[0].code, "E503");
+            assert_eq!(fs::read(&path).unwrap(), other);
+        }
+
+        for (file, body) in [(&module, "->n:1"), (&root, manifest)] {
+            fs::write(file, format!("{body}\n")).unwrap();
+            let err = publish(Some(&other));
+            assert_eq!(err.errors[0].code, "E501");
+            assert_eq!(&err.path, file);
+            assert_eq!(fs::read(&path).unwrap(), other);
+            fs::write(file, body).unwrap();
+        }
+        write(&path, &packages, &inputs, Some(&other), old).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), old);
+        assert_eq!(fs::read_dir(&dir.path).unwrap().count(), 3);
+    }
+}
