@@ -3,6 +3,8 @@ use crate::ast::{self, Span};
 use crate::flow::FALSE;
 use crate::hir::{self, Type};
 
+mod shifts;
+
 impl Checker {
     pub(crate) fn unary_point(
         &mut self,
@@ -450,6 +452,7 @@ impl Checker {
         };
         let normal = [left.ty != Type::Never, right.ty != Type::Never];
         let diverges = !boolean && (!normal[0] || !normal[1]);
+        let shift = Self::is_shift(op);
         if !diverges && mixed && ["==", "!="].contains(&op) {
             return Err(Self::error(
                 "E222",
@@ -457,7 +460,9 @@ impl Checker {
                 span,
             ));
         }
-        if !diverges
+        if !diverges && shift {
+            self.check_shift(&left.ty, &right, span)?;
+        } else if !diverges
             && left.ty != right.ty
             && !(boolean
                 && matches!(left.ty, Type::Bool | Type::Never)
@@ -476,7 +481,7 @@ impl Checker {
         }
         let valid = match op {
             "+" | "-" | "*" | "/" => matches!(left.ty, Type::Int { .. } | Type::Float { .. }),
-            "%" | "&" | "|" | "^" => matches!(left.ty, Type::Int { .. }),
+            "%" | "&" | "|" | "^" | "shl" | "shr" => matches!(left.ty, Type::Int { .. }),
             "&&" | "||" => matches!(left.ty, Type::Bool | Type::Never),
             "<" | ">" | "<=" | ">=" => matches!(
                 left.ty,
@@ -495,6 +500,7 @@ impl Checker {
         if self.reach != FALSE
             && matches!(left.ty, Type::Int { .. })
             && !compare
+            && !shift
             && let (Some(Constant::Int(a)), Some(Constant::Int(b))) =
                 (self.constant(&left), self.constant(&right))
         {
@@ -530,7 +536,7 @@ impl Checker {
             equality: !diverges && matches!(op, "==" | "!="),
             checked: !diverges
                 && matches!(left.ty, Type::Int { .. })
-                && matches!(op, "+" | "-" | "*" | "/" | "%"),
+                && (shift || matches!(op, "+" | "-" | "*" | "/" | "%")),
         };
         Ok((
             plan,
@@ -628,6 +634,7 @@ impl Checker {
                         "&" => Some(Constant::Int(a & b)),
                         "|" => Some(Constant::Int(a | b)),
                         "^" => Some(Constant::Int(a ^ b)),
+                        "shl" | "shr" => Self::shift_value(op, a, b, &expr.ty).map(Constant::Int),
                         "==" => Some(Constant::Bool(a == b)),
                         "!=" => Some(Constant::Bool(a != b)),
                         "<" => Some(Constant::Bool(a < b)),

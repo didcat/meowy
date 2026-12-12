@@ -216,12 +216,14 @@ The backend checks the full count before truncation and captures P007 through
 the existing panic outcome. Five backend scalar tests and two runtime site
 tests pass, including all widths, counts of 256 and `usize` maximum and
 escaped source names in debug and release. Formatting and Clippy pass.
-Source calls are still gated.
+Internal shift plans separate value and count types. Scalar tests cover
+constant folding for all widths, projected values and counts, and E108
+for an invalid constant count even when the value is dynamic.
 
 ## Next steps
 
-1. Qualify checked binary metadata and constant folding with separate value
-   and count types. Test exact signatures and invalid counts.
+1. Qualify checked shifts in the binary graph and effect reports. Verify
+   rejection of mismatched HIR and signatures before enabling source calls.
 2. Resolve both functions through the bit registry and check calls, aliases,
    dispatch and required expressions. Test widths, diagnostics and work limits.
 3. Add native source cases for values, static errors and runtime failure,

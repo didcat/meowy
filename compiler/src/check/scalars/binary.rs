@@ -62,6 +62,77 @@ pub(crate) fn binary_plans_capture_actual_primary_projections_without_reclassify
 }
 
 #[test]
+pub(crate) fn shift_plans_keep_value_widths_and_check_independent_counts() {
+    let mut checker = Checker::new();
+    let span = Span::new(3, 25);
+    let count = |n| hir::Expr {
+        kind: hir::ExprKind::Int(n),
+        ty: Checker::SHIFT_COUNT,
+        span,
+    };
+
+    for bits in [8, 16, 32, 64] {
+        for signed in [true, false] {
+            let ty = Type::Int { bits, signed };
+            let last = i128::from(bits - 1);
+            let high = 1i128 << last;
+            let top = if signed { -high } else { high };
+            for (op, input, shift, expected) in [
+                ("shl", 1, last, top),
+                ("shl", top, 1, 0),
+                ("shr", top, last, if signed { -1 } else { 1 }),
+                ("shr", top, 0, top),
+            ] {
+                let left = hir::Expr {
+                    kind: hir::ExprKind::Int(input),
+                    ty: ty.clone(),
+                    span,
+                };
+                let (plan, result) = checker
+                    .binary_plan_values(op, left, count(shift), span)
+                    .unwrap();
+                assert!(plan.checked && !plan.equality);
+                assert_eq!(result.ty, ty);
+                assert!(
+                    matches!(checker.constant(&result), Some(Constant::Int(n)) if n == expected)
+                );
+            }
+            for bad in [i128::from(bits), i128::from(u64::MAX)] {
+                let error = checker
+                    .binary_values("shr", value(ty.clone()), count(bad), span)
+                    .unwrap_err();
+                assert_eq!((error.code, error.span), ("E108", span));
+            }
+        }
+    }
+
+    let int = Type::Int {
+        bits: 8,
+        signed: true,
+    };
+    let (plan, result) = checker
+        .binary_plan_values(
+            "shl",
+            value(record(int.clone())),
+            value(record(Checker::SHIFT_COUNT)),
+            span,
+        )
+        .unwrap();
+    assert_eq!(plan.primary, [true, true]);
+    assert_eq!(result.ty, int);
+    assert!(plan.checked);
+    for (a, b, code) in [
+        (int.clone(), int, "E212"),
+        (Type::Bool, Checker::SHIFT_COUNT, "E222"),
+    ] {
+        let error = checker
+            .binary_values("shl", value(a), value(b), span)
+            .unwrap_err();
+        assert_eq!(error.code, code);
+    }
+}
+
+#[test]
 pub(crate) fn binary_plans_distinguish_checked_integer_success_and_stopped_projections() {
     let int = Type::Int {
         bits: 32,
