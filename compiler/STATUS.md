@@ -217,45 +217,42 @@ cover operand order, skipped effects, mapped sites and cleanup propagation.
 
 ## Type constructors
 
-The signature checker currently rejects `core.Type` functions before checking
-their bodies. The first scope is directly bound, parameterized constructors
-returning type expressions over type and integer parameters. Check their
-signatures and bodies at definition, evaluate eligible arguments in source
-order under one required root and emit no runtime helper or call. Preserve
-lexical binding, checked widths and E211 for runtime inputs.
+[Parameterized type constructors](docs/COMPUTED_TYPES.md#parameterized-type-constructors)
+validate a single primary at definition and bind type and integer arguments
+in source order under the caller's required root. Results retain lexical
+type aliases and support nested lists, unions, subtraction and comparisons.
+No runtime functions or calls are emitted. Source cases cover E211 for a
+runtime capacity and E212 for wrong arity or integer width. The depth limit
+has seeded internal coverage.
 
-The declaration pass recognizes explicit metatype results and validates
-type or integer parameter use in a single primary constructor. It retains
-lexical type aliases without creating runtime functions. Direct calls bind
-arguments in source order and evaluate the constructor in its definition
-scope. Three helper call tests, five budget tests and Clippy pass.
-`type_helper` and `runtime_extent` pass before and after promotion in both
-profiles. The zero-argument fixtures retain their signature blocker.
-Inferred bindings now recognize helper callees without executing the
-call during lookup. Type comparisons and subtraction validate argument
-forms separately from evaluation. All 200 computed type tests and Clippy
-pass, including grouped calls, aliases and skipped checks.
-All six constructor cases pass under the debug and release harness,
-including nested lists, lexical type aliases and two E212 cases. Links and
-the 591-case catalog validate with 18 pinned gaps.
+Zero-argument constructors still hit the function signature gate.
+`compile_effect` and `compile_budget` both stop there before their expected
+E219 and E220. General helper purity, restart evaluation and exports remain
+open.
 
 ## Next steps
 
-1. Run the complete gate across the constructor changes. Confirm both
-   promoted cases and inspect the remaining compile-time exceptions.
+1. Admit single-primary zero-argument constructors in `check/statements.rs`
+   and `check/helpers.rs`. Verify declaration, subtraction and equality
+   programs in both profiles before promoting obsolete B001 tests.
+2. Diagnose resolved debug calls in type helper bodies without executing
+   effects. Cover aliases and shadowing. Check `compile_effect` in both
+   profiles before removing its pin.
+3. Add source cases, update the computed type guide and coverage, and run
+   the full repository gate.
 
 ## Validation
 
-The shift gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,112 library tests, 927 native tests and 86 Python tests. The
-catalog validates 587 fixtures and 37 reference records. In debug and release,
-567 required cases passed with 20 pinned gaps and zero failures. The integer
+The constructor gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
+It passed 4,118 library tests, 927 native tests and 86 Python tests. The
+catalog validates 591 fixtures and 37 reference records. In debug and release,
+573 required cases passed with 18 pinned gaps and zero failures. The integer
 guard proof queries are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
 unary scalar analysis, binary bitwise analysis, direct and projected checked
-integer arithmetic, inline primary width inference and bit calls in list
-capacities and integer shifts await human review.
+integer arithmetic, inline primary width inference, bit calls in list
+capacities, integer shifts and parameterized constructors await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
