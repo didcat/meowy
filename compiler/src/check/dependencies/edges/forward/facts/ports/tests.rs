@@ -45,7 +45,7 @@ pub(crate) fn scalar_ports_retain_owner_scope_source_and_independent_entries() {
             .entries
             .values()
             .map(|(_, walk)| walk.ports.len())
-            .sum()
+            .sum::<usize>()
     );
     assert_eq!(entries.len(), 2);
     for (&owner, (entry, state)) in &entries {

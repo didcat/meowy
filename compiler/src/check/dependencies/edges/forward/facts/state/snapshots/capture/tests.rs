@@ -206,7 +206,7 @@ pub(crate) fn scalar_capture_preserves_parameter_reads_and_nonreturning_call_bou
             .entries
             .values()
             .map(|(_, walk)| walk.ports.len())
-            .sum()
+            .sum::<usize>()
     );
 }
 

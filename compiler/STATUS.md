@@ -314,6 +314,10 @@ list. The first artifact hashing consumer pins SHA-256 through
 changing existing versions. The exact descriptor digest, 38 module
 tests, 50 native tests and Clippy pass, including changed source and
 line-ending detection and retained source after verification.
+Six test counts now name their `usize` result explicitly. This
+preserves type inference with JSON value comparisons in scope.
+All 4,235 library tests pass with the pending lock reader. Native
+lock diagnostics and Clippy are running.
 
 ## Next steps
 

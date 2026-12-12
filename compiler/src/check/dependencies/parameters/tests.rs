@@ -36,7 +36,11 @@ pub(crate) fn parameter_shape_capture_keeps_nested_forward_unused_and_transferre
         assert!(checker.locals.is_empty());
         assert_eq!(
             checker.parameters.len(),
-            program.functions.iter().map(|f| f.params.len()).sum()
+            program
+                .functions
+                .iter()
+                .map(|f| f.params.len())
+                .sum::<usize>()
         );
         for function in &program.functions {
             for (position, &local) in function.params.iter().enumerate() {

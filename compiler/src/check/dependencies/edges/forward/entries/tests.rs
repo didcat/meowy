@@ -53,7 +53,11 @@ pub(crate) fn entry_reports_retain_unused_recursive_functions_and_resolvable_pos
     }
     assert_eq!(
         reports.items,
-        reports.entries.values().map(|(_, walk)| walk.len()).sum()
+        reports
+            .entries
+            .values()
+            .map(|(_, walk)| walk.len())
+            .sum::<usize>()
     );
 }
 

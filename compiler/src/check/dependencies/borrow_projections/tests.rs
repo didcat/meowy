@@ -226,7 +226,7 @@ pub(crate) fn projection_edges_follow_checked_steps_before_reborrow_and_result()
                 .projections
                 .values()
                 .map(|plan| plan.edges.len())
-                .sum()
+                .sum::<usize>()
         );
     }
 }

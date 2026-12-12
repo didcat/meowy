@@ -65,7 +65,11 @@ pub(crate) fn restart_bodies_keep_nested_targets_and_function_owners_separate() 
     );
     assert_eq!(
         checker.body_facts,
-        checker.bodies.values().map(|body| body.facts.len()).sum()
+        checker
+            .bodies
+            .values()
+            .map(|body| body.facts.len())
+            .sum::<usize>()
     );
 }
 
