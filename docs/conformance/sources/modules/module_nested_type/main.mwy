@@ -1,0 +1,5 @@
+api : @"./api.mwy"
+kind <api.data.Kind> : <int16>
+box <api.data.Box<(kind)>> : { -> key : 255; -> value : -1234 }
+@"debug".print(box.key)
+@"debug".print(box.value)

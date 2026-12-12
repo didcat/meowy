@@ -883,6 +883,34 @@
       ]
     },
     {
+      "id": "module_nested_type",
+      "phase": "run",
+      "source": "sources/modules/module_nested_type/main.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "255\n-1234\n"
+      },
+      "reference": "../reference/modules-and-ffi.md#files-and-exports",
+      "companions": [
+        "sources/modules/module_nested_type/api.mwy",
+        "sources/modules/module_nested_type/data.mwy"
+      ]
+    },
+    {
+      "id": "module_nested_private_type",
+      "phase": "check",
+      "source": "sources/modules/module_nested_type/hidden.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E202"
+      },
+      "reference": "../reference/modules-and-ffi.md#files-and-exports",
+      "companions": [
+        "sources/modules/module_nested_type/api.mwy",
+        "sources/modules/module_nested_type/data.mwy"
+      ]
+    },
+    {
       "id": "module_private_value",
       "phase": "check",
       "source": "sources/modules/module_private_value/main.mwy",

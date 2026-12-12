@@ -332,8 +332,8 @@ callable identities and their existing runtime data slots. Unit
 checks for modules, exports and numeric lookup, 23 native file tests,
 six imported input tests, three alias tests and Clippy pass. Nested
 calls, privacy and typed numeric field copies run in both profiles.
-Two new required namespace cases pass in debug and release. The
-637-case inventory, coverage report and local links validate.
+Four new required value and type namespace cases pass in debug and
+release. The 639-case inventory, coverage report and links validate.
 Qualified ordinary, generic and metatype names follow public
 module values. All 22 export, 11 metatype, nine native exported
 type, seven documented module and 23 file-module tests and Clippy
@@ -341,8 +341,8 @@ pass, including nested documentation links and missing type errors.
 
 ## Next steps
 
-1. Require nested type resolution in source conformance. Constrain
-   facade evaluation to graph descriptions and eligible declarations.
+1. Constrain facade evaluation to graph descriptions and eligible
+   declarations. Test invalid effects before graph loading.
 2. Load package facades with original manifest spans. Validate the
    root facade separately from the execution graph, check E506 for
    re-exporting the entry and protect every referenced input.

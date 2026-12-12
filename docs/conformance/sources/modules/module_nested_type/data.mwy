@@ -1,0 +1,3 @@
+<Item> : <uint8>
+-> <Kind> : <Type>
+-> <Box<:T>> : <{ key <Item>; value <T> }>
