@@ -289,8 +289,8 @@ Immutable manifest settings share the required budgets. The evaluator
 checks build, test, editor and gatostyle policy and recognizes all 35
 foundational names. Outer facade captures, unproven calls and general
 manifest evaluation remain open. Git HTTPS sources and selectors
-normalize before resolution. Missing remote locks report E503 and
-existing locks still stop at B001. Lock schema 1 restricts remote
+normalize before resolution. Missing remote locks report E503.
+Selected remote content still stops at B001. Lock schema 1 restricts remote
 aliases more narrowly than the language restricts local names.
 
 Native tests cover project discovery, hard links, symlink confinement,
@@ -341,11 +341,17 @@ directories. Optimizing only `sha2` in development builds reduced
 the two local checks from 4.58/4.59 seconds to 0.28/0.27 seconds.
 Both new results match independent hashing of the rebuilt executable
 and its inputs. These timings are host-specific.
+Locked local builds compare the descriptor version and digest and
+retain the original lock as a protected input. Eighteen selected
+unit tests, 16 native tests and Clippy pass, including E507 before
+application checking and hard-link protection. A host link probe
+ran with only declared inputs but requires GLIBC_2.34.
 
 ## Next steps
 
-1. Bind lock use to the verified distribution, test E507 and retain
-   the original lock bytes for change detection and output protection.
+1. Share bounded SHA-256 reads for installed members and local
+   snapshots. Check truncated and oversized files, then select
+   installed tools without searching the environment.
 2. Resolve bundle tools and a closed sysroot relative to the
    installed compiler. Assemble a local bootstrap offline. Exercise
    relocation, changed inputs and deterministic reconstruction.

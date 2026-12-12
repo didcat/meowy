@@ -67,6 +67,7 @@ pub(crate) mod leave_references;
 pub(crate) mod list_contexts;
 pub(crate) mod lists;
 pub(crate) mod local_packages;
+pub(crate) mod lockfiles;
 pub(crate) mod mixed_headers;
 pub(crate) mod mixed_primary_inputs;
 pub(crate) mod mixed_writes;

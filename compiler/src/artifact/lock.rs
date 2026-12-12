@@ -57,8 +57,13 @@ pub(crate) struct Selector {
     pub(crate) value: String,
 }
 
+pub(crate) struct Loaded {
+    pub(crate) lock: Lock,
+    pub(crate) source: String,
+}
+
 impl Lock {
-    pub(crate) fn load(path: &Path) -> Result<Option<Self>, Failure> {
+    pub(crate) fn load(path: &Path) -> Result<Option<Loaded>, Failure> {
         let failed = |error| Failure {
             path: path.to_owned(),
             source: String::new(),
@@ -87,7 +92,9 @@ impl Lock {
                 Span::default(),
             )));
         }
-        Self::parse(&bytes).map(Some).map_err(invalid)
+        let source = String::from_utf8(bytes).map_err(|err| invalid(err.to_string()))?;
+        let lock = Self::parse(source.as_bytes()).map_err(invalid)?;
+        Ok(Some(Loaded { lock, source }))
     }
 
     pub(crate) fn parse(bytes: &[u8]) -> Result<Self, String> {

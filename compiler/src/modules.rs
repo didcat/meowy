@@ -84,6 +84,11 @@ impl Graph {
     ) -> Result<Self, Failure> {
         let manifest = packages.root_manifest();
         let mut graph = load::Loader::new(entry, Some(packages)).load(entry, source)?;
+        if let Some(lock) = &packages.lock {
+            graph
+                .additional
+                .insert(manifest.root().join("mod.lock"), lock.source.clone());
+        }
         for file in &graph.files {
             if file.facade {
                 let package = &packages.manifests[file.package];

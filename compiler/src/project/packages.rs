@@ -11,6 +11,7 @@ pub(crate) struct Packages {
     pub(crate) manifests: Vec<Manifest>,
     pub(crate) edges: Vec<BTreeMap<String, usize>>,
     pub(crate) origins: Vec<String>,
+    pub(crate) lock: Option<crate::artifact::lock::Loaded>,
 }
 
 #[derive(Default)]
@@ -24,14 +25,35 @@ pub(super) struct Builder {
 
 impl Packages {
     pub(crate) fn load(root: Manifest) -> Result<Self, Failure> {
-        let lock = crate::artifact::lock::Lock::load(&root.root().join("mod.lock"))?;
-        let packages = Self::local(root)?;
-        packages.verify_local(lock.as_ref())?;
-        if lock.is_some() {
-            return Err(packages.root_manifest().failure(Diagnostic::unsupported(
-                "project lock distribution and content verification",
-                Span::default(),
-            )));
+        let path = root.root().join("mod.lock");
+        let lock = crate::artifact::lock::Lock::load(&path)?;
+        let mut packages = Self::local(root)?;
+        packages.verify_local(lock.as_ref().map(|file| &file.lock))?;
+        if let Some(file) = lock {
+            let unavailable = |message| Failure {
+                path: path.clone(),
+                source: String::new(),
+                errors: vec![Diagnostic::new("E507", message, Span::default())],
+            };
+            let current = crate::artifact::distribution::current().map_err(unavailable)?;
+            let expected = &file.lock.distribution;
+            if expected != &current {
+                return Err(unavailable(format!(
+                    "locked distribution {} {} differs from the running distribution {} {}",
+                    expected.version, expected.digest, current.version, current.digest
+                )));
+            }
+            if packages
+                .manifests
+                .iter()
+                .any(|input| !input.imports.remotes.is_empty())
+            {
+                return Err(packages.root_manifest().failure(Diagnostic::unsupported(
+                    "locked Git content verification",
+                    Span::default(),
+                )));
+            }
+            packages.lock = Some(file);
         }
         Ok(packages)
     }
