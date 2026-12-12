@@ -240,51 +240,49 @@ jumps remain open.
 
 ## Generic type aliases
 
-Generic aliases retain ordered binders and lexical free types. Arguments
-resolve in caller order. Substitution checks the body in its definition
-scope and shares the enclosing type budget. Seven generic tests, 201
-computed type tests and Clippy pass. Native probes in both profiles confirm
-`Pair`, the four-parameter `D`, nullable arguments, E203, E207 and E212.
-An expanding record hits E220 at the type node limit.
+[Structural aliases](docs/COMPUTED_TYPES.md#structural-generic-aliases)
+retain ordered binders, symbolic documentation and definition-site types.
+Substitution evaluates caller arguments in order and shares the enclosing
+type budget. Six required cases cover nested records, nullable arguments,
+explicit exports, facade initialization, E203, E207 and E212. Constraint
+checking and arbitrary computed bodies remain open.
 
-Unused templates now check known type names in data positions. All nine
-generic tests pass, including E211, E223, the 64-level alias chain,
-E220 for expansion and scope restoration. Inline alias hints now select
-a known primary or follow a parameter through declared argument positions.
-All 13 scalar record tests, nine alias tests and Clippy pass.
-Helpers retain named applications and qualified type names in their
-definition scope. All 203 computed type tests pass, including nested
-substitution, shadowing, arity and skipped calls. Function generics and
-constraints remain separate.
+## Generic functions
 
-Both profiles execute imported generic records and re-exports, accept
-links to generic names and reject access to private types. All 19
-documentation tests and Clippy pass. Binder links resolve only within
-their declaration.
-The generated HTML preserves symbolic fields and binder names across
-different applications. The native page and facade tests pass, including
-use-site E202 and E212 spans. All six required generic alias cases pass
-in both profiles. Catalog validation covers 602 fixtures. The guide
-example prints `7` in both profiles. Coverage and local links validate.
+The parser rejects function binders with B001. The first scope is direct
+functions that move inputs into results, including the single-parameter
+shorthand and multi-parameter record constructors. Validate bodies before
+use. Preserve lexical type and value identities, exact widths, runtime
+argument order and the existing borrow and call analysis.
 
 ## Next steps
 
-1. Check the generic alias guide example, generated coverage and full
-   `make test` gate. Inspect the remaining conformance blockers.
+1. Share binder parsing and retain generic function declarations in the
+   AST, import walk and documentation model. Verify compact and spaced
+   forms, result annotations, spans and existing capability boundaries.
+2. Check symbolic signatures and body obligations at declaration. Verify
+   E203, E210 for unconstrained calls, E214 for missing public results and
+   invalid unused bodies.
+3. Specialize explicit calls through the existing function checker. Verify
+   stable identity, definition scope, counts and error ordering.
+4. Infer complete substitutions from typed arguments before defaulting
+   literals. Verify structural aliases and ambiguous or conflicting E212.
+5. Exercise native and required source cases, regenerate coverage and
+   run the complete repository gate.
 
 ## Validation
 
-The helper control gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,125 library tests, 930 native tests and 86 Python tests. The
-catalog validates 596 fixtures and 37 reference records. In debug and release,
-580 required cases passed with 16 pinned gaps and zero failures. The integer
+The structural alias gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
+It passed 4,145 library tests, 932 native tests and 86 Python tests. The
+catalog validates 602 fixtures and 37 reference records. In debug and release,
+586 required cases passed with 16 pinned gaps and zero failures. The integer
 guard proof queries are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
 unary scalar analysis, binary bitwise analysis, direct and projected checked
 integer arithmetic, inline primary width inference, bit calls in list
-capacities, integer shifts, type constructors and direct helper effect
-diagnostics and helper control scopes await human review.
+capacities, integer shifts, type constructors, direct helper effect
+diagnostics, helper control scopes and structural aliases await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
