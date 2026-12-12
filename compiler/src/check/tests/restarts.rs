@@ -46,6 +46,47 @@ pub(crate) fn restart_sites_are_unique_across_targets_functions_and_aliases() {
 }
 
 #[test]
+pub(crate) fn scope_calls_resolve_lexical_targets_before_members_and_arity() {
+    for (source, code, message, site) in [
+        (
+            "'lost.invalid(1)",
+            "E201",
+            "unknown enclosing label",
+            "'lost.invalid",
+        ),
+        (
+            "'s{'s.invalid(1)}",
+            "E201",
+            "unknown label operation",
+            "'s.invalid",
+        ),
+        (
+            "'s{f:(){'s.restart()}}",
+            "E201",
+            "outside this function",
+            "'s.restart",
+        ),
+        (
+            "'s{'s.leave(1)}",
+            "E212",
+            "take no arguments",
+            "'s.leave(1)",
+        ),
+        (
+            "'s{again:'s.restart;again(1)}",
+            "E212",
+            "take no arguments",
+            "again(1)",
+        ),
+    ] {
+        let error = crate::compile(source).unwrap_err().remove(0);
+        assert_eq!(error.code, code, "{source}: {error:?}");
+        assert!(error.message.contains(message), "{error:?}");
+        assert_eq!(&source[error.span.start..error.span.end], site);
+    }
+}
+
+#[test]
 pub(crate) fn restart_site_exhaustion_does_not_reuse_an_id() {
     let tree =
         crate::parser::parse("'loop{|false|'loop.restart();|false|'loop.restart()}").unwrap();

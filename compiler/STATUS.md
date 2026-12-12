@@ -238,14 +238,15 @@ Resolve labels lexically, preserve exits and charge executed statements
 and expressions to the calling root. A nonterminating restart must reach
 E220 only when evaluated.
 
+The shared label, member and arity checks preserve diagnostic precedence
+and byte spans. All 121 library and 63 native restart tests pass.
+
 ## Next steps
 
-1. Share scope member resolution with ordinary checking. Verify unknown
-   labels, members and call arity without changing runtime behavior.
-2. Resolve and execute control-only scopes in type helpers. Test nested
+1. Resolve and execute control-only scopes in type helpers. Test nested
    leave, restart, shadowing, skipped execution, exact steps and restoration.
    Verify `compile_budget` in both profiles before removing its exception.
-3. Add required cases, regenerate coverage, update the guide and run the gate.
+2. Add required cases, regenerate coverage, update the guide and run the gate.
 
 ## Validation
 

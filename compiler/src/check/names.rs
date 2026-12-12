@@ -351,16 +351,40 @@ impl Checker {
         }
     }
 
-    pub(crate) fn label(&self, name: &str, span: Span) -> Result<usize> {
-        let id = self
-            .scopes
+    pub(super) fn label_target(scopes: &[super::Scope], name: &str, span: Span) -> Result<usize> {
+        scopes
             .iter()
             .rev()
             .find_map(|scope| scope.labels.get(name))
             .copied()
-            .ok_or_else(|| {
-                Self::error("E201", format!("unknown enclosing label `'{name}`"), span)
-            })?;
+            .ok_or_else(|| Self::error("E201", format!("unknown enclosing label `'{name}`"), span))
+    }
+
+    pub(super) fn scope_restart(member: &str, span: Span) -> Result<bool> {
+        match member {
+            "leave" => Ok(false),
+            "restart" => Ok(true),
+            _ => Err(Self::error(
+                "E201",
+                format!("unknown label operation `{member}`"),
+                span,
+            )),
+        }
+    }
+
+    pub(super) fn scope_arguments(args: &[ast::Expr], span: Span) -> Result<()> {
+        if !args.is_empty() {
+            return Err(Self::error(
+                "E212",
+                "scope operations take no arguments",
+                span,
+            ));
+        }
+        Ok(())
+    }
+
+    pub(crate) fn label(&self, name: &str, span: Span) -> Result<usize> {
+        let id = Self::label_target(&self.scopes, name, span)?;
         if !self
             .frames
             .iter()
@@ -437,18 +461,11 @@ impl Checker {
             ExprKind::Field { value, name } => {
                 if let ExprKind::Label(label) = &value.kind {
                     let target = self.label(label, expr.span)?;
-                    return match name.as_str() {
-                        "leave" | "restart" => Ok(Some(Value::Control {
-                            target,
-                            restart: name == "restart",
-                            owner: self.owner,
-                        })),
-                        _ => Err(Self::error(
-                            "E201",
-                            format!("unknown label operation `{name}`"),
-                            expr.span,
-                        )),
-                    };
+                    return Ok(Some(Value::Control {
+                        target,
+                        restart: Self::scope_restart(name, expr.span)?,
+                        owner: self.owner,
+                    }));
                 }
                 let symbol = self.symbol(value)?;
                 if let Some(Value::Pending(_)) = symbol {

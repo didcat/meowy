@@ -420,13 +420,7 @@ impl Checker {
                         owner,
                     }) = self.symbol(callee)?
                 {
-                    if !args.is_empty() {
-                        return Err(Self::error(
-                            "E212",
-                            "scope operations take no arguments",
-                            value.span,
-                        ));
-                    }
+                    Self::scope_arguments(args, value.span)?;
                     if owner != self.owner {
                         return Err(Self::error(
                             "E201",
