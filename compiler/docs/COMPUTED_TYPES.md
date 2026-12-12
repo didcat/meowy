@@ -77,8 +77,52 @@ and its parameters without constructing a concrete instance.
 
 The bootstrap accepts up to 64 unconstrained parameters. The supported
 bodies use names, applications, unions, records, references and bounded
-lists with literal capacities. Generic functions, constraints and arbitrary
-computed bodies remain open.
+lists with literal capacities. Constraints and arbitrary computed bodies
+remain open.
+
+## Direct generic functions
+
+With no separate result annotation, a single binder such as `<:T>`
+also declares the result type `<T>`.
+Callers can supply all the type arguments or let the checker infer them
+from the inputs.
+
+```meowy
+first <:T> : (x <T>, y <T>) { -> x }
+small <uint8> : 7
+inferred : first(255, small)
+explicit : first<int16>(-1, 2)
+debug : @"debug"
+debug.print(inferred)
+debug.print(explicit)
+```
+
+This prints `255` and `-1` on separate lines. The second input fixes
+the first call's width before the checker handles the literal. A result
+annotation on the caller cannot choose a missing type argument. If the inputs
+conflict, or a union or alias leaves a parameter ambiguous, supply a
+complete compatible list. Incompatible calls report E212.
+
+A [record constructor](../../docs/conformance/sources/generic_function_records.mwy)
+can bind multiple types. Exported functions with multiple binders require a
+result annotation. The checker validates parameter moves, immutable aliases
+and direct or nested record emissions even when a function has no callers.
+Repeated use of an unconstrained owned input reports E210.
+
+[Imported templates](../../docs/conformance/sources/modules/generic_function/main.mwy)
+retain the declaring file's type names. Each specialization uses ordinary
+argument evaluation, [borrow checks](../../docs/conformance/sources/generic_function_borrow.mwy)
+and [panic propagation](../../docs/conformance/sources/generic_function_stopped.mwy).
+An unannotated alias preserves the template. To expose a concrete
+function signature, wrap a concrete call in an ordinary function.
+
+Type arguments and the instantiated signature share the
+[type construction budget](../../docs/conformance/sources/generic_function_budget.mwy)
+on every call, including reuse of a previous specialization.
+
+Capability constraints, captures, arbitrary calls and general control
+flow in template bodies remain open. Some complex inputs after a
+non-returning argument need explicit type arguments.
 
 ## Parameterized type constructors
 

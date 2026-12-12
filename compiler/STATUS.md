@@ -288,12 +288,14 @@ Both profiles accept twelve nested pair levels and report E220 at the
 call for thirteen. The 616-case catalog, reference inventory and local
 links validate. All fourteen new direct function cases pass in both
 profiles including inline widths, borrows, module exports and P006.
+The [direct call example](docs/COMPUTED_TYPES.md#direct-generic-functions)
+prints `255` and `-1` in both profiles. Local links pass.
 
 ## Next steps
 
-1. Document the subset in `docs/COMPUTED_TYPES.md` and `README.md`.
-   Execute the example in debug and release.
-2. Run the complete repository gate and review the remaining B001 cases.
+1. Run the complete repository gate and review the remaining B001 cases.
+2. Review per-binder capability syntax and lexical lookup in the type
+   contract. Keep constrained aliases and functions explicit until checked.
 
 ## Validation
 
