@@ -172,8 +172,9 @@ order, even when an import appears after an ordinary statement. All dependencies
 initialize before the entry body. Cycles report E502 with the ordered path chain
 and closing import site; nested or inactive imports cannot hide a cycle. Missing
 files, directories and malformed relative paths report E501, including imports in
-unused code. No working-directory fallback, extension guessing, network access or
-package resolution is added.
+unused code. The compiler uses exact files and the importing module's
+project settings. It never guesses an extension or searches the current
+working directory.
 
 A function-local import binds a compile-time module identity. Exported functions
 and type names are available there without capturing the module's runtime storage.
@@ -307,7 +308,29 @@ names use E508.
 Manifest evaluation supports immutable scalar, record and list inputs.
 The compiler validates build, test, editor and gatostyle settings. Tool
 configuration validation alone does not implement the corresponding tools.
-Unproven calls, outer captures in facades, local package dependencies, existing
-locks, executor setup, explicit optimization and link policies and nonempty
-native inputs still report B001. Missing remote selections use E503.
+Unproven calls, outer captures in facades, existing locks, executor setup,
+explicit optimization and link policies and nonempty native inputs in
+selected packages still report B001. Missing remote selections use E503.
 Ordinary commands never write a lock.
+
+## Path packages
+
+A dependency declared with `path` selects the package in that directory.
+A bare import uses the package's public `export` block. For example, run
+`meowy run main.mwy` in a copy of the [geometry fixture](../../docs/conformance/sources/projects/path/main.mwy)
+with its [root manifest](../../docs/conformance/sources/projects/path/mod.mwy),
+[package manifest](../../docs/conformance/sources/projects/path/geometry/mod.mwy)
+and [source module](../../docs/conformance/sources/projects/path/geometry/src/ops.mwy).
+It prints `geometry` once and then `7`.
+
+Each dependency has its own aliases and public interface. Importing a
+package does not expose its internal paths. The application chooses the
+build policy. The dependency's settings are validated, its own lock is
+ignored and its entry cannot be imported. Transitive remote requirements
+belong to the root lock.
+
+Two edges selecting one canonical package share its module instances.
+A source outside a project can be used through an alias. When two packages
+select that same file, each instance uses the owning package's aliases.
+The loader bounds declaration graphs to 64 packages, 32 active levels,
+4096 edges and 16 MiB of manifest input.

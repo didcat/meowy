@@ -297,43 +297,38 @@ Native tests cover project discovery, hard links, symlink confinement,
 facades, initialization and diagnostics. Four required source cases
 exercise re-exported values and types. Checking all 16 worked projects still
 hits gaps, including missing library members, task executors and E004
-on embedded record types in `composition`. The next scope is canonical
-path dependencies with root lock authority, shared diamond identities
-and separate contexts for external alias sources.
+on embedded record types in `composition`.
 
-Local manifests now expand in declaration order under package and
-edge budgets. The loader retains directory identities and ignores
-dependency locks. Five project unit tests, 13 native tests and Clippy
-pass, covering canonical diamonds, cycles, missing manifests, depth
-exhaustion and unlocked transitive requirements. Module identity
-includes package and canonical path. All 37 module and five project
-unit tests, 38 selected native tests and Clippy pass. Both profiles
-support path facades with private aliases and public data, types and
-functions. Dependency entry imports use E506. Only selected packages
-contribute native requirements, still gated pending native support.
-All five local package tests and Clippy pass. Diamonds initialize
-once in source order. Two packages using the same external source
-resolve independent aliases and initialize that source separately.
-The runner selects offline project policy only for a declared
-adjacent manifest. All 33 harness tests and 13 new project cases
-pass, including both profiles for bad Git selectors, unlocked
-transitive requests and invalid tool settings. Coverage, the
-652-case inventory and 4,706 local links validate.
+[Path packages](docs/MODULES.md#path-packages) resolve by canonical
+directory in declaration order. Public facades use their own aliases.
+A diamond shares initialization. Two separate packages referencing the
+same external source each get their own instance. The application
+supplies build policy. Dependency locks are ignored. Selected native
+artifacts remain gated. The runner uses offline project mode only for
+an adjacent manifest declared in the fixture. Thirteen project cases
+cover accepted execution and invalid imports and settings.
 
 ## Next steps
 
-1. Document path workflows, update the project handoff and run the
-   full gate across the change series.
-2. Implement strict schema 1 lock reading and package identities.
-   Use the artifact examples and negative semantic checks before
-   enforcing distribution and content verification.
+1. Verify source and manifest snapshots using exact-byte SHA-256.
+   Test changes during discovery and retained bytes after checking.
+2. Read schema 1 locks strictly, then validate package IDs, normalized
+   requests, sorted records, digests and graph consistency. Pin only
+   the SHA-256 and JSON dependencies needed by these checks.
+3. Verify the selected distribution and exact local Git object store.
+   Check the whole tree, reject escaping paths and resolve transitive
+   requests under the root lock before loading application code.
+4. Exercise dependency resolution, updates and offline builds using
+   isolated repositories. Test conflicting selectors, missing content,
+   immutable revisions, atomic writes and distinct package identities.
+   Refresh evidence and run the repository gate.
 
 ## Validation
 
-The local project gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,228 library tests, 964 native tests and 86 Python tests. The
-catalog validates 639 fixtures and 37 reference records. In debug and release,
-627 required cases passed with 12 pinned gaps and zero failures. The integer
+The path package gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
+It passed 4,231 library tests, 969 native tests and 89 Python tests. The
+catalog validates 652 fixtures and 37 reference records. In debug and release,
+640 required cases passed with 12 pinned gaps and zero failures. The integer
 guard proof queries are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
@@ -342,7 +337,7 @@ integer arithmetic, inline primary width inference, bit calls in list
 capacities, integer shifts, type constructors, direct helper effect
 diagnostics, helper control scopes, structural aliases, direct generic
 functions, structural capabilities, callbacks, scalar snapshots and
-local projects await human review.
+local projects and path dependencies await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
