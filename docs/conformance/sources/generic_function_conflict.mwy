@@ -1,0 +1,4 @@
+first <:T> : (x <T>, y <T>) { -> x }
+small <int8> : 3
+large <int16> : 3
+value : first(small, large)

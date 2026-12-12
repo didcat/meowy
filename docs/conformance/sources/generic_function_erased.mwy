@@ -1,0 +1,3 @@
+<Any<:T>> : <int32>
+echo <:T><int32> : (value <Any<T>>) { -> value }
+number <int32> : echo(7)

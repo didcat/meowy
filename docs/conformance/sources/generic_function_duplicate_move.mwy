@@ -1,0 +1,4 @@
+dup <:T><{ left <T>; right <T> }> : (value <T>) {
+    -> left : value
+    -> right : value
+}

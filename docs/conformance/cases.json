@@ -1300,6 +1300,56 @@
       "reference": "../reference/types.md#inference-and-specialization"
     },
     {
+      "id": "generic_function_conflict",
+      "phase": "check",
+      "source": "sources/generic_function_conflict.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E212"
+      },
+      "reference": "../reference/types.md#inference-and-specialization"
+    },
+    {
+      "id": "generic_function_erased",
+      "phase": "check",
+      "source": "sources/generic_function_erased.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E212"
+      },
+      "reference": "../reference/types.md#inference-and-specialization"
+    },
+    {
+      "id": "generic_function_ambiguous",
+      "phase": "check",
+      "source": "sources/generic_function_ambiguous.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E212"
+      },
+      "reference": "../reference/types.md#inference-and-specialization"
+    },
+    {
+      "id": "generic_function_duplicate_move",
+      "phase": "check",
+      "source": "sources/generic_function_duplicate_move.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E210"
+      },
+      "reference": "../reference/types.md#per-parameter-constraints"
+    },
+    {
+      "id": "generic_function_missing_result",
+      "phase": "check",
+      "source": "sources/generic_function_missing_result.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E214"
+      },
+      "reference": "../reference/types.md#generic-functions-and-result-types"
+    },
+    {
       "id": "module_type_completion",
       "phase": "run",
       "source": "sources/modules/module_type_completion/main.mwy",
