@@ -372,17 +372,16 @@ impl Checker {
         {
             self.explicit_instance(&function, types, args.len(), span)?
         } else {
-            self.symbol(callee)?.ok_or_else(|| {
+            let symbol = self.symbol(callee)?.ok_or_else(|| {
                 Diagnostic::unsupported("indirect calls and callable fields", callee.span)
-            })?
+            })?;
+            if let Value::Generic(function) = symbol {
+                self.inferred_instance(&function, &args, span)?
+            } else {
+                symbol
+            }
         };
         let (kind, ty) = match value {
-            Value::Generic(_) => {
-                return Err(Diagnostic::unsupported(
-                    "generic function specialization",
-                    span,
-                ));
-            }
             Value::Foundation(item) => {
                 return Err(Diagnostic::unsupported(
                     format!("runtime call to `{}`", item.name()),

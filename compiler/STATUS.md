@@ -277,13 +277,18 @@ tests and Clippy pass. Both profiles execute signed and unsigned literals,
 borrowed results, four-parameter record constructors, ordered effects and
 stopped arguments. `1 + id<uint8>(7)` still defaults the left literal to
 `int32` and reports E213.
+Inferred calls gather typed evidence before literal defaults. Focused
+inference tests and Clippy pass. Both profiles execute inferred record
+construction, ordered calls and `first(255, small)` at `uint8`.
+Nested generic calls, untyped arithmetic and inline records still report
+E212 when they are the only inference evidence.
 
 ## Next steps
 
-1. Infer complete substitutions from typed arguments before defaulting
-   literals. Verify structural aliases and ambiguous or conflicting E212.
-2. Supply result hints for generic calls without evaluating arguments
+1. Supply result hints for generic calls without evaluating arguments
    early. Check E213 above, nested calls and type queries.
+2. Recover argument types from unhinted expressions in source order.
+   Test arithmetic, inline records and effectful blocks.
 3. Exercise native and required source cases, regenerate coverage and
    run the complete repository gate.
 
