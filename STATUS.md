@@ -4,7 +4,7 @@
 
 ## Active work
 
-Contextual literal widths for labeled inline blocks are the next compiler slice.
+The compiler is qualifying contextual literal widths for labeled inline blocks.
 [Compiler handoff](compiler/STATUS.md#next-steps)
 
 ## Project handoff

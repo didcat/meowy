@@ -188,17 +188,23 @@ ordinary operand context. Source conformance covers both `int8` branches,
 execution after emission, E204 for an incomplete primary and E207 for
 conflicting widths.
 
+## Labeled inline primary literal widths
+
+Bare and self-targeted emissions in a labeled inline right block supply the
+left literal width, including agreeing matcher arms. Other primary targets
+supply no width. Ordinary checking resolves labels and verifies completion.
+Formatting and all 11 scalar record tests pass, including the three
+regressions that reproduced E207.
+
 ## Next steps
 
-1. Qualify literal widths from bare and self-targeted primary emissions in
-   labeled inline right blocks in `check/blocks/operands/numeric_hints.rs`.
-   Both forms report E207 with an untyped left literal and a known `int8`
-   primary. The self-targeted case checks with an explicit `int8` offset.
-   Verify label targeting and completion diagnostics in debug and release.
+1. Add required source cases for labeled execution and rejections, update
+   `docs/NUMBERS.md` and regenerate coverage. Check both profiles.
+2. Run `make test` and record the qualified scope and next step in the trackers.
 
 ## Validation
 
-The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
+The prior gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
 It passed 4,093 library tests, 925 native tests and 86 Python tests. The
 catalog validates 577 fixtures and 37 reference records. In debug and release,
 556 required cases passed with 21 pinned gaps and zero failures. The integer

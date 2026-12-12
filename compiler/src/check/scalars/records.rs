@@ -63,6 +63,48 @@ pub(crate) fn inline_right_conditional_hints_preserve_checker_constraints() {
 }
 
 #[test]
+pub(crate) fn inline_right_labeled_primaries_supply_left_literal_widths() {
+    for source in [
+        "n<int8>:5;r:20+'rhs{->n;->tag:false};check<int8>:r",
+        "n<int8>:5;r:20+'rhs{'rhs->n;->tag:false};check<int8>:r",
+        "r:2.0+(('rhs{'rhs->field<float32>:1.5;'rhs->field}));check<float32>:r",
+        "f:(n<int8>,flag<boolean>){r:20+'rhs{|flag|'rhs->n;|!flag|->n+1};check<int8>:r}",
+        "n<uint16>:5;r:20+'2{|true| |true|'2->n};check<uint16>:r",
+    ] {
+        accepts(source);
+    }
+}
+
+#[test]
+pub(crate) fn inline_right_labeled_hints_ignore_other_primary_targets() {
+    for source in [
+        "n<int8>:5;w<int16>:7;'out{r:20+'rhs{'out->w;'rhs->n};check<int8>:r}",
+        "n<int8>:5;w<int16>:7;'out{r:20+'rhs{|true|'out->w;->n};check<int8>:r}",
+        "n<int8>:5;w<int16>:7;r:20+'rhs{'rhs{'rhs->w};->n};check<int8>:r",
+        "n<int8>:5;'out{r:128+'rhs{'out->n;->1};check<int32>:r}",
+    ] {
+        accepts(source);
+    }
+    rejects("n<int8>:5;r:20+'rhs{'missing->n;->n}", "E201");
+    rejects("n<int8>:5;'out{r:128+'rhs{'out->n;->tag:true}}", "E204");
+}
+
+#[test]
+pub(crate) fn inline_right_labeled_hints_preserve_completion_and_width_checks() {
+    rejects(
+        "f:(n<int8>,flag<boolean>){r:20+'rhs{|flag|'rhs.leave();'rhs->n}}",
+        "E204",
+    );
+    rejects("n<int8>:5;r:20+'rhs{->n;'rhs->n}", "E205");
+    rejects(
+        "f:(n<int8>,w<int16>,flag<boolean>){r:20+'rhs{|flag|'rhs->n;|!flag|->w}}",
+        "E207",
+    );
+    rejects("n<int8>:5;20<int16>:1;r:20+'rhs{'rhs->n}", "E207");
+    rejects("n<int8>:5;r:128+'rhs{'rhs->n}", "E216");
+}
+
+#[test]
 pub(crate) fn operand_record_contexts_keep_explicit_result_and_field_constraints() {
     for source in [
         "x<int32>:{->3;->tag:true}",
