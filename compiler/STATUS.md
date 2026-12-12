@@ -301,6 +301,10 @@ the exact byte limit, atomic failure and active helper spans.
 Entry and module reads now use one bounded UTF-8 reader. Nearest
 manifest lookup retains broken links for diagnosis. All 37 module,
 nine native CLI and 21 file graph tests and Clippy pass.
+Numeric expression lookup now takes a scope query so configuration
+and ordinary code can share dotted-name disambiguation. Eight numeric
+tests pass. Exercise this in the manifest evaluator alongside the
+shared budget, including distinct text and aggregate exhaustion.
 
 ## Next steps
 

@@ -38,6 +38,18 @@ impl Checker {
     }
 
     pub(crate) fn numeric_form(scopes: &[Scope], expr: &Expr) -> Option<Box<Expr>> {
+        Self::numeric_lookup(expr, |name| {
+            scopes
+                .iter()
+                .rev()
+                .any(|scope| scope.values.contains_key(name))
+        })
+    }
+
+    pub(super) fn numeric_lookup(
+        expr: &Expr,
+        bound: impl FnOnce(&str) -> bool,
+    ) -> Option<Box<Expr>> {
         let (ExprKind::Int(number) | ExprKind::Float(number)) = &expr.kind else {
             return None;
         };
@@ -47,11 +59,7 @@ impl Checker {
         let (name, field) = number
             .split_once('.')
             .map_or((number.as_str(), None), |(name, field)| (name, Some(field)));
-        if !scopes
-            .iter()
-            .rev()
-            .any(|scope| scope.values.contains_key(name))
-        {
+        if !bound(name) {
             return None;
         }
         let mut value = Box::new(Expr {
