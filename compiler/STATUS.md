@@ -232,35 +232,45 @@ and exports remain open.
 
 ## Type helper control
 
-Nested control statements use lexical label and alias targets. Each
-reached statement and expression charges the calling root. The existing
-`compile_budget` case reached E220 at the helper call in both profiles
-before promotion. No mutable scratch or conditional jumps are enabled.
+Nested scopes in type helpers resolve labels and immutable control aliases
+lexically. Only reached statements and expressions consume evaluation
+steps. A skipped restart does no work. Direct and aliased unconditional
+restarts exhaust the calling root with E220. Mutable scratch and conditional
+jumps remain open.
 
-The shared label, member and arity checks preserve diagnostic precedence
-and byte spans. All 121 library and 63 native restart tests pass.
-All six helper tests and Clippy pass. Four control cases pass in both
-profiles, covering a nested exit through a shadowed label, a skipped call,
-E201 for an unknown label and E220 through direct and aliased calls.
-Coverage, all 596 catalog records and local links validate.
+## Generic type aliases
+
+The parser rejects both the single-parameter `Pair` and four-parameter
+`D` forms with B001 for generic type arguments. The first target is
+unconstrained local structural aliases. Preserve binder spans, capture
+definition-site types, substitute positional arguments in caller order and
+charge the enclosing construction budget. Duplicate binders use E203 and
+wrong arity uses E212. Function generics and constraints remain separate.
 
 ## Next steps
 
-1. Run the complete repository gate and update the trackers.
+1. Extend alias declaration syntax in `parser/statements.rs` and the AST.
+   Check compact and spaced binders, spans and the existing function gate.
+2. Parse named type applications in `parser/types.rs`. Traverse arguments
+   during module discovery and documentation checks. Test nested angles.
+3. Check local generic aliases and substitution in `check/names.rs` and
+   the declaration path. Verify lexical scope, exact shapes and limits.
+4. Add reference-linked source cases and documentation. Regenerate coverage
+   and run `make test` across the complete series.
 
 ## Validation
 
-The helper effect gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,121 library tests, 930 native tests and 86 Python tests. The
-catalog validates 593 fixtures and 37 reference records. In debug and release,
-576 required cases passed with 17 pinned gaps and zero failures. The integer
+The helper control gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
+It passed 4,125 library tests, 930 native tests and 86 Python tests. The
+catalog validates 596 fixtures and 37 reference records. In debug and release,
+580 required cases passed with 16 pinned gaps and zero failures. The integer
 guard proof queries are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
 unary scalar analysis, binary bitwise analysis, direct and projected checked
 integer arithmetic, inline primary width inference, bit calls in list
 capacities, integer shifts, type constructors and direct helper effect
-diagnostics await human review.
+diagnostics and helper control scopes await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
