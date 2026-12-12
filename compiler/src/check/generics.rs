@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 mod applications;
+mod functions;
 mod hints;
 
 pub(super) use hints::TypeHint;
@@ -34,6 +35,20 @@ impl Alias {
 }
 
 impl Checker {
+    pub(self) fn binder_names(params: &[Binder]) -> Result<BTreeSet<&str>> {
+        let mut names = BTreeSet::new();
+        for param in params {
+            if !names.insert(param.name.as_str()) {
+                return Err(Self::error(
+                    "E203",
+                    format!("duplicate type parameter `{}`", param.name),
+                    param.span,
+                ));
+            }
+        }
+        Ok(names)
+    }
+
     pub(super) fn declare_alias(
         &mut self,
         name: &str,
@@ -46,17 +61,7 @@ impl Checker {
             return self.declare_type(name, ty, exported, span);
         }
 
-        let mut names = BTreeSet::new();
-        for param in params {
-            if !names.insert(param.name.as_str()) {
-                return Err(Self::error(
-                    "E203",
-                    format!("duplicate type parameter `{}`", param.name),
-                    param.span,
-                ));
-            }
-        }
-
+        let names = Self::binder_names(params)?;
         self.construction_root(ty.span, |checker| {
             checker.declare_type_with(name, exported, span, |checker| {
                 let mut template = Alias {

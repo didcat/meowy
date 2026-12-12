@@ -63,10 +63,10 @@ impl Checker {
             return Ok(Vec::new());
         }
         match &stmt.kind {
-            StmtKind::GenericFunction { binders, .. } => Err(Diagnostic::unsupported(
-                "generic type binders",
-                binders[0].span,
-            )),
+            StmtKind::GenericFunction { .. } => {
+                self.declare_generic(stmt)?;
+                Ok(Vec::new())
+            }
             StmtKind::Bind {
                 name,
                 ty,

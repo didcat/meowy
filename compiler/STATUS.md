@@ -258,12 +258,14 @@ The AST distinguishes function binders from written results. Discovery
 walks result annotations, parameter types and bodies. All 45 parser and
 34 module tests and Clippy pass. Four callable fixtures still have their
 exact B001 blockers in both profiles.
+The signature pass checks binder uniqueness, result completeness and
+parameter types before body checking. All 11 generic tests and Clippy
+pass. Bodies and calls are still gated.
 
 ## Next steps
 
-1. Check symbolic signatures and body obligations at declaration. Verify
-   E203, E210 for unconstrained calls, E214 for missing public results and
-   invalid unused bodies.
+1. Check symbolic body obligations at declaration. Verify E210 for
+   unconstrained calls and reject invalid unused bodies.
 2. Specialize explicit calls through the existing function checker. Verify
    stable identity, definition scope, counts and error ordering.
 3. Infer complete substitutions from typed arguments before defaulting
