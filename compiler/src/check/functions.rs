@@ -366,10 +366,16 @@ impl Checker {
         {
             return self.list_method(value, name, args, span);
         }
-        let value = self.symbol(callee)?.ok_or_else(|| {
-            Diagnostic::unsupported("indirect calls and callable fields", callee.span)
-        })?;
         let args: Vec<_> = receiver.into_iter().chain(args.iter()).collect();
+        let value = if let ExprKind::Specialize { value, types } = &callee.kind
+            && let Some(Value::Generic(function)) = self.hint_symbol(value)
+        {
+            self.explicit_instance(&function, types, args.len(), span)?
+        } else {
+            self.symbol(callee)?.ok_or_else(|| {
+                Diagnostic::unsupported("indirect calls and callable fields", callee.span)
+            })?
+        };
         let (kind, ty) = match value {
             Value::Generic(_) => {
                 return Err(Diagnostic::unsupported(

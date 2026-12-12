@@ -7,12 +7,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 mod bodies;
+mod instances;
 mod patterns;
 use patterns::Pattern;
 
 pub(super) struct Signature {
     pub(super) params: Vec<Pattern>,
     pub(super) result: Option<Pattern>,
+    types: BTreeMap<String, Spec>,
 }
 
 pub(crate) struct Function {
@@ -20,6 +22,7 @@ pub(crate) struct Function {
     pub(self) name: String,
     pub(self) binders: Vec<Binder>,
     pub(self) params: Vec<Param>,
+    pub(self) result: Option<TypeExpr>,
     pub(self) body: Block,
     pub(self) signature: Signature,
 }
@@ -121,6 +124,7 @@ impl Checker {
             name: name.clone(),
             binders: binders.clone(),
             params: params.clone(),
+            result: ty.clone(),
             body: body.clone(),
             signature,
         };
@@ -188,7 +192,11 @@ impl Checker {
                 .iter()
                 .map(|param| checker.pattern(&param.ty, &vars, &types))
                 .collect::<Result<_>>()?;
-            Ok(Signature { params, result })
+            Ok(Signature {
+                params,
+                result,
+                types,
+            })
         })
     }
 }

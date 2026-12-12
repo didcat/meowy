@@ -271,14 +271,19 @@ and the 602-case catalog pass.
 Checked templates have compile-time identities and explicit export
 handling. The original shorthand executed in both profiles before
 promotion. The promoted regression, all 16 generic tests and Clippy pass.
-Explicit and inferred calls still report B001.
+Explicit calls construct signatures in the definition scope and cache
+function IDs by declaration and normalized type arguments. Two instance
+tests and Clippy pass. Both profiles execute signed and unsigned literals,
+borrowed results, four-parameter record constructors, ordered effects and
+stopped arguments. `1 + id<uint8>(7)` still defaults the left literal to
+`int32` and reports E213.
 
 ## Next steps
 
-1. Specialize explicit calls through the existing function checker. Verify
-   stable identity, definition scope, counts and error ordering.
-2. Infer complete substitutions from typed arguments before defaulting
+1. Infer complete substitutions from typed arguments before defaulting
    literals. Verify structural aliases and ambiguous or conflicting E212.
+2. Supply result hints for generic calls without evaluating arguments
+   early. Check E213 above, nested calls and type queries.
 3. Exercise native and required source cases, regenerate coverage and
    run the complete repository gate.
 
