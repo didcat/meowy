@@ -268,61 +268,44 @@ combined with aggregate results remain open. Task execution is separate.
 
 ## Callable constraints
 
-Known function items specialize direct generic callbacks with closed
-signatures. Aliases keep item identity. A full pointer annotation erases
-purity. The checker validates access modes and tracks effects through
-recursive groups, local scratch and caller writes. Unresolved writes
-and signatures involving unresolved binders remain B001.
+[Direct callbacks and scalar captures](docs/COMPUTED_TYPES.md#callbacks-and-scalar-captures)
+support closed signatures, immutable pointer aliases, type-only outer
+reads, creation-time scalar snapshots and nested calls. The checker
+follows effects through recursive groups and rejects erased purity.
+Mutable environments, reference or owner captures, dynamic pointer
+selection, dependent callback signatures and unknown write origins
+remain open.
 
-All three original callback cases pass as required in both profiles,
-including `capturing_callable` with output `10`. Twelve exceptions remain.
-All 4,198 library and 941 native tests, Clippy, catalog and links pass.
+## Project loading
 
-Read-only integer, boolean, float, literal string and null captures use
-a creation-time record and checked scalar parameters. Aliases share the
-snapshot, and different closures retain distinct values. Eligible immutable
-inputs preserve type evidence. Mutable and effectful inputs remain E211.
-Mutable environments, non-copyable captures and escaping views remain open.
-
-Both profiles execute the original list capture sources. Additional
-probes retain the captured integer width, evaluate a list prefix once,
-reject an incompatible width with E207 and preserve local shadowing.
-All 22 list-context, four capture and 25 native list tests and Clippy
-pass. Nested closures now collect the earlier callable's saved fields
-alongside their own inputs. Both profiles combine distinct snapshots,
-preserve shadowing and identify the actual printing closure in E210.
-The six capture, three purity and seven native generic tests and Clippy
-pass. Inference matches erased pointers by signature and keeps each
-position's target in the cache key. All 44 generic, six capture and
-eight native generic tests and Clippy pass, including reversed pointer
-order and conflicts between uncoerced items. Explicit pointer arguments
-share inferred call binding. Both profiles accept known typed pointers
-and by-value item conversions, reject incompatible bounds with E210
-and incompatible arguments with E212. All 45 generic, three purity,
-six capture and eight native generic tests and Clippy pass.
-Eight additional callable cases pass in both profiles. They include
-recursive groups, pointer order, nested snapshots, numeric names,
-conflicting loans and rejected pointer coercion. The 632-case
-inventory and local links validate.
-Type-only outer reads now use required lookup and add no hidden parameters.
-All seven capture, 37 query and 204 type-value tests and Clippy pass.
-The 633-case catalog and links validate. The required pointer case
-prints `7` without evaluating `(n / 0)<>` in both profiles.
-The [documented callback](docs/COMPUTED_TYPES.md#callbacks-and-scalar-captures)
-prints `10` in debug and release.
+The first scope is local projects with explicit or manifest-selected
+entries, directory aliases and path dependencies. Use the existing
+parser, required budgets, source spans, canonical imports and safe
+output replacement. Check-only commands must never run initialization.
+Remote selection, lock verification and deployment policy remain
+separate requirements of the same roadmap milestone.
 
 ## Next steps
 
-1. Run the complete repository gate for callable constraints and captures.
-2. Review `modules-and-ffi.md`, `packages-and-builds.md` and CLI entry
-   selection for the next project-loading work.
+1. Validate entry result types and return int32 status on success.
+   Test single-file and imported entries, mixed records and panic paths.
+2. Evaluate restricted manifest records and immutable values. Check
+   schema names, types, supported build policy and disallowed effects.
+3. Discover the nearest manifest, apply CLI overrides and choose the
+   default output under the project. Preserve standalone operation and
+   protect all inputs including hard links.
+4. Resolve exact alias paths and package contexts with canonical
+   identity, source order, confinement and cycle tests. Check local
+   package facades and dependency-owned configuration.
+5. Test CLI workflows in both profiles, document the supported scope,
+   refresh coverage and run the repository gate.
 
 ## Validation
 
-The structural capability gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,181 library tests, 937 native tests and 86 Python tests. The
-catalog validates 624 fixtures and 37 reference records. In debug and release,
-609 required cases passed with 15 pinned gaps and zero failures. The integer
+The callback gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
+It passed 4,203 library tests, 945 native tests and 86 Python tests. The
+catalog validates 633 fixtures and 37 reference records. In debug and release,
+621 required cases passed with 12 pinned gaps and zero failures. The integer
 guard proof queries are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
@@ -330,7 +313,8 @@ unary scalar analysis, binary bitwise analysis, direct and projected checked
 integer arithmetic, inline primary width inference, bit calls in list
 capacities, integer shifts, type constructors, direct helper effect
 diagnostics, helper control scopes, structural aliases, direct generic
-functions and structural capabilities await human review.
+functions, structural capabilities, callbacks and scalar snapshots await
+human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation

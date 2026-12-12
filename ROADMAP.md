@@ -44,7 +44,7 @@ prototype milestones.
 - [x] Instantiate local structural type aliases with multiple type parameters. [Generic type declarations](docs/reference/types.md#generic-type-declarations) · [Compiler handoff](compiler/STATUS.md#generic-type-aliases)
 - [x] Check and specialize direct generic functions with positional type parameters and structural results. [Direct generic functions](compiler/docs/COMPUTED_TYPES.md#direct-generic-functions)
 - [x] Check per-parameter copying and transfer capabilities for structural aliases and direct functions. [Capability checks](compiler/docs/COMPUTED_TYPES.md#copying-and-transfer-constraints)
-- [?] Check direct generic callbacks, function-item purity and immutable scalar captures. [Callable environments](docs/reference/types.md#callable-environments) · [Compiler handoff](compiler/STATUS.md#callable-constraints)
+- [x] Check direct generic callbacks, function-item purity and immutable scalar captures. [Callbacks and scalar captures](compiler/docs/COMPUTED_TYPES.md#callbacks-and-scalar-captures)
 - [ ] Complete remaining arithmetic transfers, restart headers, alias and composition histories, and callee summaries. [Compiler handoff](compiler/STATUS.md#still-outside-this-compiler)
 - [ ] Complete required evaluation, purity and effect checks, generic specialization, first-class metatypes and logical work accounting. [Required evaluation](docs/reference/compile-time.md)
 - [ ] Qualify executable `proof` queries, transitive proof dependencies, per-query E225 and proof acceptance obligations. [Proof contract](docs/reference/stdlib/proof.md) · [Obligation map](docs/conformance/proof-obligations.json)
@@ -71,7 +71,7 @@ prototype milestones.
 ## Modules, packages and native builds
 
 - [x] Check bounded relative file graphs with bootstrap imports, exports, type identities and initialization order. [File modules](compiler/docs/MODULES.md)
-- [ ] Complete project manifests, package resolution, revision identity, root lock authority and offline content verification. [Package build graphs](docs/reference/packages-and-builds.md)
+- [?] Complete project manifests, package resolution, revision identity, root lock authority and offline content verification. [Package build graphs](docs/reference/packages-and-builds.md) · [Compiler handoff](compiler/STATUS.md#project-loading)
 - [ ] Implement public fixed-signature C adapters and qualify scalar, record and indirect-return cases against separately compiled fixtures. [Native ABI](docs/reference/native-abi.md)
 - [ ] Qualify transitive native inputs, explicit build policies, reachability, reproducibility and ELF-derived build reports. [Build graphs](docs/reference/packages-and-builds.md) · [Build policy](docs/reference/optimization.md)
 
