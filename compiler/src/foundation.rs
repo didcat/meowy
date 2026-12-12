@@ -174,6 +174,41 @@ pub(crate) enum Item {
 }
 
 impl Module {
+    pub(crate) fn known(name: &str) -> bool {
+        Self::resolve(name).is_some()
+            || matches!(
+                name,
+                "errors"
+                    | "testing"
+                    | "bytes"
+                    | "unicode"
+                    | "fmt"
+                    | "numbers"
+                    | "math"
+                    | "random"
+                    | "encoding"
+                    | "hash"
+                    | "json"
+                    | "values"
+                    | "dynamic"
+                    | "collections"
+                    | "iter"
+                    | "time"
+                    | "date"
+                    | "calendars"
+                    | "channel"
+                    | "io"
+                    | "path"
+                    | "fs"
+                    | "env"
+                    | "process"
+                    | "net"
+                    | "tls"
+                    | "cli"
+                    | "ffi"
+            )
+    }
+
     pub(crate) fn resolve(name: &str) -> Option<Self> {
         match name {
             "core" => Some(Self::Core),

@@ -313,13 +313,17 @@ No worked project is qualified by these checks.
 Seven native project, 21 file-module and 37 module tests and Clippy
 pass. They cover hard links, invalid child projects, target overrides,
 E506 for project entry imports and E502 for standalone cycles.
+All 16 manifest and 15 foundation tests and Clippy pass, including
+E508 for all 35 documented modules in both import tables. Numeric
+local aliases work at the schema layer. Lock schema 1 restricts
+serialized remote aliases to a narrower spelling.
 
 ## Next steps
 
-1. Validate import names, alias targets and package declarations.
-   Exercise E505 for collisions and E508 for every foundation name.
-2. Check remote source and selector grammar before resolution, then
-   test E503 for missing root selections.
+1. Normalize Git HTTPS sources, full commit IDs, tags and branch
+   selectors. Test malformed inputs and rejected namespaces.
+2. Reject missing root selections with E503 in both CLI profiles.
+   Keep existing locks gated until identity and content are verified.
 3. Resolve exact alias paths and package contexts with canonical
    identity, source order, confinement and cycle tests. Check local
    package facades and dependency-owned configuration.

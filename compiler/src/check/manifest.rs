@@ -1,4 +1,5 @@
 mod custom;
+mod imports;
 mod policy;
 mod rules;
 mod style;
@@ -80,9 +81,8 @@ pub(crate) fn evaluate(block: &Block) -> Result<Fields> {
             "build" => policy::build(value.fields(name)?)?,
             "test" | "lsp" => tools::validate(name, value)?,
             "gatostyle" => style::validate(value.fields(name)?, None)?,
-            _ => {
-                value.fields(name)?;
-            }
+            "import" => imports::validate(value.fields(name)?)?,
+            _ => unreachable!(),
         }
     }
     Ok(fields)
