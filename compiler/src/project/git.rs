@@ -64,6 +64,25 @@ pub(super) fn command() -> Result<Command> {
 }
 
 pub(super) fn check(package: &Package, span: Span) -> Result<()> {
+    let input = load(package, span)?;
+    let path = input.path.join("mod.mwy");
+    if !path.is_file() {
+        return Err(Diagnostic::new(
+            "E501",
+            format!(
+                "{} at {} has no root mod.mwy",
+                package.source, package.revision
+            ),
+            span,
+        ));
+    }
+    Err(Diagnostic::unsupported(
+        "loading verified package facades",
+        span,
+    ))
+}
+
+pub(super) fn load(package: &Package, span: Span) -> Result<Scratch> {
     let result = repository(&package.source)
         .and_then(|path| Objects::read(&path, |git| tree::Tree::read(git, &package.revision)));
     let tree = result.map_err(|mut error| {
@@ -85,10 +104,7 @@ pub(super) fn check(package: &Package, span: Span) -> Result<()> {
             span,
         ));
     }
-    Err(Diagnostic::unsupported(
-        "mounting verified Git packages",
-        span,
-    ))
+    tree.stage()
 }
 
 pub(super) struct Objects {

@@ -324,7 +324,10 @@ distinguishing malformed protocol output (B002) from absent objects
 components and feeds sorted records to SHA-256. Five Git tests, a
 native lock test and Clippy pass. Both profiles reject a wrong digest
 with E504, matching independent hashing of the repository. A valid
-digest reaches B001 pending snapshot loading.
+digest is now staged into a private scratch directory without Git
+metadata before checking for a root manifest. All seven Git tests
+and Clippy pass, including file modes, binary content, teardown and
+a second path check at the write boundary.
 
 ## Bootstrap distribution
 
@@ -348,12 +351,12 @@ remain open.
 
 ## Next steps
 
-1. Materialize verified blobs in private scratch space. Prove exact
-   modes, bytes, teardown and digest mismatches. Retain one snapshot
-   per source and commit.
-2. Load remote packages from verified snapshots. Keep relative
-   imports, aliases and path subpackages inside their repository.
-   Check transitive root selections, sharing and distinct revisions.
+1. Constrain repository paths before any external lookup, including
+   aliases, relative sources, subpackages, native files and entries.
+   Test rejected escapes and valid sibling packages.
+2. Load verified package facades, reuse a snapshot by source and
+   commit and retain subpackage identities. Check transitive root
+   selections, cycles, sharing and distinct revisions.
 3. Resolve and update root locks atomically. Exercise selector
    changes, shared update boundaries, offline metadata, unavailable
    inputs and unchanged lock bytes on failure.

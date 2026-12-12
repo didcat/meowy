@@ -185,3 +185,50 @@ pub(super) fn malformed_or_unavailable_tree_members_never_produce_a_digest() {
         assert_eq!(digest(&dir, &invalid).unwrap_err().code, "E501");
     }
 }
+
+#[test]
+pub(super) fn extracted_bytes_and_modes_live_only_for_the_snapshot_lifetime() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = repository_fixture();
+    let binary = b"\xff\0exact\r\n";
+    let file = put(&dir, "blob", binary);
+    let nested = put(&dir, "tree", &entry("100755", b"tool", &file));
+    let tree = put(
+        &dir,
+        "tree",
+        &[
+            entry("40000", b"lib", &nested),
+            entry("100644", b"plain", &file),
+        ]
+        .concat(),
+    );
+    let revision = commit(&dir, &tree);
+    let snapshot = Objects::read(&dir.path, |git| tree::Tree::read(git, &revision))
+        .unwrap()
+        .stage()
+        .unwrap();
+    let root = snapshot.path.clone();
+    assert_eq!(root.metadata().unwrap().permissions().mode() & 0o777, 0o700);
+    for (name, mode) in [("plain", 0o644), ("lib/tool", 0o755)] {
+        let path = root.join(name);
+        assert_eq!(fs::read(&path).unwrap(), binary);
+        assert_eq!(path.metadata().unwrap().permissions().mode() & 0o777, mode);
+    }
+    assert!(!root.join(".git").exists());
+    drop(snapshot);
+    assert!(!root.exists());
+}
+
+#[test]
+pub(super) fn extraction_rechecks_even_an_internally_invalid_member() {
+    for path in ["../escape", "/absolute", ".git/config", "dir//file"] {
+        let file = tree::Blob {
+            executable: false,
+            data: Vec::new(),
+        };
+        let input = tree::Tree {
+            files: [(path.to_owned(), file)].into(),
+        };
+        assert_eq!(input.stage().err().unwrap().code, "E501");
+    }
+}

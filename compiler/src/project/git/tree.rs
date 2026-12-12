@@ -102,3 +102,32 @@ pub(super) fn entry<'a>(rest: &mut &'a [u8]) -> Result<(&'a str, &'a str, String
     *rest = next;
     Ok((mode, name, id))
 }
+
+impl Tree {
+    pub(super) fn stage(self) -> Result<super::Scratch> {
+        use std::fs;
+        use std::io::Write;
+        use std::os::unix::fs::PermissionsExt;
+
+        let parent = std::env::temp_dir().canonicalize().map_err(super::tool)?;
+        let dir = super::Scratch::new(&parent).map_err(super::tool)?;
+        fs::set_permissions(&dir.path, fs::Permissions::from_mode(0o700)).map_err(super::tool)?;
+        for (name, blob) in self.files {
+            if name
+                .split('/')
+                .any(|part| matches!(part, "" | "." | ".." | ".git"))
+            {
+                return Err(unavailable("invalid Git member path"));
+            }
+            let path = dir.path.join(&name);
+            let parent = path.parent().expect("validated tree member");
+            fs::create_dir_all(parent).map_err(super::tool)?;
+            let mut out = fs::File::create_new(&path).map_err(super::tool)?;
+            out.write_all(&blob.data).map_err(super::tool)?;
+            let mode = if blob.executable { 0o755 } else { 0o644 };
+            out.set_permissions(fs::Permissions::from_mode(mode))
+                .map_err(super::tool)?;
+        }
+        Ok(dir)
+    }
+}
