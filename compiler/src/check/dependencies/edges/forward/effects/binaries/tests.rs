@@ -1,6 +1,67 @@
 use super::{super::tests::checked, *};
 
 #[test]
+pub(crate) fn shift_signatures_require_a_checked_usize_count_and_the_left_result() {
+    let int = Class::Scalar(ScalarKind::Int {
+        bits: 8,
+        signed: true,
+    });
+    let count = Class::Scalar(ScalarKind::Int {
+        bits: 64,
+        signed: false,
+    });
+    let plan = BinaryPlan {
+        primary: [false, true],
+        normal: [true; 2],
+        checked: true,
+        equality: false,
+    };
+    let types = BinaryTypes {
+        inputs: [int, count],
+        result: int,
+    };
+
+    for op in ["shl", "shr"] {
+        assert!(signature(op, types, plan));
+        assert!(!signature(
+            op,
+            types,
+            BinaryPlan {
+                checked: false,
+                ..plan
+            }
+        ));
+        assert!(!signature(
+            op,
+            BinaryTypes {
+                result: count,
+                ..types
+            },
+            plan
+        ));
+        for wrong in [
+            int,
+            Class::Scalar(ScalarKind::Int {
+                bits: 64,
+                signed: true,
+            }),
+        ] {
+            assert!(!signature(
+                op,
+                BinaryTypes {
+                    inputs: [int, wrong],
+                    ..types
+                },
+                plan
+            ));
+        }
+    }
+    for op in ["+", "^"] {
+        assert!(!signature(op, types, plan));
+    }
+}
+
+#[test]
 pub(crate) fn binary_effect_stages_preserve_scalars_projections_and_result_routes() {
     for source in [
         "a:{->7;->tag:true};b:{->2;->tag:false};x:a+b",

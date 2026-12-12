@@ -74,13 +74,16 @@ impl Checker {
         };
         let normal = [left.ty != hir::Type::Never, right.ty != hir::Type::Never];
         let ready = normal.iter().all(|value| *value);
-        let checked = ready
-            && matches!(left.ty, hir::Type::Int { .. })
-            && matches!(op.as_str(), "+" | "-" | "*" | "/" | "%");
-        if !matches!(
+        let arithmetic = matches!(op.as_str(), "+" | "-" | "*" | "/" | "%");
+        let shift = Self::is_shift(op);
+        let checked = ready && matches!(left.ty, hir::Type::Int { .. }) && (arithmetic || shift);
+        let plain = matches!(
             op.as_str(),
-            "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^" | "==" | "!=" | "<" | "<=" | ">" | ">="
-        ) || plan.normal != normal
+            "&" | "|" | "^" | "==" | "!=" | "<" | "<=" | ">" | ">="
+        );
+        if !(arithmetic || shift || plain)
+            || shift && ready && (right.ty != Self::SHIFT_COUNT || left.ty != value.ty || !checked)
+            || plan.normal != normal
             || plan.checked != checked
             || plan.equality != (ready && matches!(op.as_str(), "==" | "!="))
             || ready != (value.ty != hir::Type::Never)

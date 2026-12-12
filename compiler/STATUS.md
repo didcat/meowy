@@ -219,13 +219,16 @@ escaped source names in debug and release. Formatting and Clippy pass.
 Internal shift plans separate value and count types. Scalar tests cover
 constant folding for all widths, projected values and counts, and E108
 for an invalid constant count even when the value is dynamic.
+Graph capture and effect reports require the correct count and result types
+and a checked completion edge. The shift, binary stage and binary effect
+tests and Clippy pass. Source calls are still gated.
 
 ## Next steps
 
-1. Qualify checked shifts in the binary graph and effect reports. Verify
-   rejection of mismatched HIR and signatures before enabling source calls.
-2. Resolve both functions through the bit registry and check calls, aliases,
-   dispatch and required expressions. Test widths, diagnostics and work limits.
+1. Resolve both functions through the bit registry. Test calls, aliases,
+   dispatch, literal context, stopping operands and exact spans.
+2. Integrate required expressions and retained initializer inputs. Check
+   skipped paths, diagnostics and work limits.
 3. Add native source cases for values, static errors and runtime failure,
    update the compiler documentation and run the complete gate.
 

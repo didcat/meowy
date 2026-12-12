@@ -139,6 +139,45 @@ pub(crate) fn binary_stages_keep_stops_short_circuit_required_and_owner_boundari
 }
 
 #[test]
+pub(crate) fn shift_stages_reject_mismatched_counts_before_publishing_edges() {
+    let (mut checker, body) = check("1+2");
+    let hir::Stmt::Expr(mut expr) = body.stmts.into_iter().next().unwrap() else {
+        panic!()
+    };
+    let (&id, _) = checker.binaries.first_key_value().unwrap();
+    let binary = checker.binaries.remove(&id).unwrap();
+    checker.binary_edges -= binary.edges.len();
+    let key = SequenceSource::Expr(id);
+    checker.sequence_edges -= checker.sequences.remove(&key).unwrap().edges.len();
+    let hir::ExprKind::Binary { op, .. } = &mut expr.kind else {
+        panic!()
+    };
+    *op = "shl".into();
+
+    let capture = |checker: &mut Checker, expr: &hir::Expr| {
+        checker.binary_operation(id, binary.inputs, binary.plan, expr, binary.span)
+    };
+    assert!(
+        capture(&mut checker, &expr)
+            .unwrap_err()
+            .message
+            .contains("identity")
+    );
+    assert!(!checker.sequences.contains_key(&key));
+    assert!(checker.binaries.is_empty());
+
+    let hir::ExprKind::Binary { right, .. } = &mut expr.kind else {
+        panic!()
+    };
+    right.ty = Checker::SHIFT_COUNT;
+    capture(&mut checker, &expr).unwrap();
+    assert_eq!(
+        checker.binaries[&id].edges.last().unwrap().route,
+        Route::Checked
+    );
+}
+
+#[test]
 pub(crate) fn binary_stages_preserve_errors_and_atomically_publish_both_ledgers() {
     for (source, code) in [("1/0", "E107"), ("1+false", "E222")] {
         let mut checker = Checker::new();

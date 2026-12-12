@@ -127,10 +127,20 @@ pub(super) fn signature(op: &str, types: BinaryTypes, plan: BinaryPlan) -> bool 
         return types.result == Class::Never && !plan.checked;
     }
     let left = types.inputs[0];
+    let integer = matches!(left, Class::Scalar(ScalarKind::Int { .. }));
+    if Checker::is_shift(op) {
+        return integer
+            && plan.checked
+            && types.result == left
+            && types.inputs[1]
+                == Class::Scalar(ScalarKind::Int {
+                    bits: 64,
+                    signed: false,
+                });
+    }
     if left != types.inputs[1] {
         return false;
     }
-    let integer = matches!(left, Class::Scalar(ScalarKind::Int { .. }));
     let numeric = integer || matches!(left, Class::Scalar(ScalarKind::Float { .. }));
     let compare = matches!(op, "==" | "!=" | "<" | "<=" | ">" | ">=");
     let valid = match op {
@@ -251,6 +261,8 @@ impl Checker {
             "&" => "&",
             "|" => "|",
             "^" => "^",
+            "shl" => "shl",
+            "shr" => "shr",
             "==" => "==",
             "!=" => "!=",
             "<" => "<",
