@@ -142,42 +142,37 @@ uses a typed offset.
 
 ## Projected checked integer subtraction
 
-Qualification requires the saved left value minus the saved right value. Each
-projected operand uses the primary saved from an inline block or eligible
-immutable record. The transfer must filter unrepresentable finite pairs, clip
-difference hulls, and make the checked normal successor bottom when every
-independent pair overflows. Projection and operation histories remain available.
-The host tools match the LLVM 23.1.7 bootstrap pin.
-
-Projected subtraction is enabled on the shared checked path. The new tests
-cover saved operands, clipped hulls, checked edge identity, signed overflow
-and unsigned underflow. All 681 scalar fact tests, formatting and Clippy passed.
-
-Both projected subtraction fixtures matched stdout and P002 in debug and
-release. The direct subtraction and projected addition regressions passed in
-both profiles. The coverage catalog and local links passed validation.
+Projected integer `-` subtracts the saved right value from the saved left
+value. Each projected operand uses the primary saved from its inline block or
+eligible immutable record. Finite pairs retain representable differences and
+interval inputs give a clipped difference hull. Independent all-overflow
+inputs keep projection and operation histories and make the normal successor
+bottom. Missing or proof-dependent overflow evidence leaves the result
+unavailable.
 
 ## Next steps
 
-1. Run `make test` across the projected subtraction series and record the
-   observed results in the roadmap and handoffs.
+1. Qualify projected checked integer multiplication in `effects/binaries.rs`
+   and the binary snapshot path. Verify saved primaries, clipped product hulls,
+   `uint64` products above `i128::MAX`, independent all-overflow completion and
+   P002 conformance in debug and release.
 
 ## Validation
 
-All 674 scalar fact tests, formatting and Clippy passed. Projected addition
-tests cover both operand positions, independent stages, clipped sums, incomplete
-histories and atomic overflow publication. The required native case matched
-stdout and P002 in debug and release.
+All 681 scalar fact tests, formatting and Clippy passed. Projected subtraction
+tests cover operand order, both projection positions, clipped difference hulls
+and independent stages. The signed overflow and unsigned underflow fixtures
+matched stdout and P002 in debug and release.
 
 The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,067 library tests and 925 native tests. The catalog validates 565
-fixtures and 37 reference records. In debug and release, 544 required cases
+It passed 4,074 library tests and 925 native tests. The catalog validates 567
+fixtures and 37 reference records. In debug and release, 546 required cases
 passed with 21 pinned gaps and zero failures. The integer guard proof queries
 are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
 unary scalar analysis, binary bitwise analysis, direct checked integer
-arithmetic and projected checked `+` await human review.
+arithmetic and projected checked `+` and `-` await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
