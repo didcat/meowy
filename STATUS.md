@@ -5,7 +5,7 @@
 ## Active work
 
 Contextual typing of untyped left numeric literals beside inline right primaries
-is the next compiler slice. [Compiler handoff](compiler/STATUS.md#next-steps)
+is active. [Compiler handoff](compiler/STATUS.md#inline-right-primary-literal-widths)
 
 ## Project handoff
 

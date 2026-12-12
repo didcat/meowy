@@ -281,6 +281,7 @@ impl Checker {
             };
             hint.and_then(operand)
                 .or_else(|| self.hint(right).and_then(operand))
+                .or_else(|| self.inline_numeric_operand_context(left, right))
                 .or_else(|| {
                     if compare {
                         None

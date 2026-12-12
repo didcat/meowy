@@ -34,6 +34,7 @@ prototype milestones.
 - [x] Qualify projected checked integer multiplication, including saved operands, clipped hulls and full-width unsigned products. [Compiler handoff](compiler/STATUS.md#projected-checked-integer-multiplication)
 - [x] Qualify projected checked integer division, including ordered operands, interval fallback and checked completion. [Compiler handoff](compiler/STATUS.md#projected-checked-integer-division)
 - [x] Qualify projected checked integer remainder, including signed results, interval fallback and zero-divisor completion. [Compiler handoff](compiler/STATUS.md#projected-checked-integer-remainder)
+- [?] Qualify contextual numeric literal widths beside inline right primaries. [Compiler handoff](compiler/STATUS.md#inline-right-primary-literal-widths)
 - [ ] Complete remaining arithmetic transfers, restart headers, alias and composition histories, and callee summaries. [Compiler handoff](compiler/STATUS.md#still-outside-this-compiler)
 - [ ] Complete required evaluation, purity and effect checks, generic specialization, first-class metatypes and logical work accounting. [Required evaluation](docs/reference/compile-time.md)
 - [ ] Qualify executable `proof` queries, transitive proof dependencies, per-query E225 and proof acceptance obligations. [Proof contract](docs/reference/stdlib/proof.md) · [Obligation map](docs/conformance/proof-obligations.json)

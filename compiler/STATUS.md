@@ -177,12 +177,27 @@ declared result domain. Independent finite inputs with only zero divisors make
 the normal successor bottom and retain the projection and operation histories.
 Missing or proof-dependent failure evidence leaves the result unavailable.
 
+## Inline right primary literal widths
+
+The baseline reproduces E207 when `20` precedes an inline block that emits an
+`int8` primary. A typed offset, a stored right operand and the reversed operand
+order all check successfully. The inline block supplies no operand type hint,
+so its primary inherits the left literal's default `int32` context.
+
+The fix will derive an optional width from a directly emitted numeric type
+and its lexical declarations before checking either operand. Source checking
+must preserve left-to-right evaluation, numeric name shadowing and explicit
+width diagnostics. The host tools match the LLVM 23.1.7 bootstrap pin.
+
+The checker now looks for a known inline primary type using lexical declarations
+before checking either operand. All 4,091 library tests, formatting and Clippy
+passed. The tests cover grouped literals, lexical shadowing, fixed-type field
+reads, declared function results, width diagnostics and default fallback.
+
 ## Next steps
 
-1. Fix left literal width inference from an inline right numeric primary in
-   `check/scalars.rs` and its operand type hints. Verify that `20` takes the
-   `int8` width in the recorded E207 case. Preserve operand evaluation order
-   and rejection of mismatched explicit widths, and add source conformance.
+1. Add source conformance for execution and width rejection in both profiles.
+   Commit the fixture coverage, run `make test` and update the handoffs.
 
 ## Validation
 

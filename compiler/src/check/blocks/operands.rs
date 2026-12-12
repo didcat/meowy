@@ -1,6 +1,8 @@
 use super::*;
 use crate::check::dependencies::{CoercionKind, PointKind};
 
+mod numeric_hints;
+
 impl Checker {
     pub(crate) fn binary_operand_point(
         &mut self,

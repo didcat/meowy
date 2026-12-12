@@ -1,0 +1,187 @@
+use crate::ast::{self, ExprKind, StmtKind, TypeKind};
+use crate::check::{Checker, Spec, Value};
+use crate::hir::Type;
+use std::collections::BTreeMap;
+
+impl Checker {
+    pub(in crate::check) fn inline_numeric_operand_context(
+        &mut self,
+        left: &ast::Expr,
+        right: &ast::Expr,
+    ) -> Option<Type> {
+        if self.required {
+            return None;
+        }
+
+        let mut literal = ungroup(left);
+        while let ExprKind::Unary { op, value } = &literal.kind
+            && op == "-"
+        {
+            literal = ungroup(value);
+        }
+        let ty = self.literal_default(literal)?;
+        if !matches!(ty, Type::Int { .. } | Type::Float { .. }) || !self.scalar_literal(literal) {
+            return None;
+        }
+
+        let primary = self.inline_numeric_primary_hint(right)?;
+        matches!(
+            (ty, &primary),
+            (Type::Int { .. }, Type::Int { .. }) | (Type::Float { .. }, Type::Float { .. })
+        )
+        .then_some(primary)
+    }
+
+    pub(self) fn inline_numeric_primary_hint(&self, expr: &ast::Expr) -> Option<Type> {
+        let ExprKind::Block(block) = &ungroup(expr).kind else {
+            return None;
+        };
+        if block.label.is_some() {
+            return None;
+        }
+
+        let mut values = BTreeMap::new();
+        let mut types = BTreeMap::new();
+        for stmt in &block.stmts {
+            match &stmt.kind {
+                StmtKind::Emit {
+                    label: None,
+                    name: None,
+                    value,
+                    ..
+                } => {
+                    let ty = Self::primary_type(&self.inline_value_hint(value, &values, &types)?);
+                    return matches!(ty, Type::Int { .. } | Type::Float { .. }).then_some(ty);
+                }
+                StmtKind::Bind {
+                    name, ty, value, ..
+                }
+                | StmtKind::Emit {
+                    name: Some(name),
+                    ty,
+                    value,
+                    ..
+                } => {
+                    let hint = if matches!(value.kind, ExprKind::Function { .. }) {
+                        None
+                    } else if let Some(ty) = ty {
+                        self.inline_type_hint(ty, &types)
+                    } else {
+                        self.inline_value_hint(value, &values, &types)
+                    };
+                    values.insert(name.as_str(), hint);
+                }
+                StmtKind::Forward { name, .. } => {
+                    values.insert(name.as_str(), None);
+                }
+                StmtKind::TypeAlias { name, ty, .. } => {
+                    types.insert(name.as_str(), self.inline_type_hint(ty, &types));
+                }
+                StmtKind::Match { .. } if emits_inline_primary(stmt) => return None,
+                _ => (),
+            }
+        }
+        None
+    }
+
+    pub(self) fn inline_type_hint(
+        &self,
+        expr: &ast::TypeExpr,
+        types: &BTreeMap<&str, Option<Type>>,
+    ) -> Option<Type> {
+        let TypeKind::Name(name) = &expr.kind else {
+            return None;
+        };
+        if let Some(hint) = types.get(name.as_str()) {
+            return hint.clone();
+        }
+
+        let Spec::Data(ty) = self
+            .scopes
+            .iter()
+            .rev()
+            .find_map(|scope| scope.types.get(name))?
+        else {
+            return None;
+        };
+        Some(ty.clone())
+    }
+
+    pub(self) fn inline_value_hint(
+        &self,
+        expr: &ast::Expr,
+        values: &BTreeMap<&str, Option<Type>>,
+        types: &BTreeMap<&str, Option<Type>>,
+    ) -> Option<Type> {
+        let expr = ungroup(expr);
+        match &expr.kind {
+            ExprKind::Ascribe {
+                ty,
+                predicate: false,
+                ..
+            } => self.inline_type_hint(ty, types),
+            ExprKind::Unary { op, value } if op == "-" => self
+                .inline_value_hint(value, values, types)
+                .map(|ty| Self::primary_type(&ty)),
+            ExprKind::Binary { left, right, op }
+                if matches!(op.as_str(), "+" | "-" | "*" | "/" | "%") =>
+            {
+                self.inline_value_hint(left, values, types)
+                    .or_else(|| self.inline_value_hint(right, values, types))
+                    .map(|ty| Self::primary_type(&ty))
+            }
+            ExprKind::Field { value, name } => {
+                let ty = self.inline_value_hint(value, values, types)?;
+                let ty = match ty {
+                    Type::Reference(ty) => *ty,
+                    ty => ty,
+                };
+                let Type::Record { fields, .. } = ty else {
+                    return None;
+                };
+                fields
+                    .into_iter()
+                    .find(|field| &field.name == name)
+                    .map(|field| field.ty)
+            }
+            ExprKind::Call { callee, .. } => {
+                let name = ungroup(callee).spelling()?;
+                if values.contains_key(name) {
+                    return None;
+                }
+
+                match self.value(name, callee.span).ok()? {
+                    Value::Function { result, .. } => result,
+                    _ => None,
+                }
+            }
+            _ => {
+                let name = expr.spelling()?;
+                if let Some(hint) = values.get(name) {
+                    return hint.clone();
+                }
+
+                self.value(name, expr.span).ok()?.data_type()
+            }
+        }
+    }
+}
+
+fn ungroup(mut expr: &ast::Expr) -> &ast::Expr {
+    while let ExprKind::Group(value) = &expr.kind {
+        expr = value;
+    }
+    expr
+}
+
+fn emits_inline_primary(stmt: &ast::Stmt) -> bool {
+    match &stmt.kind {
+        StmtKind::Emit {
+            label: None,
+            name: None,
+            ..
+        } => true,
+        StmtKind::Match { arms } => arms.iter().any(|(_, body)| emits_inline_primary(body)),
+        _ => false,
+    }
+}

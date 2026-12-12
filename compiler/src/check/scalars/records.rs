@@ -1,6 +1,47 @@
 use super::super::tests::{accepts, rejects};
 
 #[test]
+pub(crate) fn inline_right_primaries_supply_left_literal_widths() {
+    for source in [
+        "f:(n<int8>){result:20+{->n;->tag:false};check<int8>:result}",
+        "n<uint16>:7;result:20+(({->n;->tag:false}));check<uint16>:result",
+        "n<float32>:1.5;result:2.0+{->n;->tag:false};check<float32>:result",
+        "n<int8>:1;result:-128+{->n;->tag:false};check<int8>:result",
+        "n<int8>:1;result:-(20)+{->n;->tag:false};check<int8>:result",
+        "n<int8>:=4;result:20+{n=7;->n+1;->tag:false};check<int8>:result",
+        "n<int32>:4;result:20+{n<int8>:7;copy:n;->copy;->tag:false};check<int8>:result",
+        "<T>:<int32>;result:20+{<T>:<int8>;n<T>:7;->n;->tag:false};check<int8>:result",
+        "result:20+{->field<int8>:7;->field};check<int8>:result",
+        "n<int8>:7;result:20+{->n~<int8>;->tag:false};check<int8>:result",
+        "row:{->field<int8>:7};result:20+{->row.field;->tag:false};check<int8>:result",
+        "f<int8>:(){->7};result:20+{->f();->tag:false};check<int8>:result",
+        "n<int8>:7;result:20+{20<int8>:n;->20;->tag:false};check<int8>:result",
+        r#"n<int8>:7;20<int16>:1;result:@"core".literal(20)+{->n;->tag:false};check<int8>:result"#,
+    ] {
+        accepts(source);
+    }
+}
+
+#[test]
+pub(crate) fn inline_right_primary_hints_preserve_default_and_explicit_types() {
+    accepts("result:20+{->7;->tag:false};check<int32>:result");
+    accepts("n<int8>:4;result:20+{n:7;->n;->tag:false};check<int32>:result");
+    rejects(
+        "n<int8>:7;offset<int16>:20;result:offset+{->n;->tag:false}",
+        "E207",
+    );
+    rejects("n<int8>:7;20<int16>:1;result:20+{->n;->tag:false}", "E207");
+    rejects("n<int8>:7;result:128+{->n;->tag:false}", "E216");
+    rejects("n<int8>:1;result:-(128)+{->n;->tag:false}", "E216");
+    rejects(
+        "n<int8>:1;flag:=true;result:20+{|flag|->n;->tag:false}",
+        "E207",
+    );
+    rejects("flag:=false;result:20+{|flag|->1;->tag:false}", "E204");
+    rejects("result:20+{->missing;->tag:false}", "E201");
+}
+
+#[test]
 pub(crate) fn operand_record_contexts_keep_explicit_result_and_field_constraints() {
     for source in [
         "x<int32>:{->3;->tag:true}",
