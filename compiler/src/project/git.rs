@@ -63,7 +63,7 @@ pub(super) fn command() -> Result<Command> {
     Ok(command)
 }
 
-pub(super) fn check(package: &Package, span: Span) -> Result<()> {
+pub(super) fn manifest(package: &Package, span: Span) -> Result<super::Manifest> {
     let input = load(package, span)?;
     let path = input.path.join("mod.mwy");
     if !path.is_file() {
@@ -102,10 +102,7 @@ pub(super) fn check(package: &Package, span: Span) -> Result<()> {
             span,
         ));
     }
-    Err(Diagnostic::unsupported(
-        "loading verified package facades",
-        span,
-    ))
+    Ok(manifest)
 }
 
 pub(super) fn load(package: &Package, span: Span) -> Result<Scratch> {

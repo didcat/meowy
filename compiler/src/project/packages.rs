@@ -27,8 +27,11 @@ impl Packages {
     pub(crate) fn load(root: Manifest) -> Result<Self, Failure> {
         let path = root.root().join("mod.lock");
         let lock = crate::artifact::lock::Lock::load(&path)?;
-        let mut packages = Self::local(root)?;
-        packages.verify_local(lock.as_ref().map(|file| &file.lock))?;
+        let mut builder = Builder::default();
+        builder.visit(root)?;
+        builder
+            .packages
+            .verify_local(lock.as_ref().map(|file| &file.lock))?;
         if let Some(file) = lock {
             let unavailable = |message| Failure {
                 path: path.clone(),
@@ -43,29 +46,9 @@ impl Packages {
                     expected.version, expected.digest, current.version, current.digest
                 )));
             }
-            for (id, input) in packages.manifests.iter().enumerate() {
-                for (name, remote) in &input.imports.remotes {
-                    let request = file
-                        .lock
-                        .request(&packages.origins[id], name)
-                        .expect("validated local request");
-                    let package = file
-                        .lock
-                        .packages
-                        .binary_search_by(|p| p.id.cmp(&request.package))
-                        .expect("validated remote package");
-                    super::git::check(&file.lock.packages[package], remote.span)
-                        .map_err(|error| input.failure(error))?;
-                }
-            }
-            packages.lock = Some(file);
+            builder.expand(0, &file.lock, &mut std::collections::BTreeSet::new())?;
+            builder.packages.lock = Some(file);
         }
-        Ok(packages)
-    }
-
-    pub(super) fn local(root: Manifest) -> Result<Self, Failure> {
-        let mut builder = Builder::default();
-        builder.visit(root)?;
         Ok(builder.packages)
     }
 
@@ -83,13 +66,26 @@ impl Builder {
                 Span::default(),
             )));
         }
-        let base = self.packages.manifests.first().unwrap_or(&input).root();
-        let origin = super::selection::local_id(base, input.root()).ok_or_else(|| {
-            input.failure(Diagnostic::unsupported(
-                "local package ID outside UTF-8",
-                Span::default(),
-            ))
-        })?;
+        let origin = if input.repo.is_some() {
+            input
+                .remote_package()
+                .ok_or_else(|| {
+                    input.failure(Diagnostic::new(
+                        "E505",
+                        "package directory escapes the selected Git tree",
+                        Span::default(),
+                    ))
+                })?
+                .id
+        } else {
+            let base = self.packages.manifests.first().unwrap_or(&input).root();
+            super::selection::local_id(base, input.root()).ok_or_else(|| {
+                input.failure(Diagnostic::unsupported(
+                    "local package ID outside UTF-8",
+                    Span::default(),
+                ))
+            })?
+        };
         self.packages.origins.push(origin);
 
         let id = self.packages.manifests.len();
@@ -161,7 +157,12 @@ impl Builder {
                 span,
             )));
         }
-        self.visit(Manifest::load(path)?)
+        let input = if let Some(repo) = &owner.repo {
+            Manifest::remote(path, repo.clone())?
+        } else {
+            Manifest::load(path)?
+        };
+        self.visit(input)
     }
 }
 

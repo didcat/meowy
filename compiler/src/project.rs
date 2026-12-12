@@ -1,3 +1,4 @@
+mod expand;
 mod git;
 mod packages;
 mod remote;

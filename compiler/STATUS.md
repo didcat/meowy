@@ -290,8 +290,8 @@ checks build, test, editor and gatostyle policy and recognizes all 35
 foundational names. Outer facade captures, unproven calls and general
 manifest evaluation remain open. Git HTTPS sources and selectors
 normalize before resolution. Missing remote locks report E503.
-Selected remote content still stops at B001. Lock schema 1 restricts remote
-aliases more narrowly than the language restricts local names.
+Lock schema 1 restricts remote aliases more narrowly than the
+language restricts local names.
 
 Native tests cover project discovery, hard links, symlink confinement,
 facades, initialization and diagnostics. Four required source cases
@@ -332,6 +332,12 @@ applies to alias targets, relative imports, entry paths, native files
 and subpackages. Sixteen project tests, 38 module tests, twelve
 native tests and Clippy pass. Two scoped tests confirm canonical
 sibling IDs and E505 for escapes before opening an external path.
+The builder now follows transitive root requests and keeps the
+snapshot with each manifest. Independent CLI probes execute a
+matching locked project and reject changed digests in both profiles.
+Sixteen project tests, nine native package and lock tests and Clippy
+pass. The Git fixture uses an isolated store, verifies E504 including
+an unimported file and dependency lock, and executes in both profiles.
 
 ## Bootstrap distribution
 
@@ -355,10 +361,10 @@ remain open.
 
 ## Next steps
 
-1. Expand the locked graph through verified package facades and
-   path subpackages. Test missing root requests and cycles.
-2. Exercise exact offline builds, digest mismatches, shared
-   revisions and simultaneous distinct revisions in both profiles.
+1. Exercise shared and distinct revisions, path subpackage requests,
+   foreign escapes and cycles through offline native fixtures.
+2. Replace temporary checkout paths with package member identities
+   in diagnostics and runtime site labels. Check reproducible paths.
 3. Resolve and update root locks atomically. Exercise selector
    changes, shared update boundaries, offline metadata, unavailable
    inputs and unchanged lock bytes on failure.
