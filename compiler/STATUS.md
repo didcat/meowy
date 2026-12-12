@@ -241,8 +241,8 @@ the 591-case catalog validate with 18 pinned gaps.
 
 ## Next steps
 
-1. Update the computed type guide and compiler overview with the supported
-   constructor forms. Run the complete gate and update the trackers.
+1. Run the complete gate across the constructor changes. Confirm both
+   promoted cases and inspect the remaining compile-time exceptions.
 
 ## Validation
 

@@ -48,6 +48,43 @@ decimal fallback, subject to existing required-evaluation limits.
 `core.literal(number)` bypasses both numeric-name and numeric-root member lookup;
 its literal evaluation keeps the existing logical charges and budgets.
 
+## Parameterized type constructors
+
+A local function with an explicit `core.Type` result can construct a type from
+one or more type and integer parameters. The declaration resolves the result
+annotation through ordinary type lookup, so prelude `Type` and aliases also work.
+
+```meowy
+core : @"core"
+bounded <core.Type> : (element <core.Type>, capacity <usize>) {
+    -> <(element)[capacity]>
+}
+
+row : bounded(<int8>, 2)
+<Grid> : bounded(row, 2)
+grid <Grid> : [[1, 2], [3, 4]]
+@"debug".print(grid[2][1])
+```
+
+This prints `3`. The checker validates the constructor's parameter uses at
+declaration. Its body must have a single unnamed primary emission in an
+unlabeled block. The result can use a type parameter, an unqualified data
+type, a union or a bounded list. An extent can use an integer parameter
+or an integer literal. Type names retain their
+[definition scope](../../docs/conformance/sources/type_constructor_lexical.mwy).
+
+Direct calls and calls through immutable aliases evaluate arguments in
+source order. An untyped integer uses its parameter's width. A runtime
+capacity reports E211. Wrong arity and mismatched integer widths report E212.
+Arguments and the constructor share the enclosing required root.
+The generated program has no runtime helper, call or type storage.
+
+Results work in aliases, computed annotations, immutable bindings,
+[type comparisons and subtraction](../../docs/conformance/sources/type_constructor_values.mwy).
+Skipped comparisons check call shape without constructing a result.
+Zero-argument functions, calls inside constructor bodies, captured values,
+exports of helper functions and general purity analysis remain open.
+
 ## Type subtraction
 
 The suffix `!<U>` removes supported concrete alternatives from a compile-time type:
@@ -92,8 +129,8 @@ runtime initialization order.
 Known non-type operands report E222; an evaluated bare block producing a scalar
 reports E207. Broad bases such as `core.error`, literal subtypes and unrepresentable
 literal exclusions remain outside this compiler. The supported subset does not
-implement the full E209 representability rules. Type-producing helpers and runtime
-type-value storage remain gated.
+implement the full E209 representability rules. Runtime type-value storage
+remains gated.
 
 Subtraction changes a type set only. Annotating a nullable runtime value with
 `<(value<> !<null>)>` does not validate that value; an initializer which may still be
@@ -135,7 +172,7 @@ constructor evaluation, type-name resolution inside literals and their input/nod
 work. Thus `false && (<int32[1 / 0]> == <Missing>)` does not construct either type.
 Mixed known type/scalar operands and ordered type comparisons report E222.
 
-Type-of-type queries and helpers remain unsupported. Equality is available only
+Type-of-type queries remain unsupported. Equality is available only
 inside required evaluation; it does not create runtime type values or enable
 ordinary runtime type equality.
 
@@ -175,7 +212,7 @@ those budgets, and checking creates no runtime locals for either operand.
 Short-circuiting checks supported block statement forms and outer operand names
 without resolving block-local initializers, annotations or result kinds. Thus
 `false && (({ -> <int32> }) == ({ -> true }))` skips the mismatched results.
-Mutable scratch, named/labeled emissions and helpers retain their existing gates.
+Mutable scratch, named or labeled emissions and general helper calls remain gated.
 Module initialization still runs in dependency order at program startup.
 
 ## Explicit type-value bindings
@@ -212,7 +249,8 @@ Facades must explicitly re-export type aliases; `-> module` does not forward the
 The checker keeps this kind outside runtime HIR. No runtime locals or native layouts
 are created for typed required bindings. Data types containing `core.Type`, including
 record fields, list elements, references and unions, report E211 when resolved through
-the data-type path. Type-producing function signatures remain explicitly unsupported.
+the data-type path. [Parameterized constructors](#parameterized-type-constructors)
+can use the metatype in their signatures.
 
 Within required evaluation, each selected annotation charges one type node in addition
 to existing initializer/materialization work. Aliases, nested blocks and imported
@@ -269,9 +307,8 @@ errors preserve their original source spans, and known forbidden effects remain 
 The binding's name follows ordinary lexical scope. It is not implicitly exported and
 cannot be printed, borrowed, or placed in runtime storage. Explicit type-namespace
 exports can publish the concrete result; named value exports use the form below.
-An annotation on a function declaration remains its result annotation, so this does
-not enable type-producing functions. Module initialization effects still run normally
-at execution; checking/building neither run nor remove them.
+An annotation on a function declaration remains its result annotation.
+Module initialization effects still run at program startup.
 
 ### Named type-value exports
 
@@ -307,8 +344,8 @@ remain private. A facade can also publish `-> <Items> : types.items` in the type
 namespace. `-> types` forwards runtime fields and does not forward type values.
 
 Exports require an explicit metatype annotation in this bootstrap. Mutable, nested,
-labeled and conditional type-value exports remain unsupported, as do type-producing
-functions. Type-value names collide with function/data exports, while the separate
+labeled and conditional type-value exports remain unsupported, as do exports
+of type-producing functions. Type-value names collide with function/data exports, while the separate
 type namespace may reuse the name. Metatype annotations follow lexical lookup.
 
 Each export starts or joins the same bounded required evaluation as an ordinary
@@ -1615,13 +1652,15 @@ Ordinary literal extents retain their existing input gates. No runtime type stor
 is created, and type-query operands remain unevaluated.
 
 Remaining computed-type/query symbol probes still need an execution audit.
-Text/helper counters and pending-query budget retention also remain incomplete.
+The active helper counter covers parameterized constructors. Tests seed the
+256-call boundary directly. Text counters, general helper accounting and
+pending-query budget retention remain incomplete.
 This ledger does not yet qualify the full required-evaluation contract or execute
 proof queries.
 
 Scalar scratch beyond integers/booleans, mutable scratch, restarts, labeled blocks,
-annotated or named emissions, general expression statements and source/helper calls
-remain unsupported in type blocks. `core.Type` parameter/result annotations, generic
+annotated or named emissions, general expression statements and calls beyond
+the supported constructors remain unsupported in type blocks. Generic
 specialization, full purity analysis, intrinsic descriptions and the
 complete required evaluator remain separate. Runtime type-value storage remains gated.
 

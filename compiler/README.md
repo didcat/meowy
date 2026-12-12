@@ -124,8 +124,9 @@ required evaluation at module/function scope and produce no runtime binding. Ind
 roots reset budgets; nested bindings share them. Runtime containers reject the metatype;
 unconditional named metatype exports preserve concrete payloads through explicit
 facades without runtime fields. Private names, separate type/value namespaces and
-module startup remain intact. First-class metatype values and type-producing
-functions remain separate.
+module startup remain intact. Local [parameterized type constructors](docs/COMPUTED_TYPES.md#parameterized-type-constructors)
+can produce bounded lists and unions from compile-time type and integer
+arguments. First-class metatype storage remains gated.
 
 The [pointer syntax example](examples/pointer-syntax.mwy) demonstrates tight prefix
 `&`/`&!`/`*`, selected-field `.&`/`.&!`/`.*` and grouped indexed targets. See the
@@ -646,8 +647,9 @@ source-level recovery, task unwinding and release panic artifacts remain unimple
 
 Unavailable constructs report **B001**, including slices, named list positions,
 reference/owned list elements, other collection APIs, non-scalar exclusive borrows,
-borrows of owned temporary storage, capturing closures, generic/type-producing
-helpers, imports beyond the foundational bootstrap modules, borrowed emitted-alias
+borrows of owned temporary storage, capturing closures, generic helpers,
+type helpers beyond the supported constructors, imports beyond the foundational
+bootstrap modules, borrowed emitted-alias
 writes to published result owners enclosing an inner Restart, addresses/field writes
 through proper-subset union views,
 mutable primary slots and alias
