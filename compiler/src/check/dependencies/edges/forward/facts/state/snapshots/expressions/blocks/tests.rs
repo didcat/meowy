@@ -1,4 +1,4 @@
-use super::super::super::capture::tests::{capture, capture_with};
+use super::super::super::capture::tests::{capture, capture_with, capture_without_binary};
 use super::super::*;
 
 #[test]
@@ -69,7 +69,7 @@ pub(crate) fn scalar_block_values_require_completion_history_after_a_known_emiss
         "f:(text<string>){};v:'out{->7;{f(\"cat\");'out.leave()};1}",
         "v:{->7;1*3}",
     ] {
-        let (checker, _, _, snapshots) = capture(source);
+        let (checker, _, _, snapshots) = capture_without_binary(source, "*");
         let op = checker.emissions.values().next().unwrap();
         let parent = checker.bodies[&op.targets[0].block].parent.unwrap();
         assert!(snapshots.emissions[&op.targets[0].id].value.is_some());

@@ -1,4 +1,4 @@
-use super::super::super::capture::tests::{capture, capture_with};
+use super::super::super::capture::tests::{capture, capture_with, capture_without_binary};
 use super::boundaries::setup;
 use super::*;
 
@@ -130,7 +130,7 @@ pub(crate) fn scalar_conditional_blocks_keep_unknown_tails_and_restarts_unavaila
         "g:(text<string>){};f:(flag<boolean>){v:{|flag|->null;g(\"cat\")};v}",
         "f:(flag<boolean>){v:'loop{|flag|->null;|false|'loop.restart()};v}",
     ] {
-        let (checker, _, _, snapshots) = capture(source);
+        let (checker, _, _, snapshots) = capture_without_binary(source, "*");
         let block = checker.emissions.values().next().unwrap().targets[0].block;
         let point = checker.bodies[&block].parent.unwrap();
         assert!(snapshots.expressions[&point].value.is_none(), "{source}");

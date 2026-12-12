@@ -1,4 +1,4 @@
-use super::super::super::capture::tests::{capture, capture_with};
+use super::super::super::capture::tests::{capture, capture_with, capture_without_binary};
 use super::*;
 
 #[test]
@@ -78,7 +78,7 @@ pub(crate) fn scalar_block_nulls_distinguish_known_alternatives_from_unknown_com
         ("v:{1*3}", false),
         ("v:'out{'out.leave();1}", true),
     ] {
-        let (checker, _, _, snapshots) = capture(source);
+        let (checker, _, _, snapshots) = capture_without_binary(source, "*");
         let body = checker
             .bodies
             .values()

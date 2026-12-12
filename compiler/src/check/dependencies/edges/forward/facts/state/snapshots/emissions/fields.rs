@@ -1,4 +1,4 @@
-use super::super::capture::tests::{capture, capture_with};
+use super::super::capture::tests::{capture, capture_with, capture_without_binary};
 use super::*;
 use crate::check::dependencies::bodies::completion::Shape;
 
@@ -64,7 +64,7 @@ pub(crate) fn primary_field_emissions_preserve_unknown_inputs_and_unsupported_la
         "x:=7;-{->x;->tag:&x}",
         "x:=7;-{->x;->tag:\"cat\"}",
     ] {
-        let (checker, _, _, snapshots) = capture(source);
+        let (checker, _, _, snapshots) = capture_without_binary(source, "*");
         let (&block, _) = checker
             .bodies
             .iter()

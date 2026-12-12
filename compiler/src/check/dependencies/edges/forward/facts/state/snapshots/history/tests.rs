@@ -1,4 +1,4 @@
-use super::super::capture::tests::capture;
+use super::super::capture::tests::{capture, capture_without_binary};
 use super::super::*;
 
 #[test]
@@ -34,7 +34,7 @@ pub(crate) fn scalar_histories_do_not_restore_unknown_tails_from_known_slots() {
         "v:'loop{->7;|false|'loop.restart()}",
         "v:{->7;1*3}",
     ] {
-        let (checker, _, _, snapshots) = capture(source);
+        let (checker, _, _, snapshots) = capture_without_binary(source, "*");
         let target = checker
             .emissions
             .values()
@@ -58,7 +58,8 @@ pub(crate) fn scalar_histories_do_not_restore_unknown_tails_from_known_slots() {
 
 #[test]
 pub(crate) fn scalar_histories_keep_function_owners_separate() {
-    let (checker, _, reports, snapshots) = capture("f:(x<int32>){->x};g:(){->8};1*3");
+    let (checker, _, reports, snapshots) =
+        capture_without_binary("f:(x<int32>){->x};g:(){->8};1*3", "*");
     for (&owner, &(block, _)) in &reports.entries {
         assert_eq!(
             snapshots.rows[&Port::BlockResult(block)].control,

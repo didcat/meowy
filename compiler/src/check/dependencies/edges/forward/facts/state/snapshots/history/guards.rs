@@ -1,4 +1,4 @@
-use super::super::capture::tests::{capture, capture_with};
+use super::super::capture::tests::{capture, capture_with, capture_without_binary};
 use super::super::*;
 
 #[test]
@@ -73,7 +73,7 @@ pub(crate) fn scalar_completion_controls_exclude_bottom_but_keep_unknown_live_ta
         ("v:{->7;|true|1*3}", None),
         ("f:(flag<boolean>){->7;|flag|1*3}", None),
     ] {
-        let (checker, _, _, snapshots) = capture(source);
+        let (checker, _, _, snapshots) = capture_without_binary(source, "*");
         let target = checker.emissions.values().next().unwrap().targets[0].block;
         assert_eq!(
             snapshots.rows[&Port::BlockResult(target)].control,

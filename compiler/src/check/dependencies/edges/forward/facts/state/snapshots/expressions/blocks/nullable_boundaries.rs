@@ -1,4 +1,4 @@
-use super::super::super::capture::tests::{capture, capture_with};
+use super::super::super::capture::tests::{capture_with, capture_without_binary};
 use super::boundaries::setup;
 use super::*;
 
@@ -106,7 +106,7 @@ pub(crate) fn nullable_block_values_keep_unknown_tail_and_restart_boundaries() {
         "g:(text<string>){};f:(flag<boolean>){v:{|flag|->true;g(\"cat\")};v}",
         "f:(flag<boolean>){v:'loop{|flag|->7;|false|'loop.restart()};v}",
     ] {
-        let (checker, _, _, snapshots) = capture(source);
+        let (checker, _, _, snapshots) = capture_without_binary(source, "*");
         let body = checker
             .bodies
             .values()

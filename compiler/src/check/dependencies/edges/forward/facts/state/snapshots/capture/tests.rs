@@ -5,6 +5,22 @@ pub(in super::super) fn capture(source: &str) -> (Checker, hir::Program, Reports
     capture_with(source, |_| {})
 }
 
+pub(in super::super) fn capture_without_binary(
+    source: &str,
+    op: &str,
+) -> (Checker, hir::Program, Reports, Snapshots) {
+    capture_with(source, |obs| omit_binary(obs, op))
+}
+
+pub(in super::super) fn omit_binary(obs: &mut observations::Observations<'_, '_>, op: &str) {
+    let selected =
+        |source: &(usize, Effect)| matches!(&source.1, Effect::Binary(binary) if binary.op == op);
+
+    obs.sources.retain(|_, source| !selected(source));
+    obs.binary_results
+        .retain(|_, input| !selected(input.source));
+}
+
 pub(in super::super) fn capture_with(
     source: &str,
     edit: impl FnOnce(&mut observations::Observations<'_, '_>),
@@ -91,6 +107,17 @@ pub(in super::super) fn capture_with(
         )
         .unwrap();
     (checker, program, reports, snapshots)
+}
+
+#[test]
+pub(crate) fn scalar_capture_can_omit_selected_binary_observations() {
+    let (checker, _, _, snapshots) = capture_without_binary("1+2;3-1", "-");
+    let add = checker.binaries.first_key_value().unwrap().0;
+    let &sub = checker.binaries.last_key_value().unwrap().0;
+
+    assert!(snapshots.expressions[add].value.is_some());
+    assert!(!snapshots.expressions.contains_key(&sub));
+    assert_eq!(snapshots.after(Port::Normal(sub)), Some(View::Missing));
 }
 
 #[test]
