@@ -77,7 +77,7 @@ impl Observed {
             return None;
         };
 
-        (matches!(self.op, "+" | "-" | "*")
+        (matches!(self.op, "+" | "-" | "*" | "/")
             && self.plan.primary == [false; 2]
             && self.projected == [false; 2]
             && self.fields == [None; 2]

@@ -4,6 +4,7 @@ use super::*;
 const OVERFLOW: &str = "n<int8>:=127;(n)+(1);after:n";
 const UNDERFLOW: &str = "n<uint8>:=0;(n)-(1);after:n";
 const PRODUCT_OVERFLOW: &str = "n<int8>:=64;(n)*(2);after:n";
+const ZERO_DIVISOR: &str = "n<int8>:=7;(n)/(0);after:n";
 
 #[test]
 pub(crate) fn checked_addition_keeps_overflow_with_missing_or_dependent_operands_live() {
@@ -20,10 +21,15 @@ pub(crate) fn checked_multiplication_keeps_overflow_with_missing_or_dependent_op
     check_partial_operands(PRODUCT_OVERFLOW, "n<int8>:=63;n*2", 126);
 }
 
-fn check_partial_operands(overflow: &str, success: &str, expected: i128) {
+#[test]
+pub(crate) fn checked_division_keeps_failure_with_missing_or_dependent_operands_live() {
+    check_partial_operands(ZERO_DIVISOR, "n<int8>:=-7;n/2", -3);
+}
+
+fn check_partial_operands(failure: &str, success: &str, expected: i128) {
     for step in [0, 1] {
         for control in [None, Some(true)] {
-            let (checker, _, _, snapshots) = capture_with(overflow, |obs| {
+            let (checker, _, _, snapshots) = capture_with(failure, |obs| {
                 let input = obs.binary_results.values().next().unwrap();
                 let (_, Effect::Binary(op)) = input.source else {
                     panic!()
@@ -57,7 +63,7 @@ fn check_partial_operands(overflow: &str, success: &str, expected: i128) {
     );
 }
 
-fn overflow_without_result(source: &str) -> (Checker, Reports, Snapshots, PointId) {
+fn capture_without_result(source: &str) -> (Checker, Reports, Snapshots, PointId) {
     let (checker, _, reports, snapshots) = capture_with(source, |obs| obs.binary_results.clear());
     let point = *checker.binaries.first_key_value().unwrap().0;
     (checker, reports, snapshots, point)
@@ -78,8 +84,13 @@ pub(crate) fn checked_multiplication_keeps_a_result_without_its_operation_unavai
     check_result_without_operation(PRODUCT_OVERFLOW);
 }
 
+#[test]
+pub(crate) fn checked_division_keeps_a_result_without_its_operation_unavailable() {
+    check_result_without_operation(ZERO_DIVISOR);
+}
+
 fn check_result_without_operation(source: &str) {
-    let (mut checker, mut reports, mut snapshots, point) = overflow_without_result(source);
+    let (mut checker, mut reports, mut snapshots, point) = capture_without_result(source);
     let (_, Effect::Binary(op)) = reports.effects.get_mut(&point).unwrap() else {
         panic!()
     };
@@ -123,8 +134,13 @@ pub(crate) fn checked_multiplication_reserves_bottom_and_result_together() {
     check_bottom_reservation(PRODUCT_OVERFLOW);
 }
 
+#[test]
+pub(crate) fn checked_division_reserves_bottom_and_result_together() {
+    check_bottom_reservation(ZERO_DIVISOR);
+}
+
 fn check_bottom_reservation(source: &str) {
-    let (mut checker, reports, mut snapshots, point) = overflow_without_result(source);
+    let (mut checker, reports, mut snapshots, point) = capture_without_result(source);
     let span = Span::default();
     let definitions = definitions::Definitions::default();
     let input = observations::BinaryResult {
@@ -144,7 +160,7 @@ fn check_bottom_reservation(source: &str) {
     assert_eq!(used, snapshots.expressions[&point].weight() + 1);
 
     for (room, short, pass) in [(used - 1, 0, false), (used, 1, false), (used, 0, true)] {
-        let (mut checker, reports, mut snapshots, point) = overflow_without_result(source);
+        let (mut checker, reports, mut snapshots, point) = capture_without_result(source);
         let input = observations::BinaryResult {
             point,
             source: &reports.effects[&point],
@@ -192,6 +208,10 @@ pub(crate) fn checked_arithmetic_observations_exclude_float_projected_and_stoppe
         "row:{->7;->tag:true};row*2",
         "row:{->2;->tag:true};7*row",
         r#"stop<never>:(){@"debug".panic("stop")};7*stop()"#,
+        "f:(n<float32>){n/2.0}",
+        "row:{->7;->tag:true};row/2",
+        "row:{->2;->tag:true};7/row",
+        r#"stop<never>:(){@"debug".panic("stop")};7/stop()"#,
     ] {
         let (checker, _, _, snapshots) = capture(source);
         let point = *checker.binaries.first_key_value().unwrap().0;

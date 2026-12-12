@@ -85,16 +85,15 @@ impl Checker {
             .map_err(|error| {
                 let kind = if let Some((bit, _)) = op.integer_bitwise() {
                     bit.name()
-                } else if op.op == "+" {
-                    "integer-addition"
-                } else if op.op == "-" {
-                    "integer-subtraction"
-                } else if op.op == "*" {
-                    "integer-multiplication"
-                } else if op.plan.equality {
-                    "scalar-equality"
                 } else {
-                    "scalar-ordering"
+                    match op.op {
+                        "+" => "integer-addition",
+                        "-" => "integer-subtraction",
+                        "*" => "integer-multiplication",
+                        "/" => "integer-division",
+                        _ if op.plan.equality => "scalar-equality",
+                        _ => "scalar-ordering",
+                    }
                 };
                 error.diagnostic(kind, span)
             })?;

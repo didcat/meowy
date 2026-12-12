@@ -121,11 +121,14 @@ The domain transfer is implemented. Finite pairs use checked host arithmetic
 and declared-width filtering. Division with an interval operand reuses the
 validated result bounds. All 11 arithmetic domain tests and formatting passed.
 
+Direct division now enters the existing checked observation and snapshot path.
+All 656 scalar fact tests, formatting and Clippy passed. Division tests cover
+saved operands, interval fallback, invalid finite pairs, checked completion,
+unavailable and dependent histories, and atomic publication.
+
 ## Next steps
 
-1. Qualify and commit direct `/` in `effects/binaries.rs` and the binary snapshot
-   path. Test saved operands, checked completion, missing histories and budgets.
-2. Register and verify required P002 and E107 fixtures in debug and release.
+1. Register and verify required P002 and E107 fixtures in debug and release.
    Commit their coverage and documentation, run `make test` and update the handoffs.
 
 ## Validation

@@ -162,6 +162,9 @@ mod addition;
 mod bitwise;
 
 #[cfg(test)]
+mod division;
+
+#[cfg(test)]
 mod multiplication;
 
 #[cfg(test)]
