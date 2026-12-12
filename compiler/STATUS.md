@@ -258,14 +258,16 @@ and declaration checks.
 Ordinary and required alias declarations check repeated binders before
 the body. The two E203 tests, 201 computed type tests and eight type
 alias tests pass. Failure leaves no local or exported type.
+Templates retain the checked body and free types in the lexical type
+namespace. All 3,445 checker tests and Clippy pass. Instantiation still
+reports B001.
 
 ## Next steps
 
-1. Retain checked templates through the shared `named_spec` and
-   `declare_type_with` paths. Validate definition-site types, positional
-   arity and duplicate fields before applying the alias.
-2. Substitute caller arguments under one construction root. Verify nested
+1. Substitute caller arguments under one construction root. Verify nested
    applications, lexical scope, exact shapes and expansion limits.
+2. Verify exported applications and declaration-site documentation before
+   qualifying module use.
 3. Add reference-linked source cases and documentation. Regenerate coverage
    and run `make test` across the complete series.
 

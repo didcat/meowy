@@ -172,7 +172,13 @@ impl Checker {
             TypeKind::Apply { .. } => {
                 Err(Diagnostic::unsupported("generic type arguments", expr.span))
             }
-            TypeKind::Name(name) => self.named_spec(name, expr.span),
+            TypeKind::Name(name) => {
+                let spec = self.named_spec(name, expr.span)?;
+                if let Spec::Generic(alias) = &spec {
+                    alias.arity(name, 0, expr.span)?;
+                }
+                Ok(spec)
+            }
             TypeKind::Function { params, result } => {
                 let params = params
                     .iter()
@@ -321,6 +327,7 @@ impl Checker {
 
     pub(crate) fn spec_type(&mut self, spec: Spec, span: Span) -> Result<Type> {
         match spec {
+            Spec::Generic(_) => Err(Self::error("E212", "generic type requires arguments", span)),
             Spec::Descriptor(ty) => Err(Self::error(
                 "E223",
                 format!(

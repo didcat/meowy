@@ -34,7 +34,9 @@ impl Checker {
                 let spec = &self.scopes.last().unwrap().types[name];
                 let work = self.type_work.as_mut().unwrap();
                 match spec {
-                    Spec::Meta | Spec::Descriptor(_) => work.visit_node(stmt.span, false)?,
+                    Spec::Meta | Spec::Descriptor(_) | Spec::Generic(_) => {
+                        work.visit_node(stmt.span, false)?
+                    }
                     Spec::Data(ty) => work.visit_type(ty, stmt.span, false)?,
                     Spec::Function { params, result } => {
                         for ty in params.iter().chain(std::iter::once(result)) {

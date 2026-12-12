@@ -1,7 +1,31 @@
-use super::{Checker, Result};
-use crate::ast::{Binder, Span, TypeExpr};
+use super::{Checker, Result, Spec, type_values::MAX_DEPTH};
+use crate::ast::{Binder, ExprKind, Span, TypeExpr, TypeKind};
 use crate::diagnostic::Diagnostic;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+pub(crate) struct Alias {
+    pub(super) params: Vec<Binder>,
+    pub(self) body: TypeExpr,
+    pub(self) types: BTreeMap<String, Spec>,
+    pub(self) depth: usize,
+}
+
+impl Alias {
+    pub(super) fn arity(&self, name: &str, count: usize, span: Span) -> Result<()> {
+        if self.params.len() != count {
+            return Err(Checker::error(
+                "E212",
+                format!(
+                    "type argument count mismatch for `{name}`, expected {}, found {count}",
+                    self.params.len()
+                ),
+                span,
+            ));
+        }
+        Ok(())
+    }
+}
 
 impl Checker {
     pub(super) fn declare_alias(
@@ -27,10 +51,128 @@ impl Checker {
             }
         }
 
-        Err(Diagnostic::unsupported(
-            "generic type alias declarations",
-            span,
-        ))
+        self.construction_root(ty.span, |checker| {
+            checker.declare_type_with(name, exported, span, |checker| {
+                let mut template = Alias {
+                    params: params.to_vec(),
+                    body: ty.clone(),
+                    types: BTreeMap::new(),
+                    depth: 1,
+                };
+                checker.alias_body(&template.body, &names, &mut template.types)?;
+                template.depth = template
+                    .types
+                    .values()
+                    .filter_map(|ty| match ty {
+                        Spec::Generic(alias) => Some(alias.depth),
+                        _ => None,
+                    })
+                    .max()
+                    .unwrap_or(0)
+                    + 1;
+                if template.depth > MAX_DEPTH {
+                    return Err(Diagnostic::unsupported(
+                        "generic alias nesting budget exhausted",
+                        span,
+                    ));
+                }
+                Ok(Spec::Generic(Arc::new(template)))
+            })
+        })
+    }
+
+    pub(self) fn alias_body(
+        &mut self,
+        ty: &TypeExpr,
+        params: &BTreeSet<&str>,
+        types: &mut BTreeMap<String, Spec>,
+    ) -> Result<()> {
+        if !self.flow.spend(1) {
+            return Err(Diagnostic::unsupported(
+                "generic alias definition budget exhausted",
+                ty.span,
+            ));
+        }
+        self.type_work.as_mut().unwrap().logical.charge(1, 1)?;
+        match &ty.kind {
+            TypeKind::Name(name) if params.contains(name.as_str()) => (),
+            TypeKind::Name(name) => {
+                let spec = self.named_spec(name, ty.span)?;
+                if let Spec::Generic(alias) = &spec {
+                    alias.arity(name, 0, ty.span)?;
+                }
+                Self::charge_spec(&spec, &mut self.flow, ty.span)?;
+                types.insert(name.clone(), spec);
+            }
+            TypeKind::Apply { name, args } => {
+                if params.contains(name.as_str()) {
+                    return Err(Self::error(
+                        "E212",
+                        format!("type parameter `{name}` takes no arguments"),
+                        ty.span,
+                    ));
+                }
+                let alias = self.generic_alias(name, args.len(), ty.span)?;
+                types.insert(name.clone(), Spec::Generic(alias));
+                for arg in args {
+                    self.alias_body(arg, params, types)?;
+                }
+            }
+            TypeKind::Union(members) => {
+                for member in members {
+                    self.alias_body(member, params, types)?;
+                }
+            }
+            TypeKind::Record { primary, fields } => {
+                if let Some(primary) = primary {
+                    self.alias_body(primary, params, types)?;
+                }
+                let mut names = BTreeSet::new();
+                for (name, field, _) in fields {
+                    self.alias_body(field, params, types)?;
+                    if !names.insert(name) {
+                        return Err(Self::error(
+                            "E206",
+                            format!("duplicate record field `{name}`"),
+                            ty.span,
+                        ));
+                    }
+                }
+            }
+            TypeKind::Reference { value, .. } => self.alias_body(value, params, types)?,
+            TypeKind::List {
+                element,
+                size: Some(size),
+            } => {
+                self.alias_body(element, params, types)?;
+                if !matches!(size.kind, ExprKind::Int(_)) || self.numeric_name(size).is_some() {
+                    return Err(Diagnostic::unsupported(
+                        "nonliteral generic alias extents",
+                        size.span,
+                    ));
+                }
+                self.list_extent(size)?;
+            }
+            _ => return Err(Diagnostic::unsupported("generic alias body", ty.span)),
+        }
+        Ok(())
+    }
+
+    pub(super) fn generic_alias(
+        &mut self,
+        name: &str,
+        count: usize,
+        span: Span,
+    ) -> Result<Arc<Alias>> {
+        let Spec::Generic(alias) = self.named_spec(name, span)? else {
+            return Err(Self::error(
+                "E212",
+                format!("type `{name}` takes no arguments"),
+                span,
+            ));
+        };
+        alias.arity(name, count, span)?;
+        Ok(alias)
     }
 }
 
@@ -50,6 +192,45 @@ mod tests {
             let start = source.rfind(":T").unwrap() + 1;
             assert_eq!(error.code, "E203", "{source}: {error:?}");
             assert_eq!(error.span, Span::new(start, start + 1));
+        }
+    }
+
+    #[test]
+    pub(crate) fn generic_alias_declarations_resolve_free_types_and_bind_parameters_lexically() {
+        let source = "<T>:<string>;<Key>:<uint16>;<Entry<:T>>:<{key<Key>;value<T>}>;<Entries<:X>>:<Entry<X>[3]>";
+        let program = crate::compile(source).unwrap();
+        assert!(
+            program.functions.is_empty()
+                && program.locals.is_empty()
+                && program.body.stmts.is_empty()
+        );
+        let mut checker = Checker::new();
+        for stmt in crate::parser::parse(source).unwrap().stmts {
+            checker.stmt(&stmt).unwrap();
+        }
+        let Spec::Generic(entry) = checker.named_spec("Entry", Span::default()).unwrap() else {
+            panic!()
+        };
+        assert_eq!(entry.params[0].name, "T");
+        assert!(matches!(entry.body.kind, TypeKind::Record { .. }));
+        assert!(entry.types.contains_key("Key") && !entry.types.contains_key("T"));
+        assert!(checker.type_work.is_none());
+    }
+
+    #[test]
+    pub(crate) fn generic_alias_declarations_check_unused_bodies_and_arity() {
+        for (source, code) in [
+            ("<A<:T>>:<Missing>", "E202"),
+            ("<A<:T>>:<{x<T>;x<int32>}>", "E206"),
+            ("<A<:T>>:<T>;<A>:<uint8>", "E203"),
+            ("<A>:<uint8>;<A<:T>>:<T>", "E203"),
+            ("<A<:T>>:<T>;v<A>:7", "E212"),
+            ("<A<:T>>:<T>;<B<:U>>:<A<U,U>>", "E212"),
+            ("<A<:T>>:<T<int8>>", "E212"),
+            ("<A<:T>>:<T>;v<T>:7", "E202"),
+        ] {
+            let error = crate::compile(source).unwrap_err().remove(0);
+            assert_eq!(error.code, code, "{source}: {error:?}");
         }
     }
 

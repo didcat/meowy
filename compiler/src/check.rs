@@ -106,6 +106,7 @@ impl Value {
 #[derive(Clone)]
 pub(crate) enum Spec {
     Meta,
+    Generic(std::sync::Arc<generics::Alias>),
     Descriptor(crate::foundation::Descriptor),
     Data(Type),
     Function { params: Vec<Type>, result: Type },
