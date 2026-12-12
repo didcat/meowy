@@ -4,7 +4,7 @@
 
 ## Active work
 
-The compiler is implementing checked integer shifts for the standard library.
+The compiler is adding parameterized type constructors for required evaluation.
 [Compiler handoff](compiler/STATUS.md#next-steps)
 
 The target is at least 80% of the full v0.0.1 scope, including libraries,
@@ -26,7 +26,7 @@ release gates and human review remain open.
 | Compiler | The bootstrap builds native Linux x86-64 programs. Structural tests cover scalar storage, immutable record primaries, nullable call results, saved dispatch receivers, boolean equality, integer guard refinement, checked integer arithmetic and literal widths from direct, conditional and labeled inline primaries. Executable proof queries and transitive proof-dependency checks remain open. |
 | Documentation tools | Checked links, signatures, examples and file graphs are supported. Multi-file documentation commands and indexes remain open. |
 | Editors | Vim and Neovim cover numeric names, explicit ascriptions, dispatch receivers and task-group syntax. Task-group execution is pending. |
-| Standard library | Integer bit functions and the numeric, boolean and null forms of `core.literal` execute. Proof queries and Net/HTTP need further compiler and library work. |
+| Standard library | Bitwise logic, checked shifts and the numeric, boolean and null forms of `core.literal` execute. Proof queries and Net/HTTP need further compiler and library work. |
 | Runtime and release | Runtime checks cover cleanup, contexts and scheduling. Deferred-action lowering, minimum-platform testing and distribution qualification remain open. |
 
 The full v0.0.1 release and human acceptance of the scalar analysis remain open.
@@ -35,10 +35,10 @@ define the remaining scope.
 
 ## Verification
 
-`make test LOG_DIR=build/verification-bit-capacities` passed all
-14 groups on LLVM 23.1.7. It passed 4,098 library tests, 925 native tests and 86
+`make test LOG_DIR=build/verification-integer-shifts` passed all
+14 groups on LLVM 23.1.7. It passed 4,112 library tests, 927 native tests and 86
 Python tests.
 The runtime passed 100 regular cases plus subprocess probes in each of debug,
-release and sanitizer builds. In debug and release, 563 required conformance
+release and sanitizer builds. In debug and release, 567 required conformance
 cases passed, 20 pinned gaps remained and zero failed. Two gaps track integer
 guard proof queries.

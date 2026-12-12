@@ -38,6 +38,7 @@ prototype milestones.
 - [x] Qualify contextual numeric literal widths for agreeing conditional primary emissions. [Compiler handoff](compiler/STATUS.md#conditional-inline-primary-literal-widths)
 - [x] Qualify contextual numeric literal widths for bare and self-targeted primaries in labeled inline blocks. [Compiler handoff](compiler/STATUS.md#labeled-inline-primary-literal-widths)
 - [x] Evaluate integer bit operations in ordinary list capacities. [Compiler handoff](compiler/STATUS.md#bit-operations-in-list-capacities)
+- [?] Check and evaluate parameterized type constructors with type and integer arguments. [Type helpers](docs/reference/compile-time.md#type-values-and-user-helpers) · [Compiler handoff](compiler/STATUS.md#type-constructors)
 - [ ] Complete remaining arithmetic transfers, restart headers, alias and composition histories, and callee summaries. [Compiler handoff](compiler/STATUS.md#still-outside-this-compiler)
 - [ ] Complete required evaluation, purity and effect checks, generic specialization, first-class metatypes and logical work accounting. [Required evaluation](docs/reference/compile-time.md)
 - [ ] Qualify executable `proof` queries, transitive proof dependencies, per-query E225 and proof acceptance obligations. [Proof contract](docs/reference/stdlib/proof.md) · [Obligation map](docs/conformance/proof-obligations.json)
@@ -72,7 +73,7 @@ prototype milestones.
 
 - [x] Execute the numeric, boolean and null forms of `core.literal`, bootstrap debug output and panic, and `bits.and`, `bits.or`, `bits.xor` and `bits.not`. [Compiler](compiler/README.md#implemented-language)
 - [x] Implement bootstrap inline bounded lists of supported copyable elements, including indexing, length and addition. [Compiler](compiler/README.md#implemented-language)
-- [?] Implement checked integer shifts for `bits.shl` and `bits.shr`. [Numeric utilities](docs/reference/stdlib/text-and-data.md#numeric-conversions-and-shifts) · [Compiler handoff](compiler/STATUS.md#integer-shifts)
+- [x] Implement checked integer shifts for `bits.shl` and `bits.shr`. [Numeric utilities](docs/reference/stdlib/text-and-data.md#numeric-conversions-and-shifts) · [Compiler handoff](compiler/STATUS.md#integer-shifts)
 - [ ] Complete the foundation APIs for memory, aggregate ownership, errors, explicit erasure and conversions. [Storage APIs](docs/reference/stdlib/memory.md) · [Errors](docs/reference/stdlib/errors.md) · [Numeric utilities](docs/reference/stdlib/text-and-data.md#numeric-conversions-and-shifts)
 - [ ] Complete bytes, strings, Unicode, formatting, math, randomness, encoding and hashing. Pin the applicable rule data and algorithms. [Text and data](docs/reference/stdlib/text-and-data.md)
 - [ ] Complete collections and iteration, including arrays, views, vectors, maps and sorting. [Collections](docs/reference/stdlib/collections.md)

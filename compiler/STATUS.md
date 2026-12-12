@@ -212,27 +212,40 @@ Required evaluation, initializer histories and inline hints keep the count
 independent of the shifted value. Effect reports retain a checked edge.
 Shift result domains for proof analysis remain open.
 
-The four required cases pass in both profiles for values, computed
-capacities, E108 and P007. Native tests cover operand order, skipped effects,
-mapped sites and cleanup propagation. Links and catalog validation pass.
+Source cases cover values, computed capacities, E108 and P007. Native tests
+cover operand order, skipped effects, mapped sites and cleanup propagation.
+
+## Type constructors
+
+The signature checker currently rejects `core.Type` functions before checking
+their bodies. The first scope is directly bound, parameterized constructors
+returning type expressions over type and integer parameters. Check their
+signatures and bodies at definition, evaluate eligible arguments in source
+order under one required root and emit no runtime helper or call. Preserve
+lexical binding, checked widths and E211 for runtime inputs.
 
 ## Next steps
 
-1. Finish `make test` on the 587-case catalog and record the qualified scope.
-   The 4,112 library and 927 native tests passed. Conformance is running.
+1. Add compile-time helper declarations and validate symbolic constructor
+   bodies in `check/type_values`. Test identity, shadowing and invalid forms.
+2. Evaluate direct calls from computed types with scoped substitutions and
+   shared work accounting. Check `type_helper` and `runtime_extent` before
+   removing any B001 exceptions.
+3. Cover computed bindings, nested uses and diagnostics with required source
+   cases. Update the computed type guide, regenerate coverage and run the gate.
 
 ## Validation
 
-The list capacity gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,098 library tests, 925 native tests and 86 Python tests. The
-catalog validates 583 fixtures and 37 reference records. In debug and release,
-563 required cases passed with 20 pinned gaps and zero failures. The integer
+The shift gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
+It passed 4,112 library tests, 927 native tests and 86 Python tests. The
+catalog validates 587 fixtures and 37 reference records. In debug and release,
+567 required cases passed with 20 pinned gaps and zero failures. The integer
 guard proof queries are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
 unary scalar analysis, binary bitwise analysis, direct and projected checked
 integer arithmetic, inline primary width inference and bit calls in list
-capacities await human review.
+capacities and integer shifts await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
