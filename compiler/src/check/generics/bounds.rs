@@ -1,5 +1,5 @@
 use super::functions::Pattern;
-use super::{Binder, Checker, Diagnostic, Result, Span, Spec, TypeKind};
+use super::{Binder, Checker, Diagnostic, Result, Span, Spec, TypeExpr, TypeKind};
 use crate::foundation::Capability;
 use crate::hir::{FoundationType, Type};
 use std::collections::BTreeMap;
@@ -11,6 +11,28 @@ pub(super) struct Parameters<'a> {
 }
 
 impl<'a> Parameters<'a> {
+    pub(self) fn closed(ty: &TypeExpr, vars: &BTreeMap<&str, Pattern>) -> bool {
+        let closed = |ty: &TypeExpr| Self::closed(ty, vars);
+        match &ty.kind {
+            TypeKind::Name(name) => !vars.contains_key(name.as_str()),
+            TypeKind::Apply { name, args } => {
+                !vars.contains_key(name.as_str()) && args.iter().all(closed)
+            }
+            TypeKind::Function { params, result } => params.iter().all(closed) && closed(result),
+            TypeKind::Union(items) => items.iter().all(closed),
+            TypeKind::Record { primary, fields } => {
+                primary.as_deref().is_none_or(closed)
+                    && fields.iter().all(|(_, field, _)| closed(field))
+            }
+            TypeKind::Reference { value, .. } => closed(value),
+            TypeKind::List {
+                element,
+                size: Some(size),
+            } => matches!(size.kind, crate::ast::ExprKind::Int(_)) && closed(element),
+            _ => false,
+        }
+    }
+
     pub(super) fn new(params: &'a [Binder]) -> Result<Self> {
         let mut vars = BTreeMap::new();
         for (index, param) in params.iter().enumerate() {
@@ -35,8 +57,10 @@ impl<'a> Parameters<'a> {
     pub(super) fn resolve(&mut self, checker: &mut Checker, unsupported: &str) -> Result<()> {
         for (param, bounds) in self.params.iter().zip(&mut self.bounds) {
             for ty in &param.constraints {
-                let TypeKind::Name(name) = &ty.kind else {
-                    return Err(Diagnostic::unsupported(unsupported, ty.span));
+                let name = match &ty.kind {
+                    TypeKind::Name(name) => name,
+                    TypeKind::Apply { name, .. } if Self::closed(ty, &self.vars) => name,
+                    _ => return Err(Diagnostic::unsupported(unsupported, ty.span)),
                 };
                 if !self.vars.contains_key(name.as_str())
                     && let Spec::Capability(bound) = checker.source_spec(ty, true)?
@@ -182,12 +206,25 @@ mod tests {
             "<A<:F:Once>>:<int32>;<B<:G:Edit>>:<A<G>>",
             "<A<:F:Once>>:<int32>;<B<:G:Read>>:<A<G>>",
             "<A<:F:Read>>:<int32>;{a:1;<N>:<A<Unary>>}",
+            "<A<:F:c.Call<Unary>> >:<int32>;<N>:<A<Unary>>",
+            "<A<:F:c.CallOnce<(int32)->int32>>>:<int32>;<B<:G:a.Call<Unary>>>:<A<G>>",
         ] {
             accepts(&format!("{prelude}{body}"));
         }
         for (body, code) in [
             ("<A>:<c.Call>", "E212"),
             ("<A>:<a.Call<int32>>", "E212"),
+            ("<A<:F:c.Call<int32>>>:<F>", "E212"),
+            (
+                "<A<:F:c.Call<Unary>&c.Pure>>:<int32>;<N>:<A<Unary>>",
+                "E210",
+            ),
+            (
+                "<A<:F:c.CallMut<Unary>>>:<int32>;<N>:<A<(uint8)->int32>>",
+                "E210",
+            ),
+            ("<X>:<int32>;<A<:X,:F:c.Call<(X)->int32>>>:<X>", "B001"),
+            ("{c:1;<A<:F:c.Call<Unary>>>:<F>}", "E202"),
             ("<A>:<c.Call<Unary,Unary>>", "E212"),
             ("{c:1;<A>:<c.Call<Unary>>}", "E202"),
             ("<A<:F:Read>>:<int32>;<N>:<A<int32>>", "E210"),

@@ -81,7 +81,7 @@ impl Function {
                     name.push_str(
                         &bounds
                             .iter()
-                            .map(|bound| bound.name())
+                            .map(crate::check::documentation::capability_name)
                             .collect::<Vec<_>>()
                             .join(" & "),
                     );

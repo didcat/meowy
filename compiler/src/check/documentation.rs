@@ -310,7 +310,7 @@ pub(crate) fn spec_name(spec: &Spec) -> String {
                 .join(",")
         ),
         Spec::Meta => "core.Type".into(),
-        Spec::Capability(capability) => capability.name().into(),
+        Spec::Capability(capability) => capability_name(capability),
         Spec::Descriptor(ty) => ty.name().into(),
         Spec::Data(ty) => crate::documentation::model::type_name(ty),
         Spec::Function { params, result } => format!(
@@ -323,4 +323,21 @@ pub(crate) fn spec_name(spec: &Spec) -> String {
             crate::documentation::model::type_name(result)
         ),
     }
+}
+
+pub(in crate::check) fn capability_name(capability: &crate::foundation::Capability) -> String {
+    let crate::foundation::Capability::Call(call) = capability else {
+        return capability.name().into();
+    };
+    let params = call
+        .params
+        .iter()
+        .map(crate::documentation::model::type_name)
+        .collect::<Vec<_>>();
+    format!(
+        "{}<({})->{}>",
+        capability.name(),
+        params.join(","),
+        crate::documentation::model::type_name(&call.result)
+    )
 }

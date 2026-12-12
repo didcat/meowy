@@ -16,6 +16,28 @@ pub fn doc(case: &Case, action: &str, args: &[&str]) -> Output {
 pub const SOURCE: &str = "#!| An API for [[add]]. |!#\n#||\nAdds [[left]] and [[right]].\n```meowy run\nd:@\"debug\";d.print(5)\n```\n```output\n5\n```\n||#\nadd<int32>:(#| Left. |#left<int32>,#| Right. |#right<int32>){->left+right}";
 
 #[test]
+pub(crate) fn callable_capability_pages_show_argument_order_and_mode() {
+    let case = Case::new(
+        r#"
+c : @"core"
+<Reader> : <c.Call<(&int32, uint8) -> boolean>>
+<Handler<:F : c.CallOnce<(int8, uint32) -> string> & c.Pure>> : <int32>
+"#,
+    );
+    let path = case.path.join("site");
+    let result = doc(&case, "build", &["--output", path.to_str().unwrap()]);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let page = fs::read_to_string(path.join("index.html")).unwrap();
+    assert!(page.contains("Reader&lt;core.Call&lt;(&amp;int32,uint8)-&gt;boolean&gt;&gt;"));
+    let req = ":F : c.CallOnce&lt;(int8, uint32) -&gt; string&gt; &amp; c.Pure";
+    assert_eq!(page.matches(req).count(), 2);
+}
+
+#[test]
 pub(crate) fn checked_template_signatures_retain_each_binders_constraints() {
     let case = Case::new(
         r#"

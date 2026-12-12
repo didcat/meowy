@@ -71,6 +71,13 @@ impl Model {
     pub(self) fn template_type(&mut self, ty: &TypeExpr) -> Result<String> {
         let text = match &ty.kind {
             TypeKind::Name(name) => name.clone(),
+            TypeKind::Function { params, result } => {
+                let params = params
+                    .iter()
+                    .map(|param| self.template_type(param))
+                    .collect::<Result<Vec<_>>>()?;
+                format!("({}) -> {}", params.join(", "), self.template_type(result)?)
+            }
             TypeKind::Apply { name, args } => {
                 let args = args
                     .iter()

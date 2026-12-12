@@ -290,12 +290,15 @@ retain the three pinned callback blockers.
 Call modes and their concrete signatures have type identities. All 37
 generic, five name and 204 type-value tests and Clippy pass. Both
 profiles check aliased callable bounds, E210 for incompatible pointer
-signatures and E212 for bad arity or kind. Direct application syntax in
-binder lists and callable body checks remain gated.
+signatures and E212 for bad arity or kind. Direct applications in
+binder lists now resolve closed signatures. All five bound tests, 33
+documentation tests, the native signature page and Clippy pass. Both
+profiles accept forwarding from Call to CallOnce and retain B001 for
+signatures depending on unresolved binders.
 
 ## Next steps
 
-1. Resolve callable applications in binder lists. Check symbolic
+1. Check symbolic
    callback invocations before specialization and report E210 for
    missing capabilities.
 2. Specialize known callback arguments without losing item identity or
