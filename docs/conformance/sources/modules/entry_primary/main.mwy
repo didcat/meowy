@@ -1,0 +1,6 @@
+data : @"./data.mwy"
+debug : @"debug"
+debug.print(data.message)
+-> label : "application"
+-> data.status - 7
+debug.print("complete")

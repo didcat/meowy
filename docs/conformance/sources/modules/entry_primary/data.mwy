@@ -1,0 +1,4 @@
+@"debug".print("init")
+-> true
+-> status : 7
+-> message : "entry"

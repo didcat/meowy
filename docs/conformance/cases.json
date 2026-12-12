@@ -1573,6 +1573,29 @@
       "reference": "../reference/stdlib/memory.md#storage-and-values"
     },
     {
+      "id": "entry_result_invalid",
+      "phase": "check",
+      "source": "sources/entry_result_invalid.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E506"
+      },
+      "reference": "../reference/modules-and-ffi.md#build-settings"
+    },
+    {
+      "id": "entry_primary",
+      "phase": "run",
+      "source": "sources/modules/entry_primary/main.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "init\nentry\ncomplete\n"
+      },
+      "reference": "../reference/modules-and-ffi.md#build-settings",
+      "companions": [
+        "sources/modules/entry_primary/data.mwy"
+      ]
+    },
+    {
       "id": "module_type_completion",
       "phase": "run",
       "source": "sources/modules/module_type_completion/main.mwy",

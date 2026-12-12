@@ -292,20 +292,22 @@ The CLI checks the application primary for E506 and retrieves the
 final module binding after initialization. All 4,203 library and 948
 native tests and Clippy pass. Both profiles preserve entry spans,
 module ordering, nonzero application status and panic behavior.
+The full 635-case catalog passes in both profiles with 623 required
+cases, twelve exact B001 gaps and no failures. The new source cases
+cover invalid entry primaries and completed mixed module results.
 
 ## Next steps
 
-1. Require the invalid primary and mixed module cases in the catalog.
-   Check debug and release, refresh the coverage report and verify links.
-2. Evaluate restricted manifest records and immutable values. Check
+1. Extend the shared required-evaluation budget for materialized text,
+   then evaluate immutable manifest records and scalar values. Check
    schema names, types, supported build policy and disallowed effects.
-3. Discover the nearest manifest, apply CLI overrides and choose the
+2. Discover the nearest manifest, apply CLI overrides and choose the
    default output under the project. Preserve standalone operation and
    protect all inputs including hard links.
-4. Resolve exact alias paths and package contexts with canonical
+3. Resolve exact alias paths and package contexts with canonical
    identity, source order, confinement and cycle tests. Check local
    package facades and dependency-owned configuration.
-5. Test CLI workflows in both profiles, document the supported scope,
+4. Test CLI workflows in both profiles, document the supported scope,
    refresh coverage and run the repository gate.
 
 ## Validation
