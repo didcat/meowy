@@ -313,13 +313,14 @@ manifest tests and Clippy pass. Toolchain compatibility still needs
 the effective root policy after overrides. All eight manifest tests
 and Clippy pass with schema 1 test and editor checks, including the
 guide sample. Canonical symlink checks belong to the filesystem loader.
-The ten manifest tests and Clippy pass with gatostyle presets,
-layout categories and path overrides. Rule and selector checks remain.
+Twelve manifest tests and Clippy pass with gatostyle presets, layout
+and path overrides, including all 13 built-in rule option schemas.
+Callee selector syntax is checked. Symbol resolution needs the graph.
 
 ## Next steps
 
-1. Validate gatostyle built-in rules and custom selectors. Exercise
-   E505 for incompatible fixes, bad selectors and malformed overrides.
+1. Validate custom selectors and partial overrides, testing nested
+   combinators and E505 at the invalid option.
 2. Discover the nearest manifest, apply CLI overrides and choose the
    default output under the project. Preserve standalone operation and
    protect all inputs including hard links.

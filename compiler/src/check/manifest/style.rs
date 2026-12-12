@@ -9,7 +9,8 @@ pub(super) fn validate(fields: &Fields, scoped: bool) -> Result<()> {
             }
             "fail_on" => value.choice(&path, &["hint", "warning", "error"])?,
             "format" => layout(value.fields(&path)?)?,
-            "custom" | "rules" => {
+            "rules" => super::rules::validate(value.fields(&path)?)?,
+            "custom" => {
                 value.fields(&path)?;
             }
             "exclude" if !scoped => paths(value, &path)?,
