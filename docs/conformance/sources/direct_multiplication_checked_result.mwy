@@ -1,0 +1,21 @@
+debug : @"debug"
+
+n <int8> := -64
+saved : n * {
+    n = 9
+    -> 2
+}
+debug.print(saved)
+debug.print(n)
+
+max <uint64> : 18446744073709551615
+wide <uint64> := max
+debug.print(wide * 0)
+debug.print(wide * 1)
+debug.print("before overflow")
+debug.print(wide * {
+    wide = 1
+    debug.print(wide)
+    -> max
+})
+debug.print("unreachable")

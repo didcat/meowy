@@ -2628,6 +2628,14 @@ left maximum minus the right minimum, clipped to the result type.
 [Saved operands and runtime underflow](../../docs/conformance/sources/direct_subtraction_checked_result.mwy) ·
 [Constant subtraction overflow](../../docs/conformance/sources/direct_subtraction_constant_overflow.mwy)
 
+Direct integer `*` retains representable finite products. With an interval
+operand, the minimum and maximum of the four endpoint products give the hull
+before clipping to the declared type. This also handles `uint64` products
+above `i128::MAX`. If the independent operand domains yield no representable
+result, the normal successor becomes bottom and the operation state is retained.
+[Saved operands and runtime overflow](../../docs/conformance/sources/direct_multiplication_checked_result.mwy) ·
+[Constant multiplication overflow](../../docs/conformance/sources/direct_multiplication_constant_overflow.mwy)
+
 Direct `==` and `!=` comparisons on booleans and nullable booleans use the
 value saved at the end of each operand. Null is a third alternative. If both
 operands have the same known origin, only matching alternatives can reach the

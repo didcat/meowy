@@ -107,8 +107,8 @@ independent all-overflow inputs and conservative for missing or proof-dependent
 evidence.
 
 The LLVM 23.1.7 baseline passed all 14 groups before the multiplication changes.
-Draft multiplication fixtures match the existing P002 and E107 behavior in
-debug and release.
+The required multiplication fixtures match stdout, P002 and E107 in debug and
+release. The coverage catalog and local documentation links pass.
 
 The domain transfer now filters finite products and clips four-corner interval
 hulls. Products beyond the host intermediate saturate outside every supported
@@ -122,9 +122,8 @@ reservation. Existing missing-history fixtures explicitly omit observations.
 
 ## Next steps
 
-1. Add required P002 and E107 fixtures, regenerate conformance coverage, and
-   commit after both profiles agree. Run `make test`, then update the handoffs
-   and roadmap with actual results.
+1. Run `make test` across the completed multiplication series, then update the
+   handoffs and roadmap with the observed results.
 
 ## Validation
 
