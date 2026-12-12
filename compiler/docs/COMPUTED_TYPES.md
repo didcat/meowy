@@ -485,7 +485,8 @@ debug.print(items[2])
 ```
 
 This prints `7`. Supported operators are unary `-` and binary `+`, `-`, `*`, `/`,
-`%`. Use `bits.and`, `bits.or`, `bits.xor`, and `bits.not` for integer bit operations.
+`%`. Use `bits.and`, `bits.or`, `bits.xor`, `bits.not`, `bits.shl` and `bits.shr`
+for integer bit operations.
 Operand blocks use the surrounding expected integer width when
 available; otherwise their result is inferred. Already typed operands retain their
 widths. Context follows ordinary operand hints and left-to-right evaluation; a block
@@ -755,7 +756,7 @@ its namespace as a record.
 Local integer bindings retain their checked width and signedness through aliases,
 subsequent calculations and type queries. Supported expressions are integer literals,
 eligible names, parentheses, unary `-` and binary `+`, `-`, `*`, `/`, `%`, plus
-`bits.and`, `bits.or`, `bits.xor`, and `bits.not` calls and
+`bits.and`, `bits.or`, `bits.xor`, `bits.not`, `bits.shl`, `bits.shr` calls and
 [integer block operands](#integer-block-operands) inside required evaluation.
 They reuse the scalar checker and constant evaluator. Incompatible widths use
 E213, literal overflow E216 and invalid arithmetic E107. Negative or unrepresentable
@@ -783,17 +784,23 @@ reports E107 at the original failing expression, even through aliases. Dependenc
 work is charged transitively on each read, including cached values and repeated
 references, against the shared bootstrap bound. Independent required roots reset it.
 Extents within computed-type roots use the same eligibility checks as scratch bindings.
-In ordinary annotations the same four bit functions accept constant operands,
+In ordinary annotations the same six bit functions accept constant operands,
 including through aliases and receiver calls. For example, with
 `bits : @"bits"` and `low <uint8> : 252`, the capacity in
 `items <int32[bits.not(low)]> : [1, 2, 3]` is three. A signed `bits.not(0)`
 gives a negative capacity and reports E104. See the
 [capacity case](../../docs/conformance/sources/required_bits_capacity.mwy).
 
+A [shift in a computed capacity](../../docs/conformance/sources/required_shift_capacity.mwy)
+retains the value's width. The count has its own `usize` context. For
+example, `high <uint8> : bits.shl(129, 1)` produces two. An evaluated shift
+by eight or more bits on this value reports E108. A skipped comparison
+checks the count type without evaluating the shift.
+
 The [example](../examples/computed-types.mwy) calculates a capacity of four from an
 eligible immutable `uint8` record field. Scalar scratch produces no runtime locals, and documentation preserves
 its actual integer signature. Floating-point/text scratch and comparisons,
-shifts, mutable scratch and helper calls remain separate capabilities.
+mutable scratch and helper calls remain separate capabilities.
 
 ## Boolean scratch
 

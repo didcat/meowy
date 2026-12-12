@@ -426,7 +426,8 @@ implementation work.
 - Null, booleans, signed/unsigned 8–64-bit integers, `isize`/`usize`, float32/64,
   and borrowed literal strings. Numeric operations preserve the operand types.
 - Immutable and mutable local bindings; checked integer arithmetic, comparisons,
-  short-circuit boolean operators, and lexically resolved `bits.and/or/xor/not`.
+  short-circuit boolean operators, and lexically resolved `bits.and/or/xor/not`,
+  `bits.shl` and `bits.shr`.
   Unary operators keep their operand type before the result enters an expected
   union, preserving checked widths and boolean operations. Non-returning operands
   propagate through scalar operators while preserving evaluation order and prefixes.
@@ -618,7 +619,7 @@ without running them. Debug and release both preserve dynamic arithmetic checks.
 The initial panic runtime reports failure and exits; recoverable unwinding and
 owned-resource cleanup remain unimplemented.
 
-Dynamic integer failures report P002 with the source operator, original operands,
+Dynamic arithmetic failures report P002 with the source operator, original operands,
 integer width/signedness, numeric range and half-open source byte span. Overflow
 and a zero divisor are distinguished; signed minimum remainder by `-1` remains zero.
 For example, an `int8` addition can report:
@@ -626,6 +627,13 @@ For example, an `int8` addition can report:
 ```text
 panic[P002]: int8 + overflow (left 127, right 1; range -128..127) at bytes 14..17
 ```
+
+The [shift functions](../docs/reference/stdlib/text-and-data.md#numeric-conversions-and-shifts)
+take a `usize` count. Left shift discards high bits. Right shift extends
+the sign of a signed integer and fills with zero for an unsigned integer.
+A count at least as large as the bit width reports E108 when known at
+compile time and P007 at runtime. The panic includes the original count,
+the width and the call site.
 
 Explicit `debug.panic` streams its supplied message once, then appends its P006
 call-site byte span. If message evaluation itself panics or leaves the scope,
@@ -659,7 +667,7 @@ too small reports E103. Literal range can select a width, but no preference is g
 to a smaller capacity or a default numeric width. Pure contextual literals may wait
 for typed elements; other expressions are checked once in source order.
 Pure scalar unary/binary expressions can also constrain candidates, including
-grouped negation, arithmetic, `bits.and/or/xor/not` calls and Boolean comparisons. Their
+grouped negation, arithmetic, bit operations, shifts and Boolean comparisons. Their
 intermediate values use each candidate's exact width: `(127 + 1) - 1` cannot select
 `int8` merely because its final mathematical result is 127. Immutable scalar
 constants retain their declared types. Short circuits and the expression's original

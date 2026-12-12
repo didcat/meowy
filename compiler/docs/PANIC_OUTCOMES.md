@@ -1,6 +1,6 @@
 # Scalar panic outcomes
 
-Generated synchronous calls propagate P001, P002, P003 and P006 through explicit
+Generated synchronous calls propagate P001, P002, P003, P006 and P007 through explicit
 failure exits. The diagnostic still streams to stderr at its original evaluation
 point. A bounded, caller-owned runtime Panic also retains the code and message
 after the failing function returns, so later cleanup can preserve the original
@@ -32,7 +32,7 @@ the next integration in the [owning-HIR design](OWNING_HIR.md).
 
 The private `meowy_panic_*_v0` functions share formatting with ordinary scalar
 output. Text and formatted primitive parts append to a snapshot while streaming
-their full bytes. Arithmetic/index/capacity capture functions initialize the
+their full bytes. Arithmetic, shift, index and capacity capture functions initialize the
 appropriate code, retain original operands and source spans, finish the existing
 diagnostic line, and return. Legacy terminating helpers remain available for the
 older native boundary but are not called by new source lowering.
@@ -63,7 +63,7 @@ library contract.
 Generated native probes call actual source-lowered code, copy its returned panic,
 reset the original snapshot, then unwind armed callbacks through the
 [cleanup bridge](../../runtime/GENERATED_CLEANUP.md). Debug/release cases check reverse
-drop order and exact P008 diagnostics with the original P001/P002/P003/P006 cause.
+drop order and exact P008 diagnostics with the original P001/P002/P003/P006/P007 cause.
 Additional probes check result publication only on success, complete-cause cleanup
 after an abandoned message, primitive/union/primary formatting and UTF-8 truncation
 with full stderr preservation. A recursive source regression verifies that failure

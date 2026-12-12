@@ -218,8 +218,8 @@ mapped sites and cleanup propagation. Links and catalog validation pass.
 
 ## Next steps
 
-1. Update the compiler and panic outcome documentation, then run the
-   complete gate on the 587-case catalog.
+1. Finish `make test` on the 587-case catalog and record the qualified scope.
+   The 4,112 library and 927 native tests passed. Conformance is running.
 
 ## Validation
 
