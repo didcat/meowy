@@ -38,8 +38,9 @@ checks local declaration links while the construction scope is active.
 
 Known `debug.print` and `debug.panic` calls in evaluated positions report E219,
 including calls through resolved aliases and calls after a primary emission.
-The checker does not execute them. This is a narrow effect check; source helper
-purity and transitive call analysis are not implemented by this slice.
+The checker does not execute them. The separate
+[callback purity checks](#callbacks-and-scalar-captures) do not enable
+general function calls in required evaluation.
 
 [Numeric bindings](NUMBERS.md) use the same lexical scopes, eligibility checks and
 fixed types in required evaluation. `10.4` reads field `4` when `10` is bound;
@@ -119,8 +120,8 @@ Type arguments and the instantiated signature share the
 [type construction budget](../../docs/conformance/sources/generic_function_budget.mwy)
 on every call, including reuse of a previous specialization.
 
-Callable constraints, captures, arbitrary calls and general control
-flow in template bodies remain open. Some complex inputs after a
+Arbitrary calls and general control flow in template bodies remain
+open. Some complex inputs after a
 non-returning argument need explicit type arguments.
 
 ## Copying and transfer constraints
@@ -158,6 +159,54 @@ An unsatisfied requirement reports E210.
 These checks do not start tasks. Partial moves from generic records,
 exclusive arguments with aggregate results and source task execution
 remain outside this subset.
+
+## Callbacks and scalar captures
+
+Direct generic functions can call a known function item, immutable
+pointer or local closure through a concrete signature. A read-only
+closure copies supported outer values once when it is created.
+
+```meowy
+core : @"core"
+<Unary> : <(int32) -> int32>
+apply<:F : core.Call<Unary> & core.Pure><int32> : (f <&F>, n <int32>) {
+    -> f(n)
+}
+
+offset := 7
+add : (n <int32>) { -> n + offset }
+offset = 20
+@"debug".print(apply(&add, 3))
+```
+
+This prints `10`. The stored copy of `offset` remains `7`. The compiler
+stores integers, floats, booleans, literal strings and null inline.
+[Nested callbacks](../../docs/conformance/sources/closure_nested_snapshots.mwy)
+retain the earlier closure's saved values. Reading a captured binding at
+creation still requires [borrow access](../../docs/conformance/sources/closure_capture_conflict.mwy).
+
+The checker validates the callback signature and the access allowed by
+`core.Call`, `core.CallMut` or `core.CallOnce` at declaration time. A
+shared callback reference requires `Call`. An owned argument can be
+consumed with `CallOnce`. A `CallMut` requirement alone cannot authorize
+a shared call. Mutable environments and mutable pointer bindings remain
+unsupported.
+
+An unannotated alias retains the function item's identity. An exact
+[pointer annotation](../../docs/conformance/sources/callback_pointer_order.mwy)
+on a non-capturing item erases its purity proof. A
+[capturing function](../../docs/conformance/sources/closure_pointer_conversion.mwy)
+cannot convert to a plain pointer. The checker follows direct calls
+through [recursive groups](../../docs/conformance/sources/callback_pure_recursive.mwy).
+Local scratch and checked arithmetic are compatible with `core.Pure`.
+Debug output, explicit panic and writes through caller references are
+effects. A [transitive effect](../../docs/conformance/sources/callback_transitive_output.mwy)
+fails the purity requirement with E210.
+
+Dynamic callback selection, reference and owner captures, returning
+closures, and signatures that depend on uninstantiated binders remain
+open. A [type-only use](../../docs/conformance/sources/closure_type_only.mwy)
+of an outer value requires no runtime capture.
 
 ## Parameterized type constructors
 
@@ -588,7 +637,7 @@ are compile-time values with no runtime locals, HIR statements or functions. Sel
 documentation retains the declared widths and resulting constructed type signatures.
 
 Eligible local/field/module inputs work in function-scoped required blocks without
-allowing runtime captures. Checking/building remain silent and preserve eager module
+requiring runtime captures. Checking/building remain silent and preserve eager module
 initialization, including failures behind skipped required reads. Float/text results,
 mutable scratch and non-scalar operand results remain unsupported.
 Scalar result blocks do not accept named field emissions.
@@ -911,7 +960,7 @@ limits remain. These bootstrap checks do not qualify the full-language E220 coun
 
 Record scratch works inside nested type/scalar blocks, matcher bodies and function-scoped
 required reads. Normal lexical shadowing and scope exit apply. Documentation retains the
-record shape and scalar widths. Required aliases do not enable ordinary runtime captures,
+record shape and scalar widths. Required aliases do not enable record captures,
 and checking/building never execute initialization or remove runtime startup failures.
 
 Unannotated record construction, mutable scratch, borrowed fields and whole-module
@@ -1006,7 +1055,7 @@ A boolean-only module can be read by name. A module with named fields needs a bo
 annotation in required scratch, for example `enabled <boolean> : flags`. Unannotated
 module aliases and type queries preserve the complete module identity. Eligible reads
 work across function scopes and through function-local imports without permitting
-ordinary runtime captures. Checking/building never execute module initialization.
+runtime module storage captures. Checking/building never execute module initialization.
 
 Evaluated runtime parameters and effectful inputs remain unavailable. Mutable scratch
 and helper calls remain separate. Names such as `true` and `false` follow ordinary
@@ -1369,7 +1418,7 @@ unavailable; declared record aliases can retain known error evidence.
 
 Direct required paths have a named local record or file-module root, optionally grouped.
 Nested paths and copied subrecords preserve checked type/member identity. Eligible lexical leaves
-may be used inside functions without enabling ordinary runtime captures. Qualified
+may be used inside functions without capturing the containing record. Qualified
 type identities such as `core.int32` retain their separate behavior.
 
 Reference projections, inline roots, other leaf kinds, empty records and non-unit
@@ -1406,7 +1455,7 @@ The existing 256-total-field and 32-record-level bounds include boolean fields.
 Named exported records and record-derived composed exports retain boolean leaf paths
 through facades. Direct named boolean exports retain scalar source identities and work.
 Required boolean scratch can read these leaves without making them integer extents.
-Ordinary runtime captures remain unavailable.
+Runtime capture of module storage remains unavailable.
 
 ### Conditional record initializers
 
@@ -1704,8 +1753,8 @@ native execution. Declared shapes retain source errors on unreachable paths;
 unannotated unreachable shapes can still lose field identity.
 
 Conditional module exports and inline required import roots remain outside this slice.
-Annotated or mutable ordinary module-identity aliases retain their existing restrictions. Ordinary runtime captures remain unavailable; a type-only
-use does not grant runtime access.
+Annotated or mutable ordinary module-identity aliases retain their existing restrictions.
+A type-only use does not grant runtime access to module storage.
 
 ## Explicit limits
 

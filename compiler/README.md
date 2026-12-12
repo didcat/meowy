@@ -432,6 +432,9 @@ implementation work.
 - [Copying and transfer constraints](docs/COMPUTED_TYPES.md#copying-and-transfer-constraints)
   on generic aliases and direct functions, including field reads from
   borrowed records and checked copies through references.
+- [Callbacks and scalar captures](docs/COMPUTED_TYPES.md#callbacks-and-scalar-captures)
+  with concrete signatures, immutable pointer aliases, creation-time
+  snapshots and transitive purity checks for known functions.
 - Null, booleans, signed/unsigned 8–64-bit integers, `isize`/`usize`, float32/64,
   and borrowed literal strings. Numeric operations preserve the operand types.
 - Immutable and mutable local bindings; checked integer arithmetic, comparisons,
@@ -655,7 +658,8 @@ source-level recovery, task unwinding and release panic artifacts remain unimple
 
 Unavailable constructs report **B001**, including slices, named list positions,
 reference/owned list elements, other collection APIs, non-scalar exclusive borrows,
-borrows of owned temporary storage, capturing closures, callable constraints,
+borrows of owned temporary storage, mutable closure environments,
+runtime pointer selection, callback signatures depending on generic parameters,
 type helpers beyond the supported constructors, imports beyond the foundational
 bootstrap modules, borrowed emitted-alias
 writes to published result owners enclosing an inner Restart, addresses/field writes

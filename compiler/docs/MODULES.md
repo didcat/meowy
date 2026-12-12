@@ -40,8 +40,9 @@ Named top-level function emissions now export the existing checked function iden
 
 Parameters and results must be annotated. Missing result/signature annotations
 report E214. Definitions can call private helpers and recurse using ordinary
-function rules. Imported calls and immutable aliases reuse the original function ID;
-no function pointers, closures or callable record storage are introduced.
+function rules. Imported calls and unannotated aliases reuse the original
+function item. Local [callbacks and scalar captures](COMPUTED_TYPES.md#callbacks-and-scalar-captures)
+can use these items.
 
 A facade can re-export an existing function under a fresh name with its complete
 function-type annotation:
@@ -56,8 +57,9 @@ An explicitly annotated export can expose a private function whose result was
 inferred internally. An existing local name still cannot be redeclared (E203).
 Data and function exports share the value namespace; repeated exports and conflicts
 introduced by unnamed record emissions report E205. Unreachable data emissions
-retain their existing behavior. Function equality remains E222; canonical identity
-is preserved internally through imports and typed re-exports.
+retain their existing behavior. Function equality remains E222. The
+checker retains the direct call target through typed re-exports. A full
+pointer annotation erases the function item's purity proof.
 
 Only unconditional top-level function exports are supported. Nested or matcher-arm
 exports remain gated. Private helper names are not visible through an import.
@@ -95,8 +97,9 @@ Aliases remain transparent: record field order is normalized, permissions remain
 part of the type, and aliases of one primitive/record type remain interchangeable.
 Existing nominal foundation types retain their original identity; exporting an alias
 does not make them constructible as lookalike records. No wrapper or layout change
-is introduced. Supported callable-signature aliases can annotate function re-exports;
-this does not enable stored function pointers.
+is introduced. Supported callable-signature aliases can annotate function
+re-exports and immutable local pointers. Dynamic selection and storing
+function pointers inside aggregates remain unsupported.
 
 Existing computed type values still work, for example
 `token : <geometry.Point>; -> <PublicPoint> : token`. Qualified type references use the

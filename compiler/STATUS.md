@@ -308,12 +308,14 @@ Type-only outer reads now use required lookup and add no hidden parameters.
 All seven capture, 37 query and 204 type-value tests and Clippy pass.
 The 633-case catalog and links validate. The required pointer case
 prints `7` without evaluating `(n / 0)<>` in both profiles.
+The [documented callback](docs/COMPUTED_TYPES.md#callbacks-and-scalar-captures)
+prints `10` in debug and release.
 
 ## Next steps
 
-1. Update the supported callback examples in `docs/COMPUTED_TYPES.md`
-   and the pointer and capture limits in `README.md` and `docs/MODULES.md`.
-2. Execute the updated example and run the complete repository gate.
+1. Run the complete repository gate for callable constraints and captures.
+2. Review `modules-and-ffi.md`, `packages-and-builds.md` and CLI entry
+   selection for the next project-loading work.
 
 ## Validation
 
