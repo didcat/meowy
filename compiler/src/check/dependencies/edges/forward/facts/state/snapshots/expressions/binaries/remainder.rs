@@ -2,6 +2,8 @@ use super::super::super::capture::tests::capture;
 use super::*;
 use crate::check::dependencies::ScalarKind;
 
+mod projected;
+
 #[test]
 pub(crate) fn checked_remainder_uses_saved_operands_across_right_operand_writes() {
     for (ty, dividend, divisor, rem) in

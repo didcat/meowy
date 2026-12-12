@@ -168,12 +168,24 @@ full declared result domain. Independent finite inputs with no quotient keep
 projection and operation histories and make the normal successor bottom.
 Missing or proof-dependent failure evidence leaves the result unavailable.
 
+## Projected checked integer remainder
+
+Qualification requires saved primaries in operand order. Finite pairs yield
+remainders with the dividend's sign and zero for signed minimum `% -1`.
+An interval operand gives the full declared result domain. Independent finite
+inputs with only zero divisors make the normal successor bottom and retain
+the projection and operation histories. The host tools match the LLVM 23.1.7
+bootstrap pin.
+
+Projected remainder enters the shared checked path. The saved operand,
+signed minimum, interval and zero-divisor tests passed. All 696 scalar fact
+tests, formatting and Clippy passed.
+
 ## Next steps
 
-1. Qualify projected checked integer remainder in `effects/binaries.rs` and
-   the binary snapshot path. Verify saved primaries in operand order, the
-   dividend's sign, signed minimum `% -1`, zero divisors and full declared
-   domains for interval inputs. Check P002 conformance in debug and release.
+1. Verify and commit the P002 fixture with signed minimum `% -1` and a zero
+   divisor in debug and release, with conformance coverage. Run `make test` and
+   record the results in the roadmap and handoffs.
 
 ## Validation
 

@@ -4,8 +4,8 @@
 
 ## Active work
 
-Projected checked integer remainder is the next compiler slice. Its completion
-criteria are in the [compiler handoff](compiler/STATUS.md#next-steps).
+Projected checked integer remainder is active. Its completion criteria and
+plan are in the [compiler handoff](compiler/STATUS.md#projected-checked-integer-remainder).
 
 ## Project handoff
 

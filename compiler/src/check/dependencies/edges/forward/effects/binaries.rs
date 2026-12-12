@@ -62,9 +62,7 @@ impl Observed {
     }
 
     pub(in super::super) fn checked_integer(&self) -> Option<ScalarKind> {
-        if !matches!(self.op, "+" | "-" | "*" | "/" | "%")
-            || self.op == "%" && self.plan.primary != [false; 2]
-        {
+        if !matches!(self.op, "+" | "-" | "*" | "/" | "%") {
             return None;
         }
 

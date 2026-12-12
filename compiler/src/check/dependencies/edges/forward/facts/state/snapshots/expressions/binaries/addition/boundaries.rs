@@ -230,8 +230,8 @@ pub(crate) fn checked_arithmetic_observations_exclude_unsupported_and_stopped_fo
         "row:{->7.0;->tag:true};row/2.0",
         "row:{->2;->tag:=true};7/row",
         r#"stop<never>:(){@"debug".panic("stop")};7/stop()"#,
-        "row:{->7;->tag:true};row%3",
-        "row:{->3;->tag:true};7%row",
+        "row:{->7;->tag:\"cat\"};row%3",
+        "row:{->3;->tag:=true};7%row",
         r#"stop<never>:(){@"debug".panic("stop")};7%stop()"#,
     ] {
         let (checker, _, _, snapshots) = capture(source);
