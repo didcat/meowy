@@ -4,8 +4,7 @@
 
 ## Active work
 
-The compiler is extending required evaluation to integer bit operations in
-ordinary list capacities.
+The compiler is implementing checked integer shifts for the standard library.
 [Compiler handoff](compiler/STATUS.md#next-steps)
 
 The target is at least 80% of the full v0.0.1 scope, including libraries,
@@ -36,10 +35,10 @@ define the remaining scope.
 
 ## Verification
 
-`make test LOG_DIR=build/verification-labeled-inline-primary-widths` passed all
-14 groups on LLVM 23.1.7. It passed 4,096 library tests, 925 native tests and 86
+`make test LOG_DIR=build/verification-bit-capacities` passed all
+14 groups on LLVM 23.1.7. It passed 4,098 library tests, 925 native tests and 86
 Python tests.
 The runtime passed 100 regular cases plus subprocess probes in each of debug,
-release and sanitizer builds. In debug and release, 559 required conformance
-cases passed, 21 pinned gaps remained and zero failed. Two gaps track integer
+release and sanitizer builds. In debug and release, 563 required conformance
+cases passed, 20 pinned gaps remained and zero failed. Two gaps track integer
 guard proof queries.

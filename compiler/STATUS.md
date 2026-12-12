@@ -200,28 +200,41 @@ width hint when the parent has no direct primary.
 ## Bit operations in list capacities
 
 The extent form check recognizes resolved bit functions and checks receivers
-and arguments against the ordinary input rules. The unchanged
-`required_bits_extent` fixture passed in both profiles before and after
-promotion. All eight bit tests and 18 tests matching `extent` pass, including
-exact budgets and rejection of effectful inputs. The catalog, links and
-all five `required_bits_` cases pass, including receiver calls, checked
-overflow and negative capacities in both profiles.
+and arguments against the ordinary input rules. Source cases cover aliases,
+receiver calls, checked overflow and negative capacities. Direct block and
+user function operands remain outside ordinary extent evaluation.
+
+## Integer shifts
+
+Implement [the bit shift contract](../docs/reference/stdlib/text-and-data.md#numeric-conversions-and-shifts)
+for signed and unsigned operands. Preserve the value width, use a separate
+`usize` count, discard high bits on left shift and sign-extend signed right
+shifts. A known excessive count reports E108. A dynamic one must report P007
+with the width, original count and source site in both profiles.
 
 ## Next steps
 
-1. Run the repository gate across all 583 cases and update the trackers.
+1. Add guarded LLVM lowering and panic capture. Test native HIR for all
+   widths, including counts above 255.
+2. Qualify checked binary metadata and constant folding with separate value
+   and count types. Test exact signatures and invalid counts.
+3. Resolve both functions through the bit registry and check calls, aliases,
+   dispatch and required expressions. Test widths, diagnostics and work limits.
+4. Add native source cases for values, static errors and runtime failure,
+   update the compiler documentation and run the complete gate.
 
 ## Validation
 
-The prior gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,096 library tests, 925 native tests and 86 Python tests. The
-catalog validates 580 fixtures and 37 reference records. In debug and release,
-559 required cases passed with 21 pinned gaps and zero failures. The integer
+The list capacity gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
+It passed 4,098 library tests, 925 native tests and 86 Python tests. The
+catalog validates 583 fixtures and 37 reference records. In debug and release,
+563 required cases passed with 20 pinned gaps and zero failures. The integer
 guard proof queries are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
 unary scalar analysis, binary bitwise analysis, direct and projected checked
-integer arithmetic, and inline primary width inference await human review.
+integer arithmetic, inline primary width inference and bit calls in list
+capacities await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
