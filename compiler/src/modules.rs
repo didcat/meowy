@@ -1,5 +1,8 @@
 mod discover;
+mod input;
 mod load;
+
+pub(crate) use input::{manifest, read};
 
 use crate::ast::{Block, Expr, ExprKind, Span, Stmt, StmtKind};
 use crate::diagnostic::Diagnostic;

@@ -2,8 +2,7 @@ use super::{Failure, File, Graph, MAX_BYTES, MAX_DEPTH, MAX_EDGES, MAX_FILES, MA
 use crate::ast::Span;
 use crate::diagnostic::Diagnostic;
 use std::collections::BTreeMap;
-use std::fs::{self, File as Input};
-use std::io::Read;
+use std::fs;
 use std::path::{Path, PathBuf};
 
 pub(crate) struct Loader {
@@ -25,7 +24,7 @@ impl Loader {
             },
             ids: BTreeMap::new(),
             active: Vec::new(),
-            context: manifest(entry),
+            context: entry.parent().and_then(super::manifest),
             bytes: 0,
             edges: 0,
         }
@@ -137,7 +136,7 @@ impl Loader {
             return Err(error("target is not a regular file".into()));
         }
         if target.file_name().is_some_and(|name| name == "mod.mwy")
-            || manifest(&target) != self.context
+            || target.parent().and_then(super::manifest) != self.context
         {
             return Err(file.failure(Diagnostic::unsupported(
                 "file imports across package manifest contexts",
@@ -148,44 +147,16 @@ impl Loader {
     }
 
     pub(crate) fn read(&self, id: usize, path: &Path, span: Span) -> Result<String, Failure> {
-        let mut bytes = Vec::new();
-        Input::open(path)
-            .and_then(|file| file.take((MAX_SOURCE + 1) as u64).read_to_end(&mut bytes))
-            .map_err(|err| {
-                self.graph.files[id].failure(Diagnostic::new(
-                    "E501",
-                    format!("cannot read imported file {}: {err}", path.display()),
-                    span,
-                ))
-            })?;
-        if bytes.len() > MAX_SOURCE {
-            return Err(self.graph.files[id].failure(Diagnostic::unsupported(
-                "file-module source budget exhausted",
-                span,
-            )));
-        }
-        String::from_utf8(bytes).map_err(|error| {
-            let utf8 = error.utf8_error();
-            Failure {
-                path: path.to_owned(),
-                source: String::new(),
-                errors: vec![Diagnostic::new(
-                    "E001",
-                    "source contains invalid UTF-8",
-                    Span::new(
-                        utf8.valid_up_to(),
-                        utf8.valid_up_to() + utf8.error_len().unwrap_or(1),
-                    ),
-                )],
+        super::read(path).map_err(|mut error| {
+            if error.code == "E001" {
+                return Failure {
+                    path: path.to_owned(),
+                    source: String::new(),
+                    errors: vec![error],
+                };
             }
+            error.span = span;
+            self.graph.files[id].failure(error)
         })
     }
-}
-
-pub(crate) fn manifest(path: &Path) -> Option<PathBuf> {
-    path.parent()
-        .into_iter()
-        .flat_map(Path::ancestors)
-        .map(|dir| dir.join("mod.mwy"))
-        .find(|path| path.exists())
 }

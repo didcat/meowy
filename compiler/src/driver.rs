@@ -270,58 +270,30 @@ pub(crate) fn execute(opts: &Options) -> i32 {
             return 1;
         }
     };
-    if !opts.standalone {
-        for dir in entry.parent().into_iter().flat_map(Path::ancestors) {
-            let manifest = dir.join("mod.mwy");
-            if manifest.exists() {
-                report(
-                    opts,
-                    "",
-                    &Diagnostic::unsupported(
-                        format!(
-                            "project manifest {} (use --standalone only when intentionally checking an isolated source)",
-                            manifest.display()
-                        ),
-                        Span::default(),
-                    ),
-                );
-                return 1;
-            }
-        }
+    if !opts.standalone
+        && let Some(manifest) = entry.parent().and_then(crate::modules::manifest)
+    {
+        report(
+            opts,
+            "",
+            &Diagnostic::unsupported(
+                format!(
+                    "project manifest {} (use --standalone only when intentionally checking an isolated source)",
+                    manifest.display()
+                ),
+                Span::default(),
+            ),
+        );
+        return 1;
     }
-    let bytes = match fs::read(&entry) {
-        Ok(bytes) => bytes,
-        Err(err) => {
-            report(
-                opts,
-                "",
-                &Diagnostic::new(
-                    "E501",
-                    format!("cannot read source: {err}"),
-                    Span::default(),
-                ),
-            );
-            return 1;
-        }
-    };
-    let source = match std::str::from_utf8(&bytes) {
+    let input = match crate::modules::read(&entry) {
         Ok(source) => source,
-        Err(err) => {
-            report(
-                opts,
-                "",
-                &Diagnostic::new(
-                    "E001",
-                    "source contains invalid UTF-8",
-                    Span::new(
-                        err.valid_up_to(),
-                        err.valid_up_to() + err.error_len().unwrap_or(1),
-                    ),
-                ),
-            );
+        Err(error) => {
+            report(opts, "", &error);
             return 1;
         }
     };
+    let source = input.as_str();
     if matches!(opts.action, Action::DocCheck | Action::DocBuild) {
         return crate::documentation::execute(opts, source, &entry);
     }

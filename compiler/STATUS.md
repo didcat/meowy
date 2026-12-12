@@ -298,6 +298,9 @@ cover invalid entry primaries and completed mixed module results.
 Materialized UTF-8 bytes share the required evaluation counters.
 Six budget, 204 type-value and 37 query tests and Clippy pass, including
 the exact byte limit, atomic failure and active helper spans.
+Entry and module reads now use one bounded UTF-8 reader. Nearest
+manifest lookup retains broken links for diagnosis. All 37 module,
+nine native CLI and 21 file graph tests and Clippy pass.
 
 ## Next steps
 
