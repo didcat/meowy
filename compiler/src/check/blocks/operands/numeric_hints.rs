@@ -1,5 +1,5 @@
-use crate::ast::{self, ExprKind, StmtKind, TypeKind};
-use crate::check::{Checker, Spec, Value};
+use crate::ast::{self, ExprKind, StmtKind};
+use crate::check::{Checker, Value, generics::TypeHint};
 use crate::foundation::{BitOp, Item, Module};
 use crate::hir::Type;
 use std::collections::BTreeMap;
@@ -75,7 +75,9 @@ impl Checker {
                     let hint = if matches!(value.kind, ExprKind::Function { .. }) {
                         None
                     } else if let Some(ty) = ty {
-                        self.inline_type_hint(ty, &types).map(Hint::Data)
+                        self.inline_type_hint(&[], ty, &types)
+                            .and_then(TypeHint::data)
+                            .map(Hint::Data)
                     } else {
                         self.inline_hint(value, &values, &types)
                     };
@@ -84,8 +86,10 @@ impl Checker {
                 StmtKind::Forward { name, .. } => {
                     values.insert(name.as_str(), None);
                 }
-                StmtKind::TypeAlias { name, ty, .. } => {
-                    types.insert(name.as_str(), self.inline_type_hint(ty, &types));
+                StmtKind::TypeAlias {
+                    name, params, ty, ..
+                } => {
+                    types.insert(name.as_str(), self.inline_type_hint(params, ty, &types));
                 }
                 _ => (),
             }
@@ -99,7 +103,7 @@ impl Checker {
         stmt: &ast::Stmt,
         target: Option<&str>,
         values: &BTreeMap<&str, Option<Hint>>,
-        types: &BTreeMap<&str, Option<Type>>,
+        types: &BTreeMap<&str, Option<TypeHint>>,
         primary: &mut Option<Type>,
     ) -> Option<bool> {
         match &stmt.kind {
@@ -132,32 +136,28 @@ impl Checker {
 
     pub(self) fn inline_type_hint(
         &self,
+        params: &[ast::Binder],
         expr: &ast::TypeExpr,
-        types: &BTreeMap<&str, Option<Type>>,
-    ) -> Option<Type> {
-        let TypeKind::Name(name) = &expr.kind else {
-            return None;
-        };
-        if let Some(hint) = types.get(name.as_str()) {
-            return hint.clone();
-        }
-
-        let Spec::Data(ty) = self
-            .scopes
-            .iter()
-            .rev()
-            .find_map(|scope| scope.types.get(name))?
-        else {
-            return None;
-        };
-        Some(ty.clone())
+        types: &BTreeMap<&str, Option<TypeHint>>,
+    ) -> Option<TypeHint> {
+        TypeHint::resolve(params, expr, |name| {
+            if let Some(hint) = types.get(name) {
+                return hint.clone();
+            }
+            let spec = self
+                .scopes
+                .iter()
+                .rev()
+                .find_map(|scope| scope.types.get(name))?;
+            TypeHint::from_spec(spec)
+        })
     }
 
     pub(self) fn inline_value_hint(
         &self,
         expr: &ast::Expr,
         values: &BTreeMap<&str, Option<Hint>>,
-        types: &BTreeMap<&str, Option<Type>>,
+        types: &BTreeMap<&str, Option<TypeHint>>,
     ) -> Option<Type> {
         match self.inline_hint(expr, values, types)? {
             Hint::Data(ty) => Some(ty),
@@ -169,7 +169,7 @@ impl Checker {
         &self,
         expr: &ast::Expr,
         values: &BTreeMap<&str, Option<Hint>>,
-        types: &BTreeMap<&str, Option<Type>>,
+        types: &BTreeMap<&str, Option<TypeHint>>,
     ) -> Option<Hint> {
         let expr = ungroup(expr);
         let ty = match &expr.kind {
@@ -178,7 +178,7 @@ impl Checker {
                 ty,
                 predicate: false,
                 ..
-            } => self.inline_type_hint(ty, types),
+            } => self.inline_type_hint(&[], ty, types)?.data(),
             ExprKind::Unary { op, value } if op == "-" => self
                 .inline_value_hint(value, values, types)
                 .map(|ty| Self::primary_type(&ty)),

@@ -249,8 +249,9 @@ An expanding record hits E220 at the type node limit.
 
 Unused templates now check known type names in data positions. All nine
 generic tests pass, including E211, E223, the 64-level alias chain,
-E220 for expansion and scope restoration. A locally annotated
-generic integer in an inline primary reports E207 beside a literal.
+E220 for expansion and scope restoration. Inline alias hints now select
+a known primary or follow a parameter through declared argument positions.
+All 13 scalar record tests, nine alias tests and Clippy pass.
 Helpers retain named applications and qualified type names in their
 definition scope. All 203 computed type tests pass, including nested
 substitution, shadowing, arity and skipped calls. Function generics and
@@ -258,10 +259,9 @@ constraints remain separate.
 
 ## Next steps
 
-1. Integrate generic applications with inline width hints. Check lexical
-   parameter selection and avoid executing computed arguments during lookup.
-2. Verify exported applications and declaration-site documentation.
-3. Add reference-linked source cases and documentation. Regenerate coverage
+1. Verify exported applications and declaration-site documentation.
+   Preserve binder links and symbolic field types across different uses.
+2. Add reference-linked source cases and documentation. Regenerate coverage
    and run `make test` across the complete series.
 
 ## Validation

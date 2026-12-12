@@ -5,12 +5,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 mod applications;
+mod hints;
+
+pub(super) use hints::TypeHint;
 
 pub(crate) struct Alias {
     pub(super) params: Vec<Binder>,
     pub(self) body: TypeExpr,
     pub(self) types: BTreeMap<String, Spec>,
     pub(self) depth: usize,
+    pub(self) hint: Option<TypeHint>,
 }
 
 impl Alias {
@@ -60,8 +64,12 @@ impl Checker {
                     body: ty.clone(),
                     types: BTreeMap::new(),
                     depth: 1,
+                    hint: None,
                 };
                 checker.alias_body(&template.body, &names, &mut template.types, false)?;
+                template.hint = TypeHint::resolve(params, ty, |name| {
+                    TypeHint::from_spec(template.types.get(name)?)
+                });
                 template.depth = template
                     .types
                     .values()

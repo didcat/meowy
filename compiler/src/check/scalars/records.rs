@@ -44,6 +44,28 @@ pub(crate) fn inline_bit_calls_resolve_widths_without_using_shift_counts() {
 }
 
 #[test]
+pub(crate) fn inline_generic_hints_follow_only_the_selected_primary_argument() {
+    for source in [
+        "<Id<:T>>:<T>;x:10+{n<Id<int8>>:7;->n};check<int8>:x",
+        "x:10+{<Id<:T>>:<T>;n<Id<int8>>:7;->n};check<int8>:x",
+        "<Pick<:X,:Y>>:<Y>;x:10+{n<Pick<int16,uint8>>:7;->n};check<uint8>:x",
+        "<Pick<:X,:Y>>:<Y>;<Rev<:X,:Y>>:<Pick<Y,X>>;x:10+{n<Rev<int8,uint16>>:7;->n};check<int8>:x",
+        "<Box<:T>>:<{-><T>;tag<boolean>}>;x:10+{b<Box<int8>>:{->7;->tag:true};->b};check<int8>:x",
+        "<T>:<int8>;<Fix<:X>>:<T>;x:10+{<T>:<int32>;n<Fix<T>>:7;->n};check<int8>:x",
+        "<Id<:T>>:<T>;x:1.0+{n<float32>:2.0;->n~<Id<float32>>};check<float32>:x",
+        "<Id<:T>>:<T>;x:1+{<Id<:T>>:<uint16>;n<Id<int8>>:7;->n};check<uint16>:x",
+    ] {
+        accepts(source);
+    }
+    rejects("<Id<:T>>:<T>;x:128+{n<Id<int8>>:7;->n}", "E216");
+    rejects("<Id<:T>>:<T>;x:128+{n<Id<int8,uint8>>:7;->n}", "E212");
+    rejects(
+        "<Id<:T>>:<T>;x:1+{n<Id<({bad:1/0;-><int8>})>>:7;->n}",
+        "E107",
+    );
+}
+
+#[test]
 pub(crate) fn inline_right_primary_hints_preserve_default_and_explicit_types() {
     accepts("result:20+{->7;->tag:false};check<int32>:result");
     accepts("n<int8>:4;result:20+{n:7;->n;->tag:false};check<int32>:result");
