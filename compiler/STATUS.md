@@ -328,16 +328,21 @@ changed selectors are E503 without lock writes. The version command
 reports the compiler selected by Cargo. Ten native CLI tests, Clippy
 and documentation links pass. An empty runtime PATH still reports
 Rust 1.100.1 and LLVM 23.1.7, matching this build.
+The version command recognizes a descriptor beside an installed
+`bin/meowy` tree. Nine artifact tests, ten CLI tests and Clippy pass.
+A relocated debug compiler reported the independently calculated
+descriptor digest. A wrong compiler digest failed with E507. This
+checks inventory integrity only. Host glibc 2.44 does not establish
+the 2.31 baseline.
 
 ## Next steps
 
-1. Read schema 1 distribution records and validate inventory paths,
-   byte sizes, digests and exact release identity. Reject mismatched
-   locks with E507 before checking any dependent source.
-2. Resolve the selected toolchain from the executable, provide
-   bootstrap identity without changing versions and assemble and
-   verify a local offline bundle. Keep host tests distinct from the
-   Linux 5.4 and glibc 2.31 qualification.
+1. Bind locks to verified version and descriptor bytes. Expose a
+   separate development-toolchain identity for unbundled builds.
+   Test mismatches before application checking and protect the lock.
+2. Resolve bundle tools and a closed sysroot relative to the
+   installed compiler. Assemble a local bootstrap offline. Exercise
+   relocation, changed inputs and deterministic reconstruction.
 3. Verify the selected distribution and exact local Git object store.
    Check the whole tree, reject escaping paths and resolve transitive
    requests under the root lock before loading application code.

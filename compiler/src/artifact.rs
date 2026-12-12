@@ -1,3 +1,4 @@
+pub(crate) mod distribution;
 pub(crate) mod lock;
 pub(crate) mod record;
 

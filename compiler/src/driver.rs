@@ -77,6 +77,29 @@ pub(crate) struct Options {
     pub(crate) example_timeout: u64,
 }
 
+pub(crate) fn version() -> i32 {
+    let installed = std::env::current_exe()
+        .map_err(|err| err.to_string())
+        .and_then(|exe| crate::artifact::distribution::installed(&exe));
+    let (release, identity) = match installed {
+        Ok(Some(value)) => (value.version, value.digest),
+        Ok(None) => (
+            concat!(env!("CARGO_PKG_VERSION"), "-bootstrap").to_owned(),
+            "host toolchain".into(),
+        ),
+        Err(err) => {
+            eprintln!("error[E507]: {err}");
+            return 1;
+        }
+    };
+    println!(
+        "meowy {release} (Rust {}, LLVM {}, {TARGET}, {identity})",
+        env!("MEOWY_RUST_VERSION"),
+        env!("MEOWY_LLVM_VERSION")
+    );
+    0
+}
+
 pub fn run(args: Vec<OsString>) -> i32 {
     if args.is_empty()
         || args
@@ -95,13 +118,7 @@ pub fn run(args: Vec<OsString>) -> i32 {
         return 0;
     }
     if args.len() == 1 && args[0] == "--version" {
-        println!(
-            "meowy {}-bootstrap (Rust {}, LLVM {}, {TARGET}, host toolchain)",
-            env!("CARGO_PKG_VERSION"),
-            env!("MEOWY_RUST_VERSION"),
-            env!("MEOWY_LLVM_VERSION")
-        );
-        return 0;
+        return version();
     }
     if args
         .iter()
