@@ -281,6 +281,7 @@ pub(crate) fn version_reports_build_inputs_without_probing_the_runtime_path() {
         concat!("Rust ", env!("MEOWY_RUST_VERSION")),
         concat!("LLVM ", env!("MEOWY_LLVM_VERSION")),
         meowy::driver::TARGET,
+        "sha256:",
     ] {
         assert!(text.contains(expected), "{text}");
     }

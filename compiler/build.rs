@@ -50,6 +50,85 @@ pub(crate) fn archive(dir: &Path, name: &str, object: &Path) -> PathBuf {
     path
 }
 
+pub(crate) fn host_inputs(dir: &Path) {
+    let mut files = std::collections::BTreeMap::new();
+    for (name, tool) in [("clang", CLANG), ("ld.lld", LLD)] {
+        files.insert(format!("bin/{name}"), tool.to_owned());
+        let result = Command::new("/usr/bin/ldd")
+            .arg(tool)
+            .env_clear()
+            .env("PATH", "/usr/bin")
+            .output()
+            .expect("inspect the host tool libraries");
+        assert!(result.status.success(), "cannot inspect {tool}");
+        let text = String::from_utf8(result.stdout).expect("host library paths must be UTF-8");
+        for line in text.lines() {
+            let Some((lib, path)) = line.split_once(" => ") else {
+                continue;
+            };
+            let path = path.split_whitespace().next().unwrap();
+            assert!(
+                Path::new(path).is_absolute(),
+                "unresolved host library {lib}"
+            );
+            let name = Path::new(lib.trim())
+                .file_name()
+                .and_then(|s| s.to_str())
+                .expect("host library name");
+            if let Some(previous) = files.insert(format!("lib/{name}"), path.to_owned()) {
+                assert_eq!(previous, path, "conflicting host libraries for {name}");
+            }
+        }
+    }
+    for name in [
+        "Scrt1.o",
+        "crti.o",
+        "crtbeginS.o",
+        "crtendS.o",
+        "crtn.o",
+        "libc.so",
+        "libc.so.6",
+        "libc_nonshared.a",
+        "libgcc.a",
+        "libgcc_s.so",
+        "libgcc_s.so.1",
+        "ld-linux-x86-64.so.2",
+    ] {
+        let path = output(
+            CLANG,
+            &[
+                "--target=x86_64-unknown-linux-gnu",
+                &format!("-print-file-name={name}"),
+            ],
+        );
+        let path = path.trim();
+        assert!(
+            Path::new(path).is_absolute() && Path::new(path).is_file(),
+            "missing {name}"
+        );
+        files.insert(format!("sysroot/lib/{name}"), path.to_owned());
+    }
+    let mut paths = String::new();
+    for (name, path) in files {
+        println!("cargo:rerun-if-changed={path}");
+        paths.push_str(&format!("{name}\t{path}\n"));
+    }
+    std::fs::write(dir.join("host-files"), paths).expect("record bootstrap inputs");
+    let kernel = output("/usr/bin/uname", &["-r"]);
+    let release = kernel
+        .trim()
+        .split('.')
+        .take(2)
+        .collect::<Vec<_>>()
+        .join(".");
+    let libc = output("/usr/bin/getconf", &["GNU_LIBC_VERSION"]);
+    println!("cargo:rustc-env=MEOWY_HOST_KERNEL={release}");
+    println!(
+        "cargo:rustc-env=MEOWY_HOST_GLIBC={}",
+        libc.split_whitespace().nth(1).unwrap()
+    );
+}
+
 pub(crate) fn main() {
     assert_eq!(
         env::var("TARGET").as_deref(),
@@ -77,6 +156,7 @@ pub(crate) fn main() {
     println!("cargo:rerun-if-changed=native/runtime.cpp");
     println!("cargo:rerun-if-changed=build.rs");
     let dir = PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR is set by Cargo"));
+    host_inputs(&dir);
     let bridge = dir.join("bridge.o");
     let mut args: Vec<String> = output(LLVM, &["--cxxflags"])
         .split_whitespace()

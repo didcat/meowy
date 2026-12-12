@@ -1,3 +1,5 @@
+mod development;
+
 use super::lock::Distribution;
 use super::{digest, digest_text, member, record};
 use serde::{Deserialize, Serialize};
@@ -116,6 +118,14 @@ impl Member {
         }
         Ok(())
     }
+}
+
+pub(crate) fn current() -> Result<Distribution, String> {
+    let exe = std::env::current_exe().map_err(|err| err.to_string())?;
+    if let Some(distribution) = installed(&exe)? {
+        return Ok(distribution);
+    }
+    development::host(&exe)
 }
 
 pub(crate) fn installed(exe: &Path) -> Result<Option<Distribution>, String> {

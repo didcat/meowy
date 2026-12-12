@@ -333,13 +333,16 @@ The version command recognizes a descriptor beside an installed
 A relocated debug compiler reported the independently calculated
 descriptor digest. A wrong compiler digest failed with E507. This
 checks inventory integrity only. Host glibc 2.44 does not establish
-the 2.31 baseline.
+the 2.31 baseline. The unbundled identity covers the compiler,
+embedded runtime, driver, linker, host libraries and target link
+inputs. All ten artifact and ten native CLI tests and Clippy pass.
+The digest matched independent hashing of 37 inputs in two working
+directories. Each debug invocation took about 4.6 seconds.
 
 ## Next steps
 
-1. Bind locks to verified version and descriptor bytes. Expose a
-   separate development-toolchain identity for unbundled builds.
-   Test mismatches before application checking and protect the lock.
+1. Measure hashing with optimized SHA-256 in development builds, then
+   enforce lock distribution checks, E507 and lock input protection.
 2. Resolve bundle tools and a closed sysroot relative to the
    installed compiler. Assemble a local bootstrap offline. Exercise
    relocation, changed inputs and deterministic reconstruction.

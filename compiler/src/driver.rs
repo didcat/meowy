@@ -78,15 +78,8 @@ pub(crate) struct Options {
 }
 
 pub(crate) fn version() -> i32 {
-    let installed = std::env::current_exe()
-        .map_err(|err| err.to_string())
-        .and_then(|exe| crate::artifact::distribution::installed(&exe));
-    let (release, identity) = match installed {
-        Ok(Some(value)) => (value.version, value.digest),
-        Ok(None) => (
-            concat!(env!("CARGO_PKG_VERSION"), "-bootstrap").to_owned(),
-            "host toolchain".into(),
-        ),
+    let (release, identity) = match crate::artifact::distribution::current() {
+        Ok(value) => (value.version, value.digest),
         Err(err) => {
             eprintln!("error[E507]: {err}");
             return 1;
