@@ -54,6 +54,13 @@ impl Checker {
         else {
             return Err(Self::template_initializer(value));
         };
+        if self.environments.contains_key(id) {
+            return Err(Self::error(
+                "E207",
+                "a capturing function cannot become a function pointer",
+                value,
+            ));
+        }
         if !matches!(signature,
             Spec::Function {params: ref expected, result: ref out}
                 if params == expected && result.as_ref() == Some(out))
@@ -360,6 +367,7 @@ impl Checker {
             )?;
             ids.push(id);
         }
+        self.environment_parameters(id, &mut ids)?;
         let block = self.block(body, result.clone(), None)?;
         let result = result.unwrap_or_else(|| block.ty.clone());
         self.capture_parameters(id, &ids, span)?;
@@ -489,6 +497,7 @@ impl Checker {
                     points.push(point);
                     values.push(value);
                 }
+                self.environment_arguments(id, span, &mut points, &mut values)?;
                 if mutating {
                     self.forget_mutable();
                 }

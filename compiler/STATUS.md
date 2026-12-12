@@ -268,64 +268,33 @@ combined with aggregate results remain open. Task execution is separate.
 
 ## Callable constraints
 
-Support direct generic callbacks with checked signatures, retained
-function-item identity and effect checks. Require the existing source
-outcomes for `pure_item`, `erased_purity` and `capturing_callable` in
-both profiles. Callback arguments and captures remain separate B001 gaps.
-Immutable full-signature aliases record erasure at each call site.
-The original blocked alias source executes in both profiles. Signature
-changes report E207 and a live returned borrow still gives E302.
-The 19 entry, 22 export, 19 function and four native export tests and
-Clippy pass. The known target still permits a direct call. Mutable
-pointer storage and dynamic selection remain unsupported.
-Purity requirements are checked after function bodies and forward groups.
-Effects propagate through direct call edges. Three seeded graph tests,
-19 function tests and Clippy pass, including direct, aliased and
-reborrowed parameter writes. Unresolved writes stay B001. Source
-constraints do not yet register requirements.
-`core.Pure` resolves lexically, including through aliases. All 36
-generic tests, five name tests and Clippy pass. Both profiles reject
-plain data and pointer proofs with E210, shadowed roots with E202 and
-retain the three pinned callback blockers.
-Call modes and their concrete signatures have type identities. All 37
-generic, five name and 204 type-value tests and Clippy pass. Both
-profiles check aliased callable bounds, E210 for incompatible pointer
-signatures and E212 for bad arity or kind. Direct applications in
-binder lists now resolve closed signatures. All five bound tests, 33
-documentation tests, the native signature page and Clippy pass. Both
-profiles accept forwarding from Call to CallOnce and retain B001 for
-signatures depending on unresolved binders.
-Both profiles check unused callable bodies for access, arity, argument
-types, single-use calls and result types. The three original fixtures
-reach callback arguments or captures. Their outcomes are unchanged.
-All 38 generic tests, the three purity tests, Clippy, catalog and links
-pass. Both profiles reproduce the updated B001 messages.
-Inference distinguishes direct items from erased pointers and checks
-the exact callback signature before lowering. All 40 generic tests,
-the purity tests, Clippy, catalog and links pass. The original
-`erased_purity` case gives E210 on `&pointer` independently and as a
-required case in both profiles. Fourteen exceptions remain.
-The specialization key retains ordered data and callable arguments.
-All 27 generic function tests and Clippy pass. Data calls share a cache
-entry across explicit and inferred arguments. Both remaining callback
-blockers still reproduce in debug and release.
-Resolved callback identities now bind in the specialization scope.
-The original `pure_item` prints `3` without its exception in both
-profiles. Both profiles preserve effect order, reject transitive output
-and run a pure mutual recursion group. The promoted case, all 43
-generic tests, three purity tests, five native generic tests, Clippy,
-catalog and links pass. Thirteen exceptions remain.
+Known function items specialize direct generic callbacks with closed
+signatures. Aliases keep item identity. A full pointer annotation erases
+purity. The checker validates access modes and tracks effects through
+recursive groups, local scratch and caller writes. Unresolved writes
+and signatures involving unresolved binders remain B001.
+
+The original `pure_item` and `erased_purity` cases pass as required in
+both profiles. All 43 generic tests, three purity tests, five native
+generic tests, Clippy, catalog and links pass. Thirteen exceptions remain.
+`capturing_callable` stops at the enclosing scalar read.
+
+The seeded capture representation uses record initialization and checked
+scalar parameters. Both representation tests (including IR emission),
+19 function tests, 43 generic tests and Clippy pass. Source discovery and
+callback forwarding remain open. Read-only scalar captures must observe
+creation-time values with no implicit allocation.
+Mutable environments, non-copyable captures and escaping views remain open.
 
 ## Next steps
 
-1. Resolve read-only scalar captures in declaration order. Distinguish
-   parameter shadowing, local bindings, static names and unsupported owners.
-2. Store creation-time snapshots and pass them to direct calls as
-   checked inputs. Verify last use, mutation after creation and recursion.
-3. Forward environments through callback specializations and test
+1. Resolve read-only scalar captures in lexical order. Distinguish
+   parameter shadowing, local bindings and static names. Verify last use,
+   mutation after creation and recursion.
+2. Forward environments through callback specializations and test
    `capturing_callable` independently before promotion.
-4. Check generated signatures, update required cases and documentation,
-   regenerate coverage and run the repository gate.
+3. Add required cases and documentation, regenerate coverage and run
+   the repository gate.
 
 ## Validation
 

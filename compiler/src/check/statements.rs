@@ -94,6 +94,9 @@ impl Checker {
                     }
                     let function =
                         self.declare_function(name, ty.as_ref(), params, body, stmt.span)?;
+                    if self.environments.contains_key(&function) {
+                        return self.capture_snapshot(function, stmt.span);
+                    }
                     self.function_declaration_endpoint(
                         self.point.expect("function declaration"),
                         function,

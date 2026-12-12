@@ -1,6 +1,7 @@
 mod aliases;
 mod bits;
 mod blocks;
+mod captures;
 mod dependencies;
 mod documentation;
 mod exports;
@@ -168,6 +169,7 @@ pub(crate) struct Checker {
     pub(crate) guards: BTreeMap<(usize, usize), Guard>,
     pub(crate) writes: usize,
     pub(crate) functions: Vec<Option<hir::Function>>,
+    pub(self) environments: BTreeMap<hir::FunctionId, Vec<captures::Field>>,
     pub(self) instances: BTreeMap<(hir::PointId, Vec<generics::Argument>), hir::FunctionId>,
     pub(crate) locals: Vec<Type>,
     pub(crate) parameters: BTreeMap<hir::LocalId, dependencies::Parameter>,
@@ -396,6 +398,7 @@ impl Checker {
             guards: BTreeMap::new(),
             writes: 0,
             functions: Vec::new(),
+            environments: BTreeMap::new(),
             instances: BTreeMap::new(),
             locals: Vec::new(),
             parameters: BTreeMap::new(),
