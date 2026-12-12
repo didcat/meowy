@@ -8,6 +8,7 @@ use crate::{
 pub(crate) enum BindingIdentity {
     Function(crate::hir::FunctionId),
     Foundation,
+    Helper,
     Type,
     Static,
     FileModule(crate::hir::LocalId),
@@ -21,6 +22,7 @@ impl BindingIdentity {
     pub(crate) fn capture(value: &Value) -> Option<Self> {
         match value {
             Value::Function { id, .. } => Some(Self::Function(*id)),
+            Value::Helper(_) => Some(Self::Helper),
             Value::Type(_) | Value::Foundation(Item::Type(_)) => Some(Self::Type),
             Value::Static { .. } => Some(Self::Static),
             Value::FileModule { id, .. } => Some(Self::FileModule(*id)),

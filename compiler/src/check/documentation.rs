@@ -118,6 +118,15 @@ impl Checker {
                 )
             }
             Value::Pending(_) => "proof.Result".into(),
+            Value::Helper(helper) => format!(
+                "({})->core.Type",
+                helper
+                    .params
+                    .iter()
+                    .map(|(_, ty)| spec_name(ty))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            ),
             Value::Module(module) => format!("module {}", module.name()),
             Value::FileModule { .. } => "file module".into(),
             Value::Foundation(item) => format!("intrinsic {}", item.name()),

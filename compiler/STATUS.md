@@ -224,14 +224,20 @@ signatures and bodies at definition, evaluate eligible arguments in source
 order under one required root and emit no runtime helper or call. Preserve
 lexical binding, checked widths and E211 for runtime inputs.
 
+The declaration pass recognizes explicit metatype results and validates
+type or integer parameter use in a single primary constructor. It retains
+lexical type aliases without creating runtime functions. In both profiles
+`type_helper` and `runtime_extent` now reach the computed type evaluation
+B001. The two zero-argument fixtures retain their signature blocker.
+All 4,114 library tests, Clippy, links and catalog validation pass. The
+four helper exceptions match their current blockers in both profiles.
+
 ## Next steps
 
-1. Add compile-time helper declarations and validate symbolic constructor
-   bodies in `check/type_values`. Test identity, shadowing and invalid forms.
-2. Evaluate direct calls from computed types with scoped substitutions and
+1. Evaluate direct calls from computed types with scoped substitutions and
    shared work accounting. Check `type_helper` and `runtime_extent` before
    removing any B001 exceptions.
-3. Cover computed bindings, nested uses and diagnostics with required source
+2. Cover computed bindings, nested uses and diagnostics with required source
    cases. Update the computed type guide, regenerate coverage and run the gate.
 
 ## Validation

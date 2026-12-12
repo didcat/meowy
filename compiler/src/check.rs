@@ -6,6 +6,7 @@ mod documentation;
 mod exports;
 mod expressions;
 mod functions;
+mod helpers;
 mod indexed;
 mod inputs;
 mod literals;
@@ -82,6 +83,7 @@ pub(crate) enum Value {
         owner: usize,
     },
     Type(Type),
+    Helper(std::sync::Arc<helpers::Helper>),
     Pending(usize),
 }
 

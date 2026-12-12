@@ -62,10 +62,10 @@ Unsupported exceptions retain their reference outcomes; B001 never satisfies a l
 | [invalid_separator](sources/invalid_separator.mwy) | E201 | Required | [contract](../reference/syntax.md#literals-values-and-comments) |
 | [forward_group](sources/forward_group.mwy) | run "true\n" | Required | [contract](../reference/syntax.md#forward-function-groups) |
 | [forward_interrupted](sources/forward_interrupted.mwy) | E221 | Required | [contract](../reference/syntax.md#forward-function-groups) |
-| [type_helper](sources/type_helper.mwy) | accept | Blocked: type-producing function signatures is not supported by this bootstrap compiler | [contract](../reference/compile-time.md#type-values-and-user-helpers) |
+| [type_helper](sources/type_helper.mwy) | accept | Blocked: computed type evaluation is not supported by this bootstrap compiler | [contract](../reference/compile-time.md#type-values-and-user-helpers) |
 | [compile_effect](sources/compile_effect.mwy) | E219 | Blocked: type-producing function signatures is not supported by this bootstrap compiler | [contract](../reference/compile-time.md#purity) |
 | [compile_budget](sources/compile_budget.mwy) | E220 | Blocked: type-producing function signatures is not supported by this bootstrap compiler | [contract](../reference/compile-time.md#evaluation-budgets) |
-| [runtime_extent](sources/runtime_extent.mwy) | E211 | Blocked: type-producing function signatures is not supported by this bootstrap compiler | [contract](../reference/compile-time.md#required-evaluation-and-staging) |
+| [runtime_extent](sources/runtime_extent.mwy) | E211 | Blocked: computed type evaluation is not supported by this bootstrap compiler | [contract](../reference/compile-time.md#required-evaluation-and-staging) |
 | [capturing_callable](sources/capturing_callable.mwy) | run "10\n" | Blocked: generic type binders is not supported by this bootstrap compiler | [contract](../reference/types.md#callable-environments) |
 | [unconstrained_callable](sources/unconstrained_callable.mwy) | E210 | Blocked: generic type binders is not supported by this bootstrap compiler | [contract](../reference/types.md#callable-environments) |
 | [conditional_field](sources/conditional_field.mwy) | accept | Required | [contract](../reference/values-and-blocks.md#emission-is-construction) |

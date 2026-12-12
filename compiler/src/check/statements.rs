@@ -76,6 +76,19 @@ impl Checker {
                             stmt.span,
                         ));
                     }
+                    if !params.is_empty()
+                        && let Some(annotation) = ty
+                        && self.meta_annotation(annotation)?
+                    {
+                        let helper = self.type_helper(annotation, params, body, stmt.span)?;
+                        self.declare(name, helper, stmt.span)?;
+                        self.identity_binding_endpoint(
+                            self.point.expect("type helper"),
+                            BindingIdentity::Helper,
+                            stmt.span,
+                        )?;
+                        return Ok(Vec::new());
+                    }
                     let function =
                         self.declare_function(name, ty.as_ref(), params, body, stmt.span)?;
                     self.function_declaration_endpoint(
