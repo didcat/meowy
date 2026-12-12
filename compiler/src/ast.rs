@@ -196,6 +196,10 @@ pub struct TypeExpr {
 #[derive(Clone, Debug)]
 pub enum TypeKind {
     Name(String),
+    Apply {
+        name: String,
+        args: Vec<TypeExpr>,
+    },
     Union(Vec<TypeExpr>),
     Function {
         params: Vec<TypeExpr>,

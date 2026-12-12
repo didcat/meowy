@@ -120,6 +120,9 @@ impl Checker {
 
     pub(crate) fn source_spec_inner(&mut self, expr: &ast::TypeExpr, charge: bool) -> Result<Spec> {
         match &expr.kind {
+            TypeKind::Apply { .. } => {
+                Err(Diagnostic::unsupported("generic type arguments", expr.span))
+            }
             TypeKind::Name(name) => {
                 if let Some((module, member)) = name.split_once('.') {
                     if let Value::FileModule { id, .. } = self.value(module, expr.span)? {

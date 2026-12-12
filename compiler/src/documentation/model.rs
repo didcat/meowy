@@ -327,7 +327,7 @@ impl Model {
                     self.walk_type(source, parsed, ty, id, stage, depth + 1)?;
                 }
             }
-            TypeKind::Union(types) => {
+            TypeKind::Union(types) | TypeKind::Apply { args: types, .. } => {
                 for ty in types {
                     self.walk_type(source, parsed, ty, parent, stage, depth + 1)?;
                 }

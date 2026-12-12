@@ -21,6 +21,70 @@ pub(crate) fn nested_closers_keep_original_task_tokens_on_backtracking() {
 }
 
 #[test]
+pub(crate) fn nested_type_applications_preserve_inner_and_outer_spans() {
+    let source = "row<types.Row<Pair<uint8>,Box<Pair<&int8,uint16[3]>>>>:v";
+    let block = parse_documented_at(source, 80).unwrap().block;
+    let StmtKind::Bind { ty: Some(ty), .. } = &block.stmts[0].kind else {
+        panic!()
+    };
+    let slice = |ty: &TypeExpr| &source[ty.span.start - 80..ty.span.end - 80];
+    let TypeKind::Apply { name, args } = &ty.kind else {
+        panic!()
+    };
+    assert_eq!(name, "types.Row");
+    assert_eq!(
+        slice(ty),
+        "<types.Row<Pair<uint8>,Box<Pair<&int8,uint16[3]>>>>"
+    );
+    assert_eq!(slice(&args[0]), "Pair<uint8>");
+    assert_eq!(slice(&args[1]), "Box<Pair<&int8,uint16[3]>>");
+    let TypeKind::Apply { args, .. } = &args[1].kind else {
+        panic!()
+    };
+    assert_eq!(slice(&args[0]), "Pair<&int8,uint16[3]>");
+}
+
+#[test]
+pub(crate) fn generic_type_arguments_work_in_expressions_and_documented_fields() {
+    for source in [
+        "<A>:<Pair<\nuint8,\nint8\n> >",
+        "<A>:<Map<string,Pair<uint32,boolean>>[3]>",
+        "<A>:<Box<{#| field |#x<int8>}>>",
+        "<A>:<Box<(int32)->uint8>>",
+        "<A>:<Choice<10,2cats>>",
+        "x:f<Pair<int32>,Box<uint8>>(v)",
+        "x:f<Box<Box<uint8>>>(v)",
+        "x:row~<Pair<uint8>>",
+        "x:row<Pair<uint8>><null>",
+        "x:row<Pair<uint8>> == true",
+        "x:1 < a && b > 2",
+    ] {
+        parse(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
+    }
+    assert!(matches!(
+        value("x:f<Box<uint8>>(v)").kind,
+        ExprKind::Call { .. }
+    ));
+    assert!(matches!(
+        value("x:row<Box<uint8>>").kind,
+        ExprKind::Ascribe {
+            predicate: true,
+            ..
+        }
+    ));
+    for source in [
+        "<A>:<Box<>>",
+        "<A>:<Box<:T>>",
+        "<A>:<Box<T,>>",
+        "<A>:<Box<T>",
+    ] {
+        assert!(parse(source).is_err(), "{source}");
+    }
+    let deep = format!("<A>:<{}int8{}>", "Box<".repeat(70), ">".repeat(70));
+    assert_eq!(parse(&deep).unwrap_err()[0].code, "B001");
+}
+
+#[test]
 pub(crate) fn generic_aliases_preserve_order_visibility_and_parameter_spans() {
     for (head, names) in [
         ("Pair<:T>", vec!["T"]),

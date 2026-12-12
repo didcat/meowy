@@ -108,7 +108,7 @@ impl Parser {
         }
         let mut ty = self.type_atom()?;
         self.newlines();
-        self.need(">")?;
+        self.type_close()?;
         ty.span = Span::new(start, self.end());
         Ok(ty)
     }
@@ -198,13 +198,14 @@ impl Parser {
             }
         } else {
             let name = self.type_name()?;
-            if self.at("<") {
-                return Err(Diagnostic::unsupported(
-                    "generic type arguments",
-                    self.token().span,
-                ));
+            if self.take("<") {
+                TypeKind::Apply {
+                    name,
+                    args: self.type_arguments(false)?,
+                }
+            } else {
+                TypeKind::Name(name)
             }
-            TypeKind::Name(name)
         };
         let mut ty = TypeExpr {
             kind,
@@ -242,6 +243,31 @@ impl Parser {
                 return Ok(name);
             }
             name.push('.');
+        }
+    }
+
+    pub(crate) fn type_arguments(&mut self, call: bool) -> ParseResult<Vec<TypeExpr>> {
+        let mut args = Vec::new();
+        loop {
+            self.newlines();
+            if call && self.token().kind == TokenKind::Int {
+                return Err(Diagnostic::unsupported(
+                    "value arguments in generic calls",
+                    self.token().span,
+                ));
+            }
+            if args.len() == 64 {
+                return Err(Diagnostic::unsupported(
+                    "explicit type arguments beyond 64 entries",
+                    self.token().span,
+                ));
+            }
+            args.push(self.type_atom()?);
+            self.newlines();
+            if !self.take(",") {
+                self.type_close()?;
+                return Ok(args);
+            }
         }
     }
 

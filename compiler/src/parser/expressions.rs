@@ -122,28 +122,7 @@ impl Parser {
                 if self.at("<") {
                     if self.specialized_call() {
                         self.need("<")?;
-                        let mut types = Vec::new();
-                        loop {
-                            self.newlines();
-                            if self.token().kind == TokenKind::Int {
-                                return Err(Diagnostic::unsupported(
-                                    "value arguments in generic calls",
-                                    self.token().span,
-                                ));
-                            }
-                            if types.len() == 64 {
-                                return Err(Diagnostic::unsupported(
-                                    "explicit type arguments beyond 64 entries",
-                                    self.token().span,
-                                ));
-                            }
-                            types.push(self.type_atom()?);
-                            self.newlines();
-                            if self.take(">") {
-                                break;
-                            }
-                            self.need(",")?;
-                        }
+                        let types = self.type_arguments(true)?;
                         left = Expr {
                             kind: ExprKind::Specialize {
                                 value: Box::new(left),

@@ -250,17 +250,20 @@ wrong arity uses E212. Function generics and constraints remain separate.
 The alias AST retains ordered binders and source spans for compact, spaced
 and exported declarations. The checker gates generic declarations until
 substitution is available.
-The parser can consume one closing bracket from a double token and
-rewind without changing the original task token or documentation marks.
-All 42 parser tests and 17 documentation tests pass.
+Named applications retain their argument types, including nested angles
+and computed imports. Parser backtracking preserves task tokens and
+documentation marks. All 44 parser, 34 module and 17 documentation tests
+pass.
 
 ## Next steps
 
-1. Parse named type applications in `parser/types.rs`. Traverse arguments
-   during module discovery and documentation checks. Test nested angles.
-2. Check local generic aliases and substitution in `check/names.rs` and
-   the declaration path. Verify lexical scope, exact shapes and limits.
-3. Add reference-linked source cases and documentation. Regenerate coverage
+1. Share named type lookup and declaration checks across ordinary and
+   generic aliases. Recheck type roots, exports, resolution and budgets.
+2. Retain checked templates in the type namespace. Reject duplicate
+   binders and validate definition-site types and positional arity.
+3. Substitute caller arguments under one construction root. Verify nested
+   applications, lexical scope, exact shapes and expansion limits.
+4. Add reference-linked source cases and documentation. Regenerate coverage
    and run `make test` across the complete series.
 
 ## Validation

@@ -124,7 +124,7 @@ impl<'a> Scan<'a> {
                 | ExprKind::Unsupported(_) => {}
             },
             Node::Type(ty) => match &ty.kind {
-                TypeKind::Union(types) => {
+                TypeKind::Union(types) | TypeKind::Apply { args: types, .. } => {
                     for ty in types {
                         self.push(Node::Type(ty))?;
                     }
@@ -194,4 +194,19 @@ pub(crate) fn imports(block: &Block) -> Result<Vec<(String, Span)>, Diagnostic> 
         ));
     }
     Ok(imports)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    pub(crate) fn discovers_nested_type_argument_imports_in_source_order() {
+        let source = r#"<R>:<Pair<(@"./a.mwy".kind),Box<(@"./b.mwy".kind)>>>"#;
+        let block = crate::parser::parse(source).unwrap();
+        let found = super::imports(&block).unwrap();
+        assert_eq!(found.len(), 2);
+        for ((name, span), path) in found.iter().zip(["./a.mwy", "./b.mwy"]) {
+            assert_eq!(name, path);
+            assert_eq!(&source[span.start..span.end], format!("@\"{path}\""));
+        }
+    }
 }
