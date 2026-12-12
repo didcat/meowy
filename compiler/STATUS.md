@@ -307,12 +307,16 @@ nine CLI tests and Clippy pass. Both profiles report E505 for unknown
 root fields and aliased debug I/O at the manifest, with no application
 output. Valid projects still stop at B001 pending schema and selection.
 The standalone conformance runner cannot yet exercise project policy.
+Build schema validation covers the entry, profile, target, CPU,
+optimization, jobs, native paths, executor and link fields. Six
+manifest tests and Clippy pass. Toolchain compatibility still needs
+the effective root policy after overrides.
 
 ## Next steps
 
-1. Validate build and tool settings in `check/manifest`, including
-   field names, relative paths, enum values, schema versions and size
-   limits. Test E505 separately from unavailable capabilities.
+1. Validate test, LSP and gatostyle policy, including relative paths,
+   feature combinations and schema versions. Exercise E505 with the
+   documented samples and malformed configurations.
 2. Discover the nearest manifest, apply CLI overrides and choose the
    default output under the project. Preserve standalone operation and
    protect all inputs including hard links.

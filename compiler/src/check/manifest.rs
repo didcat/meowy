@@ -1,3 +1,5 @@
+mod policy;
+
 use super::{Checker, Constant, Result, Value, required::Budget};
 use crate::ast::{Block, Expr, ExprKind, Span, StmtKind, StringPart};
 use crate::diagnostic::Diagnostic;
@@ -69,7 +71,9 @@ pub(crate) fn evaluate(block: &Block) -> Result<Fields> {
     };
     let fields = eval.record(block)?;
     for (name, value) in &fields {
-        if name != "export" {
+        if name == "build" {
+            policy::build(value.fields(name)?)?;
+        } else if name != "export" {
             value.fields(name)?;
         }
     }
@@ -173,6 +177,20 @@ impl Evaluation {
                 };
                 self.budget.materialize(0, 0, 0, text.len())?;
                 Kind::Scalar(Constant::String(text.clone()))
+            }
+            ExprKind::Float(text) => {
+                let value = Checker::floating(text, None, span)?;
+                let hir::ExprKind::Float(n) = value.kind else {
+                    unreachable!()
+                };
+                Kind::Scalar(Constant::Float(n))
+            }
+            ExprKind::Unary { op, value } if op == "-" => {
+                match self.value(value, false)?.kind.as_ref() {
+                    Kind::Scalar(Constant::Int(n)) => Kind::Scalar(Constant::Int(-n)),
+                    Kind::Scalar(Constant::Float(n)) => Kind::Scalar(Constant::Float(-n)),
+                    _ => return Err(invalid("expected a number for negation", span)),
+                }
             }
             ExprKind::Int(text) => {
                 let ty = Type::Int {
