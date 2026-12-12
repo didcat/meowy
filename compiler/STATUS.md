@@ -194,10 +194,14 @@ before checking either operand. All 4,091 library tests, formatting and Clippy
 passed. The tests cover grouped literals, lexical shadowing, fixed-type field
 reads, declared function results, width diagnostics and default fallback.
 
+The native fixture confirmed the inferred `int8` and `uint64` widths and
+left-to-right evaluation. The E207 and E216 fixtures matched both profiles.
+The catalog and local documentation links passed validation.
+
 ## Next steps
 
-1. Add source conformance for execution and width rejection in both profiles.
-   Commit the fixture coverage, run `make test` and update the handoffs.
+1. Run `make test` across the literal width series and record the observed
+   results in the roadmap and handoffs.
 
 ## Validation
 

@@ -2108,6 +2108,36 @@
       "reference": "../reference/types.md#numeric-behavior"
     },
     {
+      "id": "inline_right_literal_width",
+      "phase": "run",
+      "source": "sources/inline_right_literal_width.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "right operand\n25\n9\n16\n1\n13\n18446744073709551615\n"
+      },
+      "reference": "../reference/types.md#ordinary-operator-domains"
+    },
+    {
+      "id": "inline_right_explicit_width_mismatch",
+      "phase": "check",
+      "source": "sources/inline_right_explicit_width_mismatch.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E207"
+      },
+      "reference": "../reference/types.md#ordinary-operator-domains"
+    },
+    {
+      "id": "inline_right_literal_out_of_range",
+      "phase": "check",
+      "source": "sources/inline_right_literal_out_of_range.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E216"
+      },
+      "reference": "../reference/syntax.md#literals-values-and-comments"
+    },
+    {
       "id": "binary_effect_checked_result",
       "phase": "run",
       "source": "sources/binary_effect_checked_result.mwy",

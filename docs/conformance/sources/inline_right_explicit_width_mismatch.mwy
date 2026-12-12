@@ -1,0 +1,6 @@
+n <int8> : 7
+offset <int16> : 20
+result : offset + {
+    -> n
+    -> tag : false
+}

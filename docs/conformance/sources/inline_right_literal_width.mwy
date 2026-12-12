@@ -1,0 +1,38 @@
+debug : @"debug"
+
+n <int8> := 5
+result : 20 + {
+    debug.print("right operand")
+    -> n
+    -> tag : false
+    n = 9
+}
+seen <int8> : result
+debug.print(seen)
+debug.print(n)
+
+20 <int8> := 7
+shadowed : 20 + {
+    20 = 1
+    -> n
+    -> tag : true
+}
+debug.print(shadowed)
+debug.print(20)
+
+outer <int32> : 80
+copied : 10 + {
+    outer <int8> : 3
+    local : outer
+    -> local
+    -> tag : false
+}
+width <int8> : copied
+debug.print(width)
+
+wide <uint64> : 0
+maximum : 18446744073709551615 + {
+    -> wide
+    -> tag : false
+}
+debug.print(maximum)

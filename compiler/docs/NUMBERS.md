@@ -73,6 +73,25 @@ groups and other name operands are `E207`; wrong arity is `E212`. Original lexic
 range and operator diagnostics remain in force. Callable lookup is ordinary:
 aliases preserve the intrinsic, and unrelated values named `literal` do not.
 
+## Context from inline primaries
+
+An untyped left numeric literal can take its width from a directly emitted
+primary in an anonymous inline block on the right. The checker uses known
+types from lexical declarations before checking either operand. In this
+example, both operands of `+` use `int8`.
+
+```meowy
+n <int8> : 5
+result : 20 + {
+    -> n
+    -> tag : false
+}
+```
+
+An explicit operand type or a bound numeric name keeps its declared width.
+A primary whose type depends on control flow still uses the ordinary operand
+context. [Required source case](../../docs/conformance/sources/inline_right_literal_width.mwy)
+
 ## Boolean escape
 
 The same intrinsic accepts the exact spellings `true` and `false`, even when local

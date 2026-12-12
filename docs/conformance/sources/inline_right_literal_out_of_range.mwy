@@ -1,0 +1,5 @@
+n <int8> : 1
+result : 128 + {
+    -> n
+    -> tag : false
+}
