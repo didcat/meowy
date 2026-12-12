@@ -230,7 +230,18 @@ impl Checker {
                 )?;
                 Ok(vec![hir::Stmt::Bind { id, value }])
             }
-            StmtKind::TypeAlias { name, ty, exported } => {
+            StmtKind::TypeAlias {
+                name,
+                params,
+                ty,
+                exported,
+            } => {
+                if !params.is_empty() {
+                    return Err(Diagnostic::unsupported(
+                        "generic type alias declarations",
+                        stmt.span,
+                    ));
+                }
                 self.declare_type(name, ty, *exported, stmt.span)?;
                 self.type_alias_endpoint(self.point.expect("type alias statement"), stmt.span)?;
                 Ok(Vec::new())

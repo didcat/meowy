@@ -37,6 +37,7 @@ pub enum StmtKind {
     },
     TypeAlias {
         name: String,
+        params: Vec<Binder>,
         ty: TypeExpr,
         exported: bool,
     },
@@ -171,6 +172,12 @@ pub enum ExprKind {
 pub enum StringPart {
     Text(String),
     Value(Expr),
+}
+
+#[derive(Clone, Debug)]
+pub struct Binder {
+    pub name: String,
+    pub span: Span,
 }
 
 #[derive(Clone, Debug)]

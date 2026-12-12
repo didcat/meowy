@@ -3,6 +3,7 @@ use crate::ast::*;
 
 mod borrows;
 mod doc_fences;
+mod generics;
 mod numbers;
 mod subtraction;
 
@@ -239,6 +240,7 @@ pub(crate) fn exported_types_parse_distinct_namespace_flags_and_shifted_spans() 
     ));
     let StmtKind::TypeAlias {
         name,
+        params,
         ty,
         exported: true,
     } = &block.stmts[1].kind
@@ -246,6 +248,7 @@ pub(crate) fn exported_types_parse_distinct_namespace_flags_and_shifted_spans() 
         panic!("exported type")
     };
     assert_eq!(name, "Public");
+    assert!(params.is_empty());
     assert!(matches!(ty.kind, TypeKind::Record { .. }));
     assert_eq!(
         block.stmts[1].span.start,

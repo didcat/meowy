@@ -1,5 +1,5 @@
 use super::{ParseResult, Parser};
-use crate::ast::{Block, Span, Stmt, StmtKind, TypeExpr, TypeKind};
+use crate::ast::{Binder, Block, Span, Stmt, StmtKind, TypeExpr, TypeKind};
 use crate::diagnostic::Diagnostic;
 use crate::lexer::TokenKind;
 
@@ -132,22 +132,56 @@ impl Parser {
     }
 
     pub(crate) fn type_alias(&mut self, exported: bool) -> ParseResult<StmtKind> {
-        let alias = self.type_union()?;
-        self.need(":")?;
+        let start = self.need("<")?.span.start;
         self.newlines();
-        let TypeKind::Name(name) = alias.kind else {
-            return Err(Diagnostic::unsupported(
-                "generic or computed type alias names",
-                alias.span,
-            ));
-        };
+        let name = self.type_name()?;
+        self.newlines();
+        let mut params = Vec::new();
+        if self.take("<") {
+            loop {
+                self.newlines();
+                self.need(":")?;
+                self.newlines();
+                let token = self.name()?;
+                if params.len() == 64 {
+                    return Err(Diagnostic::unsupported(
+                        "type parameters beyond 64 entries",
+                        token.span,
+                    ));
+                }
+                params.push(Binder {
+                    name: token.text,
+                    span: token.span,
+                });
+                self.newlines();
+                if self.at(":") {
+                    return Err(Diagnostic::unsupported(
+                        "generic type constraints",
+                        self.token().span,
+                    ));
+                }
+                if !self.take(",") {
+                    break;
+                }
+            }
+            if !self.take(">>") {
+                self.need(">")?;
+                self.newlines();
+                self.need(">")?;
+            }
+        } else {
+            self.need(">")?;
+        }
+        let span = Span::new(start, self.end());
         if name.contains('.') {
             return Err(Diagnostic::new(
                 "E004",
                 "type alias requires a single name",
-                alias.span,
+                span,
             ));
         }
+        self.need(":")?;
+        self.newlines();
         let ty = if self.at("<") {
             self.type_union()?
         } else {
@@ -157,7 +191,12 @@ impl Parser {
                 kind: TypeKind::Computed(Box::new(value)),
             }
         };
-        Ok(StmtKind::TypeAlias { name, ty, exported })
+        Ok(StmtKind::TypeAlias {
+            name,
+            params,
+            ty,
+            exported,
+        })
     }
 
     pub(crate) fn binding_head(&mut self) -> ParseResult<Option<(String, Option<TypeExpr>, bool)>> {

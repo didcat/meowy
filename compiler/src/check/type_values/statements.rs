@@ -26,9 +26,16 @@ impl Checker {
             }
             StmtKind::TypeAlias {
                 name,
+                params,
                 ty,
                 exported: false,
             } => {
+                if !params.is_empty() {
+                    return Err(Diagnostic::unsupported(
+                        "generic type aliases in required blocks",
+                        stmt.span,
+                    ));
+                }
                 self.declare_source_type(name, ty, false, stmt.span, true)?;
                 let spec = &self.scopes.last().unwrap().types[name];
                 let work = self.type_work.as_mut().unwrap();

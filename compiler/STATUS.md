@@ -247,15 +247,18 @@ definition-site types, substitute positional arguments in caller order and
 charge the enclosing construction budget. Duplicate binders use E203 and
 wrong arity uses E212. Function generics and constraints remain separate.
 
+The alias AST retains ordered binders and source spans for compact, spaced
+and exported declarations. The checker gates generic declarations until
+substitution is available. All 41 parser tests pass, including the existing
+function binder gate and task start prefix.
+
 ## Next steps
 
-1. Extend alias declaration syntax in `parser/statements.rs` and the AST.
-   Check compact and spaced binders, spans and the existing function gate.
-2. Parse named type applications in `parser/types.rs`. Traverse arguments
+1. Parse named type applications in `parser/types.rs`. Traverse arguments
    during module discovery and documentation checks. Test nested angles.
-3. Check local generic aliases and substitution in `check/names.rs` and
+2. Check local generic aliases and substitution in `check/names.rs` and
    the declaration path. Verify lexical scope, exact shapes and limits.
-4. Add reference-linked source cases and documentation. Regenerate coverage
+3. Add reference-linked source cases and documentation. Regenerate coverage
    and run `make test` across the complete series.
 
 ## Validation
