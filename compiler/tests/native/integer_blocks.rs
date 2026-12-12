@@ -200,6 +200,9 @@ pub(crate) fn integer_boolean_scratch_retains_first_predicate_and_unused_tail_er
 
 #[test]
 pub(crate) fn integer_boolean_scratch_preserves_mutation_effect_type_and_capture_gates() {
+    let source = "flag:true;f<int32>:(){n:{ready:flag;->4};->n}";
+    Case::new(source).runs(b"");
+    Case::new(&format!(r#"{source};@"debug".print(f())"#)).runs(b"4\n");
     for body in [
         "ready:=true;->4",
         "->4;unused:get()",
@@ -224,7 +227,6 @@ pub(crate) fn integer_boolean_scratch_preserves_mutation_effect_type_and_capture
             "f<int32>:(flag<boolean>){n:{ready:flag;->4};<T>:{value:n;-><int32>};->1}",
             "E211",
         ),
-        ("flag:true;f<int32>:(){n:{ready:flag;->4};->n}", "B001"),
     ] {
         assert_eq!(
             meowy::compile(source).unwrap_err()[0].code,

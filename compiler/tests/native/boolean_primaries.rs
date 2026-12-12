@@ -51,6 +51,10 @@ pub(crate) fn boolean_primaries_reject_unproved_initializers_through_facades() {
 
 #[test]
 pub(crate) fn boolean_primaries_keep_kind_scope_and_record_boundaries() {
+    let source = r#"m:@"./data.mwy";copy:!!m;f<boolean>:(){->copy}"#;
+    let data = [("data.mwy", "->true")];
+    case(source, &data).runs(b"");
+    case(&format!(r#"{source};@"debug".print(f())"#), &data).runs(b"true\n");
     for (body, data, code) in [
         ("copy<boolean>:m", "->true", "B001"),
         (
@@ -62,7 +66,6 @@ pub(crate) fn boolean_primaries_keep_kind_scope_and_record_boundaries() {
         ("<T>:{flag:m<true;-><int32>}", "->true", "B001"),
         ("<T>:{-><int32[m]>}", "->true", "B001"),
         ("f<boolean>:(){->!m}", "->true", "B001"),
-        ("copy:!!m;f<boolean>:(){->copy}", "->true", "B001"),
         (
             "f<int32>:(){n:{flag:!m;->4};<T>:{v:n;-><int32>};->1}",
             "->true",

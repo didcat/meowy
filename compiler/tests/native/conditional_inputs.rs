@@ -244,6 +244,21 @@ pub(crate) fn boolean_record_inputs_preserve_aliased_and_unused_predicate_failur
 
 #[test]
 pub(crate) fn boolean_record_inputs_keep_mutable_effectful_and_capture_boundaries() {
+    Case::new("flag:true;f<boolean>:(){->flag}").runs(b"");
+    Case::new(
+        r#"
+debug : @"debug"
+flag := true
+label := "before"
+number <float32> := 1.5
+report : () { debug.print(label); debug.print(number); -> flag }
+flag = false
+label = "after"
+number = 2.5
+debug.print(report())
+"#,
+    )
+    .runs(b"before\n1.5\ntrue\n");
     for prefix in [
         "flag:=false;alias:flag",
         "d:@\"debug\";flag:{d.print(1);->false};alias:flag",
@@ -257,7 +272,7 @@ pub(crate) fn boolean_record_inputs_keep_mutable_effectful_and_capture_boundarie
         assert!(error.contains("\"code\":\"E211\""), "{source}: {error}");
     }
     for (source, code) in [
-        ("flag:true;f<boolean>:(){->flag}", "B001"),
+        ("flag:=true;f<null>:(){flag=false}", "B001"),
         (
             "row:{flag:=true;|flag|unused:1;->n:4};<T>:{n:row.n;-><int32>}",
             "E211",

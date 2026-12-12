@@ -199,6 +199,7 @@ mod tests {
 
     #[test]
     pub(crate) fn required_booleans_keep_kind_scope_purity_and_operator_gates() {
+        crate::compile("flag:true;f<boolean>:(){<T>:{copy:flag;->copy<>};->flag}").unwrap();
         for (source, code) in [
             ("<T>:{flag<int32>:true;-><int32>}", "E207"),
             ("<T>:{flag<boolean>:1;-><int32>}", "E207"),
@@ -216,8 +217,12 @@ mod tests {
                 "E211",
             ),
             (
-                "flag:true;f<boolean>:(){<T>:{copy:flag;->copy<>};->flag}",
-                "B001",
+                "flag:=true;f<boolean>:(){<T>:{copy:flag;->copy<>};->flag}",
+                "E211",
+            ),
+            (
+                "flag:{@\"debug\".print(7);->true};f<boolean>:(){<T>:{copy:flag;->copy<>};->flag}",
+                "E211",
             ),
             ("<T>:{flag:-true;-><int32>}", "B001"),
             ("<T>:{flag:true<false;-><int32>}", "B001"),

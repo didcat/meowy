@@ -92,6 +92,7 @@ impl Checker {
                         )?;
                         return Ok(Vec::new());
                     }
+                    self.discover_captures(name, params, body)?;
                     let function =
                         self.declare_function(name, ty.as_ref(), params, body, stmt.span)?;
                     if self.environments.contains_key(&function) {

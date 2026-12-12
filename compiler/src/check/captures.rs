@@ -2,9 +2,12 @@ use super::{Checker, Diagnostic, Result, Value};
 use crate::ast::{Block, Expr, ExprKind, Span, Stmt, StmtKind};
 use crate::hir::{self, FunctionId, LocalId, PointId, Type};
 
+mod discover;
+
 #[derive(Clone)]
 pub(super) struct Field {
     pub(self) origin: FunctionId,
+    pub(self) source: LocalId,
     pub(self) name: String,
     pub(self) ty: Type,
     pub(self) span: Span,
@@ -109,6 +112,12 @@ impl Checker {
                 constant: None,
             };
             if field.origin == id {
+                if let Some(input) = self.bool_inputs.get(&field.source).cloned() {
+                    self.bool_inputs.insert(local, input);
+                }
+                if self.derived_local(field.source) {
+                    self.mark_derived(local);
+                }
                 self.declare(&field.name, value.clone(), field.span)?;
             }
             self.declare(&slot, value, field.span)?;
@@ -149,6 +158,7 @@ mod tests {
             0,
             vec![Field {
                 origin: 0,
+                source: 0,
                 name: "n".into(),
                 ty: Type::Int {
                     bits: 32,
