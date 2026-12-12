@@ -1970,6 +1970,30 @@
       "reference": "../reference/types.md#numeric-behavior"
     },
     {
+      "id": "projected_subtraction_checked_result",
+      "phase": "run",
+      "source": "sources/projected_subtraction_checked_result.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "-2\n8\n1\n1\n18446744073709551615\nbefore unsigned underflow\nright\n",
+        "panic": "P002",
+        "exit": 1
+      },
+      "reference": "../reference/types.md#numeric-behavior"
+    },
+    {
+      "id": "projected_subtraction_signed_overflow",
+      "phase": "run",
+      "source": "sources/projected_subtraction_signed_overflow.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "before signed overflow\n9\n1\n",
+        "panic": "P002",
+        "exit": 1
+      },
+      "reference": "../reference/types.md#numeric-behavior"
+    },
+    {
       "id": "direct_multiplication_checked_result",
       "phase": "run",
       "source": "sources/direct_multiplication_checked_result.mwy",

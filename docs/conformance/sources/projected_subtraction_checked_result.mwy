@@ -1,0 +1,42 @@
+debug : @"debug"
+
+n <int8> := 7
+d <int8> := 9
+saved : {
+    -> n
+    -> tag : false
+    n = 8
+} - {
+    -> d
+    -> tag : true
+    d = 1
+}
+debug.print(saved)
+debug.print(n)
+debug.print(d)
+
+wide <uint64> := 18446744073709551614
+row : {
+    -> wide
+    -> tag : false
+}
+copy : row
+wide = 18446744073709551615
+debug.print(wide - copy)
+debug.print(wide)
+
+zero <uint64> := 0
+underflow : {
+    -> zero
+    -> tag : true
+}
+kept : underflow
+zero = 9
+one <uint64> : 1
+debug.print("before unsigned underflow")
+debug.print(kept - {
+    -> one
+    -> tag : false
+    debug.print("right")
+})
+debug.print("unreachable")

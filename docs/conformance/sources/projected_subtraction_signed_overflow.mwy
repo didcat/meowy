@@ -1,0 +1,14 @@
+debug : @"debug"
+
+n <int8> := 127
+negative <int8> := -1
+debug.print("before signed overflow")
+debug.print(n - {
+    -> negative
+    -> tag : false
+    n = 9
+    negative = 1
+    debug.print(n)
+    debug.print(negative)
+})
+debug.print("unreachable")

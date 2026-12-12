@@ -2636,6 +2636,16 @@ left maximum minus the right minimum, clipped to the result type.
 [Saved operands and runtime underflow](../../docs/conformance/sources/direct_subtraction_checked_result.mwy) ·
 [Constant subtraction overflow](../../docs/conformance/sources/direct_subtraction_constant_overflow.mwy)
 
+Projected integer `-` subtracts the right operand's saved value from the left
+operand's saved value. Each projection uses the primary retained at its own
+stage. This preserves operand order through inline tail writes and through
+later writes to the sources of eligible immutable records. The checked transfer
+discards unrepresentable differences and clips interval hulls. Independent
+all-overflow inputs make the normal successor bottom and retain the projection
+and operation histories.
+[Saved operands and unsigned underflow](../../docs/conformance/sources/projected_subtraction_checked_result.mwy) ·
+[Signed overflow across writes](../../docs/conformance/sources/projected_subtraction_signed_overflow.mwy)
+
 Direct integer `*` retains representable finite products. With an interval
 operand, the minimum and maximum of the four endpoint products give the hull
 before clipping to the declared type. This also handles `uint64` products

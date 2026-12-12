@@ -153,11 +153,14 @@ Projected subtraction is enabled on the shared checked path. The new tests
 cover saved operands, clipped hulls, checked edge identity, signed overflow
 and unsigned underflow. All 681 scalar fact tests, formatting and Clippy passed.
 
+Both projected subtraction fixtures matched stdout and P002 in debug and
+release. The direct subtraction and projected addition regressions passed in
+both profiles. The coverage catalog and local links passed validation.
+
 ## Next steps
 
-1. Verify and commit P002 fixtures for signed overflow and unsigned underflow
-   in debug and release, with conformance coverage. Run `make test` and record
-   the results in the roadmap and handoffs.
+1. Run `make test` across the projected subtraction series and record the
+   observed results in the roadmap and handoffs.
 
 ## Validation
 
