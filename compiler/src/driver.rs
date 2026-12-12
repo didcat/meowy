@@ -273,29 +273,21 @@ pub(crate) fn execute(opts: &Options) -> i32 {
     if !opts.standalone
         && let Some(manifest) = entry.parent().and_then(crate::modules::manifest)
     {
-        let input = match crate::modules::read(&manifest) {
+        let input = match crate::project::Manifest::load(manifest) {
             Ok(input) => input,
-            Err(error) => {
-                report_at(opts, &manifest, "", &error);
+            Err(failure) => {
+                for error in &failure.errors {
+                    report_at(opts, &failure.path, &failure.source, error);
+                }
                 return 1;
             }
         };
-        if let Err(errors) = crate::parser::parse(&input)
-            .and_then(|block| crate::check::manifest::evaluate(&block).map_err(|error| vec![error]))
-        {
-            for error in errors {
-                report_at(opts, &manifest, &input, &error);
-            }
-            return 1;
-        }
-        report(
+        report_at(
             opts,
-            "",
+            &input.path,
+            &input.source,
             &Diagnostic::unsupported(
-                format!(
-                    "project manifest {} (use --standalone only when intentionally checking an isolated source)",
-                    manifest.display()
-                ),
+                "project execution (use --standalone only for isolated source)",
                 Span::default(),
             ),
         );

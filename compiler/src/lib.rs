@@ -16,6 +16,7 @@ pub(crate) mod list_context;
 pub(crate) mod loans;
 pub(crate) mod modules;
 pub mod parser;
+pub(crate) mod project;
 
 pub fn compile(source: &str) -> Result<hir::Program, Vec<diagnostic::Diagnostic>> {
     documentation::checked(source, false).map(|(program, _)| program)
