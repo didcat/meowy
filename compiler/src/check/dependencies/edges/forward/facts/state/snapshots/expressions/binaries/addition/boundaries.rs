@@ -3,6 +3,7 @@ use super::*;
 
 const OVERFLOW: &str = "n<int8>:=127;(n)+(1);after:n";
 const UNDERFLOW: &str = "n<uint8>:=0;(n)-(1);after:n";
+const PRODUCT_OVERFLOW: &str = "n<int8>:=64;(n)*(2);after:n";
 
 #[test]
 pub(crate) fn checked_addition_keeps_overflow_with_missing_or_dependent_operands_live() {
@@ -12,6 +13,11 @@ pub(crate) fn checked_addition_keeps_overflow_with_missing_or_dependent_operands
 #[test]
 pub(crate) fn checked_subtraction_keeps_overflow_with_missing_or_dependent_operands_live() {
     check_partial_operands(UNDERFLOW, "n<uint8>:=1;n-1", 0);
+}
+
+#[test]
+pub(crate) fn checked_multiplication_keeps_overflow_with_missing_or_dependent_operands_live() {
+    check_partial_operands(PRODUCT_OVERFLOW, "n<int8>:=63;n*2", 126);
 }
 
 fn check_partial_operands(overflow: &str, success: &str, expected: i128) {
@@ -67,6 +73,11 @@ pub(crate) fn checked_subtraction_keeps_a_result_without_its_operation_unavailab
     check_result_without_operation(UNDERFLOW);
 }
 
+#[test]
+pub(crate) fn checked_multiplication_keeps_a_result_without_its_operation_unavailable() {
+    check_result_without_operation(PRODUCT_OVERFLOW);
+}
+
 fn check_result_without_operation(source: &str) {
     let (mut checker, mut reports, mut snapshots, point) = overflow_without_result(source);
     let (_, Effect::Binary(op)) = reports.effects.get_mut(&point).unwrap() else {
@@ -105,6 +116,11 @@ pub(crate) fn checked_addition_reserves_bottom_and_result_together() {
 #[test]
 pub(crate) fn checked_subtraction_reserves_bottom_and_result_together() {
     check_bottom_reservation(UNDERFLOW);
+}
+
+#[test]
+pub(crate) fn checked_multiplication_reserves_bottom_and_result_together() {
+    check_bottom_reservation(PRODUCT_OVERFLOW);
 }
 
 fn check_bottom_reservation(source: &str) {
@@ -172,6 +188,10 @@ pub(crate) fn checked_arithmetic_observations_exclude_float_projected_and_stoppe
         "row:{->7;->tag:true};row-1",
         "row:{->1;->tag:true};7-row",
         r#"stop<never>:(){@"debug".panic("stop")};7-stop()"#,
+        "f:(n<float32>){n*2.0}",
+        "row:{->7;->tag:true};row*2",
+        "row:{->2;->tag:true};7*row",
+        r#"stop<never>:(){@"debug".panic("stop")};7*stop()"#,
     ] {
         let (checker, _, _, snapshots) = capture(source);
         let point = *checker.binaries.first_key_value().unwrap().0;

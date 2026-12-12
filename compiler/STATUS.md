@@ -113,13 +113,16 @@ debug and release.
 The domain transfer now filters finite products and clips four-corner interval
 hulls. Products beyond the host intermediate saturate outside every supported
 target width before clipping. All eight arithmetic domain tests and formatting
-passed. Direct `*` still awaits snapshot qualification.
+passed.
+
+Direct `*` uses the shared checked snapshot path. All 646 scalar fact tests,
+formatting and Clippy passed. The tests cover saved operands, guard-refined hulls,
+checked completion, partial and proof-dependent inputs, and atomic budget
+reservation. Existing missing-history fixtures explicitly omit observations.
 
 ## Next steps
 
-1. Qualify and commit direct `*` in `effects/binaries.rs` and binary snapshots.
-   Test operand order, checked completion, unavailable histories and budgets.
-2. Add required P002 and E107 fixtures, regenerate conformance coverage, and
+1. Add required P002 and E107 fixtures, regenerate conformance coverage, and
    commit after both profiles agree. Run `make test`, then update the handoffs
    and roadmap with actual results.
 

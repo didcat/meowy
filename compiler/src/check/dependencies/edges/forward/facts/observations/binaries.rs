@@ -89,6 +89,8 @@ impl Checker {
                     "integer-addition"
                 } else if op.op == "-" {
                     "integer-subtraction"
+                } else if op.op == "*" {
+                    "integer-multiplication"
                 } else if op.plan.equality {
                     "scalar-equality"
                 } else {
