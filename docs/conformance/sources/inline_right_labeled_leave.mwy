@@ -1,0 +1,6 @@
+offset : (n <int8>, flag <boolean>) {
+    result : 20 + 'right {
+        | flag | 'right.leave()
+        'right -> n
+    }
+}

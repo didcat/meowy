@@ -2168,6 +2168,36 @@
       "reference": "../reference/types.md#ordinary-operator-domains"
     },
     {
+      "id": "inline_right_labeled_literal_width",
+      "phase": "run",
+      "source": "sources/inline_right_labeled_literal_width.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "9\n25\n9\n26\n13\n300\n"
+      },
+      "reference": "../reference/types.md#ordinary-operator-domains"
+    },
+    {
+      "id": "inline_right_labeled_leave",
+      "phase": "check",
+      "source": "sources/inline_right_labeled_leave.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E204"
+      },
+      "reference": "../reference/values-and-blocks.md#named-scopes-and-cleanup"
+    },
+    {
+      "id": "inline_right_labeled_duplicate",
+      "phase": "check",
+      "source": "sources/inline_right_labeled_duplicate.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E205"
+      },
+      "reference": "../reference/values-and-blocks.md#emission-is-construction"
+    },
+    {
       "id": "binary_effect_checked_result",
       "phase": "run",
       "source": "sources/binary_effect_checked_result.mwy",

@@ -1,0 +1,29 @@
+debug : @"debug"
+
+offset <int8> : (flag <boolean>) {
+    n <int8> := 5
+    result : 20 + 'right {
+        | flag | 'right -> n
+        | !flag | -> n + 1
+        -> tag : false
+        n = 9
+        debug.print(n)
+        'right.leave()
+    }
+    -> result
+}
+
+debug.print(offset(true))
+debug.print(offset(false))
+
+outer : 'out {
+    wide <int16> : 300
+    small <int8> : 3
+    result : 10 + 'right {
+        'out -> wide
+        'right -> small
+    }
+    width <int8> : result
+    debug.print(width)
+}
+debug.print(outer)

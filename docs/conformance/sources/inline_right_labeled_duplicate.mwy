@@ -1,0 +1,5 @@
+n <int8> : 5
+result : 20 + 'right {
+    -> n
+    'right -> n
+}

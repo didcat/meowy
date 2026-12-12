@@ -193,14 +193,14 @@ conflicting widths.
 Bare and self-targeted emissions in a labeled inline right block supply the
 left literal width, including agreeing matcher arms. Other primary targets
 supply no width. Ordinary checking resolves labels and verifies completion.
-Formatting and all 11 scalar record tests pass, including the three
-regressions that reproduced E207.
+Formatting, all 11 scalar record tests, catalog validation and local links
+pass. All nine `inline_right_` cases pass in debug and release, including
+distinct outer and inner targets, E204 on early completion and E205 for a
+duplicate.
 
 ## Next steps
 
-1. Add required source cases for labeled execution and rejections, update
-   `docs/NUMBERS.md` and regenerate coverage. Check both profiles.
-2. Run `make test` and record the qualified scope and next step in the trackers.
+1. Run `make test` and record the qualified scope and next step in the trackers.
 
 ## Validation
 

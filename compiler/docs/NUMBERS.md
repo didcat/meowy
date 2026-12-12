@@ -76,7 +76,7 @@ aliases preserve the intrinsic, and unrelated values named `literal` do not.
 ## Context from inline primaries
 
 An untyped left numeric literal can take its width from a directly emitted
-primary in an anonymous inline block on the right. The checker uses known
+primary in an inline block on the right. The checker uses known
 types from lexical declarations before checking either operand. In this
 example, both operands of `+` use `int8`.
 
@@ -93,6 +93,12 @@ Conditional emissions also supply a width when their known numeric types
 agree. Primaries with unknown or conflicting types use the ordinary operand
 context. [Direct case](../../docs/conformance/sources/inline_right_literal_width.mwy) ·
 [Conditional case](../../docs/conformance/sources/inline_right_conditional_literal_width.mwy)
+
+In a [labeled block](../../docs/conformance/sources/inline_right_labeled_literal_width.mwy)
+such as `'right { -> n }`, both `-> n` and `'right -> n` initialize the same
+primary. An emission targeting an enclosing block supplies no width for
+`'right`. A call to `'right.leave()` must still complete with the required
+primary initialized.
 
 ## Boolean escape
 
