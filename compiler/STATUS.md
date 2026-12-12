@@ -239,14 +239,14 @@ before promotion. No mutable scratch or conditional jumps are enabled.
 
 The shared label, member and arity checks preserve diagnostic precedence
 and byte spans. All 121 library and 63 native restart tests pass.
-All six helper tests and Clippy pass. The promoted fixture passes in both
-profiles. Native probes confirm a nested exit through a shadowed label,
-a skipped call, E201 for an unknown label and E220 through an alias.
+All six helper tests and Clippy pass. Four control cases pass in both
+profiles, covering a nested exit through a shadowed label, a skipped call,
+E201 for an unknown label and E220 through direct and aliased calls.
+Coverage, all 596 catalog records and local links validate.
 
 ## Next steps
 
-1. Add required cases for nested exits and skipped restarts. Regenerate
-   coverage, update the computed type guide and run the gate.
+1. Run the complete repository gate and update the trackers.
 
 ## Validation
 

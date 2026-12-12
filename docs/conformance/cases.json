@@ -143,6 +143,36 @@
       "reference": "../reference/compile-time.md#evaluation-budgets"
     },
     {
+      "id": "type_helper_nested_control",
+      "phase": "run",
+      "source": "sources/type_helper_nested_control.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "17\n"
+      },
+      "reference": "../reference/values-and-blocks.md#named-scopes-and-cleanup"
+    },
+    {
+      "id": "type_helper_unknown_label",
+      "phase": "check",
+      "source": "sources/type_helper_unknown_label.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E201"
+      },
+      "reference": "../reference/values-and-blocks.md#named-scopes-and-cleanup"
+    },
+    {
+      "id": "type_helper_restart_alias",
+      "phase": "check",
+      "source": "sources/type_helper_restart_alias.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E220"
+      },
+      "reference": "../reference/compile-time.md#evaluation-budgets"
+    },
+    {
       "id": "runtime_extent",
       "phase": "check",
       "source": "sources/runtime_extent.mwy",

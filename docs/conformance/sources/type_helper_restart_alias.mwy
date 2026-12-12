@@ -1,0 +1,11 @@
+spin <Type> : (element <Type>) {
+    -> element
+    'again {
+        repeat : 'again.restart
+        'nested {
+            repeat()
+        }
+    }
+}
+
+<Bad> : spin(<uint8>)

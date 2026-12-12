@@ -68,8 +68,8 @@ grid <Grid> : [[1, 2], [3, 4]]
 ```
 
 This prints `3`. The checker validates the constructor's parameter uses at
-declaration. Its body must have a single unnamed primary emission in an
-unlabeled block. The result can use a type parameter, an unqualified data
+declaration. Every completing body needs a single unnamed primary emission.
+The result can use a type parameter, an unqualified data
 type, a union or a bounded list. An extent can use an integer parameter
 or an integer literal. Type names retain their
 [definition scope](../../docs/conformance/sources/type_constructor_lexical.mwy).
@@ -88,6 +88,22 @@ at the call, including [an alias used after emission](../../docs/conformance/sou
 Checking never executes those effects. Calls to other helpers inside
 constructor bodies, captured values, exports of helper functions and general
 purity analysis remain open.
+
+### Nested control scopes
+
+An unlabeled helper body can contain nested scopes with `leave()`,
+`restart()` and immutable aliases of those operations. An alias retains
+the original target when an inner label shadows its name. A
+[nested leave](../../docs/conformance/sources/type_helper_nested_control.mwy)
+skips all remaining statements up to the target's end.
+
+Each visit to a block, statement or operation consumes an evaluation step.
+In this subset a reached restart always repeats the same path. The evaluator
+charges every visit against the enclosing root and reports E220 on
+[exhaustion](../../docs/conformance/sources/type_helper_restart_alias.mwy).
+Declaring the helper or skipping the call through short-circuit evaluation
+does not run the loop. Mutable scratch, conditional control and emissions
+inside these nested scopes remain unsupported.
 
 ## Type subtraction
 
@@ -1662,7 +1678,7 @@ pending-query budget retention remain incomplete.
 This ledger does not yet qualify the full required-evaluation contract or execute
 proof queries.
 
-Scalar scratch beyond integers/booleans, mutable scratch, restarts, labeled blocks,
+Scalar scratch beyond integers/booleans, mutable scratch, general restarts and labeled blocks,
 annotated or named emissions, general expression statements and calls beyond
 the supported constructors remain unsupported in type blocks. Generic
 specialization, full purity analysis, intrinsic descriptions and the

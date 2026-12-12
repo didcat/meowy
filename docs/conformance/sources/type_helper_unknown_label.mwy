@@ -1,0 +1,6 @@
+construct <Type> : () {
+    'local {
+        'missing.leave()
+    }
+    -> <uint8>
+}

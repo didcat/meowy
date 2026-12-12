@@ -1,0 +1,29 @@
+core : @"core"
+debug : @"debug"
+
+identity <core.Type> : (element <core.Type>) {
+    'outer {
+        finish : 'outer.leave
+        'outer {
+            finish()
+        }
+        'outer.restart()
+    }
+    -> element
+}
+
+forever <core.Type> : () {
+    'iteration {
+        again : 'iteration.restart
+        'inner {
+            again()
+        }
+    }
+}
+
+<Result> : {
+    skip : true || (forever() == <int32>)
+    | skip | -> identity(<uint8>)
+}
+value <Result> : 17
+debug.print(value)
