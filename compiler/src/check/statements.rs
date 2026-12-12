@@ -236,13 +236,7 @@ impl Checker {
                 ty,
                 exported,
             } => {
-                if !params.is_empty() {
-                    return Err(Diagnostic::unsupported(
-                        "generic type alias declarations",
-                        stmt.span,
-                    ));
-                }
-                self.declare_type(name, ty, *exported, stmt.span)?;
+                self.declare_alias(name, params, ty, *exported, stmt.span)?;
                 self.type_alias_endpoint(self.point.expect("type alias statement"), stmt.span)?;
                 Ok(Vec::new())
             }

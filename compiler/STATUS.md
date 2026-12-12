@@ -255,12 +255,15 @@ and computed imports. Parser backtracking preserves task tokens and
 documentation marks. All 44 parser, 34 module and 17 documentation tests
 pass. All 3,441 checker tests pass after extracting shared type lookup
 and declaration checks.
+Ordinary and required alias declarations check repeated binders before
+the body. The two E203 tests, 201 computed type tests and eight type
+alias tests pass. Failure leaves no local or exported type.
 
 ## Next steps
 
 1. Retain checked templates through the shared `named_spec` and
-   `declare_type_with` paths. Reject duplicate binders and validate
-   definition-site types and positional arity.
+   `declare_type_with` paths. Validate definition-site types, positional
+   arity and duplicate fields before applying the alias.
 2. Substitute caller arguments under one construction root. Verify nested
    applications, lexical scope, exact shapes and expansion limits.
 3. Add reference-linked source cases and documentation. Regenerate coverage

@@ -6,6 +6,7 @@ mod documentation;
 mod exports;
 mod expressions;
 mod functions;
+mod generics;
 mod helpers;
 mod indexed;
 mod inputs;
