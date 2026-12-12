@@ -169,7 +169,7 @@ impl Checker {
         }
         match &ty.kind {
             TypeKind::Computed(expr) => self.helper_result(expr, params, types),
-            TypeKind::Name(name) if !name.contains('.') => {
+            TypeKind::Name(name) => {
                 let spec = self.spec(ty)?;
                 if !matches!(spec, Spec::Data(_)) {
                     return Err(Diagnostic::unsupported(
@@ -179,6 +179,14 @@ impl Checker {
                 }
                 Self::charge_spec(&spec, &mut self.flow, ty.span)?;
                 types.insert(name.clone(), spec);
+                Ok(())
+            }
+            TypeKind::Apply { name, args } => {
+                let alias = self.generic_alias(name, args.len(), ty.span)?;
+                types.insert(name.clone(), Spec::Generic(alias));
+                for arg in args {
+                    self.helper_type(arg, params, types)?;
+                }
                 Ok(())
             }
             TypeKind::List {

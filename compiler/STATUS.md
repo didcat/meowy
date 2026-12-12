@@ -251,13 +251,15 @@ Unused templates now check known type names in data positions. All nine
 generic tests pass, including E211, E223, the 64-level alias chain,
 E220 for expansion and scope restoration. A locally annotated
 generic integer in an inline primary reports E207 beside a literal.
-Applying an alias in a type helper body reports B001. Function generics
-and constraints remain separate.
+Helpers retain named applications and qualified type names in their
+definition scope. All 203 computed type tests pass, including nested
+substitution, shadowing, arity and skipped calls. Function generics and
+constraints remain separate.
 
 ## Next steps
 
-1. Integrate generic applications with type helpers and inline width hints.
-   Test lexical captures and skipped evaluation.
+1. Integrate generic applications with inline width hints. Check lexical
+   parameter selection and avoid executing computed arguments during lookup.
 2. Verify exported applications and declaration-site documentation.
 3. Add reference-linked source cases and documentation. Regenerate coverage
    and run `make test` across the complete series.

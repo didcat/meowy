@@ -143,6 +143,38 @@ mod tests {
     const BOUNDED: &str = "bounded<Type>:(t<Type>,n<usize>){-><(t)[n]>}";
 
     #[test]
+    pub(crate) fn type_helpers_capture_generic_aliases_without_capturing_caller_types() {
+        let definition = r#"c:@"core";<Row<:K,:V>>:<{key<K>;value<V>}>;make<Type>:(t<Type>){-><Row<c.int8,(t)>>}"#;
+        for body in [
+            "item<(make(<boolean>))>:{->key:1;->value:true}",
+            "{<Row<:K,:V>>:<string>;c:1;item<(make(<uint8>))>:{->key:1;->value:2}}",
+            "<X>:{same:make(<uint8>)==<Row<int8,uint8>>;|same|-><int32>};x<X>:7",
+            "list<Type>:(t<Type>,n<usize>){-><Row<int8,(t)>[n]>};v<(list(<boolean>,1))>:[{->key:1;->value:true}]",
+            "nested<Type>:(t<Type>){-><Row<int8,Row<uint8,(t)>>>};v<(nested(<boolean>))>:{->key:1;->value:{->key:2;->value:true}}",
+            "<X>:{skip:true||(make(<Missing>)==<int8>);|skip|-><int32>};x<X>:7",
+        ] {
+            accepts(&format!("{definition};{body}"));
+        }
+        let result = crate::compile(&format!("{definition};<R>:make(<uint8>)")).unwrap();
+        assert!(
+            result.functions.is_empty() && result.locals.is_empty() && result.body.stmts.is_empty()
+        );
+    }
+
+    #[test]
+    pub(crate) fn type_helper_alias_applications_check_arity_and_parameter_kinds_at_definition() {
+        for (body, code) in [
+            ("f<Type>:(t<Type>){-><Row<(t)>>}", "E212"),
+            ("f<Type>:(t<Type>){-><Row>}", "E212"),
+            ("f<Type>:(n<usize>){-><Row<int8,(n)>>}", "E207"),
+            ("f<Type>:(t<Type>){-><Row<int8,Missing>>}", "E202"),
+            ("f<Type>:(t<Type>){-><Row<int8,(other)>>}", "E201"),
+        ] {
+            rejects(&format!("<Row<:K,:V>>:<{{key<K>;value<V>}}>;{body}"), code);
+        }
+    }
+
+    #[test]
     pub(crate) fn helper_calls_substitute_values_and_preserve_definition_scope() {
         for source in [
             "<List>:bounded(<uint8>,2+1);xs<List>:[7,8,9]",
