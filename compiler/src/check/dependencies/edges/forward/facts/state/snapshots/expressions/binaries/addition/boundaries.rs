@@ -211,10 +211,12 @@ fn check_bottom_reservation(source: &str) {
 }
 
 #[test]
-pub(crate) fn checked_arithmetic_observations_exclude_float_projected_and_stopped_forms() {
+pub(crate) fn checked_arithmetic_observations_exclude_unsupported_and_stopped_forms() {
     for source in [
         "f:(n<float32>){n+1.0}",
-        "row:{->7;->tag:true};row+1",
+        "row:{->7.0;->tag:true};row+1.0",
+        "row:{->7;->tag:=true};row+1",
+        "row:{->7;->tag:\"cat\"};row+1",
         r#"stop<never>:(){@"debug".panic("stop")};7+stop()"#,
         "f:(n<float32>){n-1.0}",
         "row:{->7;->tag:true};row-1",

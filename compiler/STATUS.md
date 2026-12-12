@@ -127,13 +127,27 @@ Independent finite inputs with only zero divisors keep the operation state
 and make the normal successor bottom. Missing history or proof-dependent
 failure evidence leaves the result unavailable.
 
+## Projected checked integer addition
+
+The checked `+` transfer must use the saved integer primary for each projected
+operand. Inline blocks and eligible immutable records supply the primary in
+either position. Projection, operation and checked normal completion require
+their own evidence. The existing transfer supplies finite sums, clipped
+intervals and bottom for independent all-overflow inputs. The host tools match
+the LLVM 23.1.7 bootstrap pin.
+
+The projection-only fixtures now omit the addition observation explicitly.
+New exclusion fixtures cover float and ineligible record operands.
+All 665 scalar fact tests and formatting passed before enabling the transfer.
+
 ## Next steps
 
-1. Qualify projected checked integer addition in `effects/binaries.rs` and
-   `facts/state/snapshots/expressions/binaries.rs`. Verify saved primaries from
-   inline blocks and eligible immutable records in both operand positions.
-   Test independent projection and checked completion, clipped sums and
-   all-overflow completion, with P002 conformance in debug and release.
+1. Qualify and commit projected `+` in `effects/binaries.rs` and binary snapshots.
+   Test saved operands, clipped sums and independent all-overflow completion.
+2. Test independent projection and checked completion, missing or dependent
+   histories and atomic budgets. Verify P002 conformance in debug and release.
+   Commit the boundary tests and source evidence by scope, then run `make test`
+   and update the handoffs.
 
 ## Validation
 

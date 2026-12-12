@@ -1,4 +1,6 @@
-use super::super::super::super::capture::tests::{capture, capture_with, omit_binary};
+use super::super::super::super::capture::tests::{
+    capture, capture_with, capture_without_binary, omit_binary,
+};
 use super::*;
 
 #[test]
@@ -8,7 +10,7 @@ pub(crate) fn stored_primary_values_preserve_original_values_across_copies_and_t
         "x:=7;r:{->x;->tag:false;x=9};copy:r;x=11;r+copy",
         "x:=7;r:{->x;->tag:false;x=9};x=11;-(r~<{-><int32>;tag<boolean>}>)",
     ] {
-        let (mut checker, _, _, snapshots) = capture(source);
+        let (mut checker, _, _, snapshots) = capture_without_binary(source, "+");
         assert!(!snapshots.projections.is_empty());
         let op = checker
             .emissions

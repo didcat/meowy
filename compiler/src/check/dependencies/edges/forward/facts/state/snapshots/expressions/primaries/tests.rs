@@ -33,7 +33,7 @@ pub(crate) fn primary_values_keep_original_emissions_across_tail_writes_and_oper
         "x:=7;-(({->x;->tag:false;x=9}))",
         "x:=7;{->x;->tag:false;x=9}+{->x;->tag:true;x=11}",
     ] {
-        let (mut checker, _, reports, snapshots) = capture(source);
+        let (mut checker, _, reports, snapshots) = capture_without_binary(source, "+");
         assert_eq!(snapshots.projections.len(), reports.slot_uses.len());
         for (&port, fact) in &snapshots.projections {
             let Port::Projection { point, step } = port else {

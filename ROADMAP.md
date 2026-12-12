@@ -29,6 +29,7 @@ prototype milestones.
 - [x] Qualify direct checked integer multiplication, including full-width unsigned products and the checked completion edge. [Compiler handoff](compiler/STATUS.md#direct-checked-integer-multiplication)
 - [x] Qualify direct checked integer division, including finite quotients, interval fallback and the checked completion edge. [Compiler handoff](compiler/STATUS.md#direct-checked-integer-division)
 - [x] Qualify direct checked integer remainder, including signed results, interval fallback and the checked completion edge. [Compiler handoff](compiler/STATUS.md#direct-checked-integer-remainder)
+- [?] Qualify projected checked integer addition across saved primaries and the checked completion edge. [Compiler handoff](compiler/STATUS.md#projected-checked-integer-addition)
 - [ ] Complete remaining arithmetic transfers, restart headers, alias and composition histories, and callee summaries. [Compiler handoff](compiler/STATUS.md#still-outside-this-compiler)
 - [ ] Complete required evaluation, purity and effect checks, generic specialization, first-class metatypes and logical work accounting. [Required evaluation](docs/reference/compile-time.md)
 - [ ] Qualify executable `proof` queries, transitive proof dependencies, per-query E225 and proof acceptance obligations. [Proof contract](docs/reference/stdlib/proof.md) · [Obligation map](docs/conformance/proof-obligations.json)
