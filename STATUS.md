@@ -4,8 +4,8 @@
 
 ## Active work
 
-Direct checked integer remainder is the next compiler slice. Its completion
-criteria are in the [compiler handoff](compiler/STATUS.md#next-steps).
+Direct checked integer remainder is active. Its completion criteria and plan
+are in the [compiler handoff](compiler/STATUS.md#direct-checked-integer-remainder).
 
 ## Project handoff
 

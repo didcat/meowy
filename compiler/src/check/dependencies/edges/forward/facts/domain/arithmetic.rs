@@ -14,6 +14,7 @@ impl Domain {
             "-" => i128::checked_sub,
             "*" => i128::checked_mul,
             "/" => i128::checked_div,
+            "%" => i128::checked_rem,
             _ => return Err(invalid(span)),
         };
         let ScalarKind::Int { bits, signed } = kind else {
@@ -34,7 +35,7 @@ impl Domain {
                 flow,
                 span,
             )?,
-            _ if op == "/" => Some(bounds),
+            _ if matches!(op, "/" | "%") => Some(bounds),
             _ => {
                 let corners = if op == "*" { 4 } else { 2 };
                 if !flow.spend(corners) {
@@ -166,7 +167,7 @@ mod tests {
             integer_domain(Integers::Set(vec![256])),
         ] {
             for (left, right) in [(&bad, &good), (&good, &bad), (&Domain::BOTTOM, &bad)] {
-                for op in ["+", "-", "*", "/"] {
+                for op in ["+", "-", "*", "/", "%"] {
                     assert!(
                         left.checked_integer(right, op, kind, &mut flow, span)
                             .unwrap_err()
@@ -183,5 +184,7 @@ mod tests {
 mod division;
 #[cfg(test)]
 mod multiplication;
+#[cfg(test)]
+mod remainder;
 #[cfg(test)]
 mod subtraction;

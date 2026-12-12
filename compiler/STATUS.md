@@ -117,12 +117,25 @@ a fresh origin. Independent finite inputs with no quotient keep the operation
 state and make the normal successor bottom. Missing history or proof-dependent
 failure evidence leaves the result unavailable.
 
+## Direct checked integer remainder
+
+Qualification requires finite remainder pairs in operand order, with the
+dividend's sign and zero for signed minimum `% -1`. An interval operand yields
+the full declared result domain. A zero divisor contributes no finite result.
+Independent finite inputs with no remainder make the normal successor bottom.
+Missing and proof-dependent histories stay conservative. The host tools match
+the LLVM 23.1.7 bootstrap pin.
+
+The domain transfer now uses checked host remainders and the existing
+declared-width filter. An interval operand reuses the validated result bounds.
+All 13 arithmetic domain tests and formatting passed.
+
 ## Next steps
 
-1. Qualify direct checked integer remainder in `facts/domain/arithmetic.rs`
-   and the checked binary snapshot path. Verify the dividend's sign, zero for
-   signed minimum `% -1`, zero divisors, interval fallback and required P002
-   and E107 in debug and release.
+1. Qualify and commit direct `%` in `effects/binaries.rs` and binary snapshots.
+   Verify saved operands, checked completion, incomplete histories and budgets.
+2. Verify and commit the required P002 and E107 fixtures in both profiles, with
+   updated coverage and documentation. Run `make test` and update the handoffs.
 
 ## Validation
 
