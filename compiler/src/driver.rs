@@ -344,6 +344,13 @@ pub(crate) fn execute(opts: &Options) -> i32 {
             return 1;
         }
     };
+    let storage = match graph.entry_result(&program) {
+        Ok(storage) => storage,
+        Err(error) => {
+            report_at(opts, &entry, source, &error);
+            return 1;
+        }
+    };
     if opts.action == Action::Check {
         return 0;
     }
@@ -384,7 +391,7 @@ pub(crate) fn execute(opts: &Options) -> i32 {
     } else {
         Vec::new()
     };
-    let ir = match crate::backend::emit_ir_with_sources(&program, &sources) {
+    let ir = match crate::backend::emit_application(&program, &sources, storage) {
         Ok(ir) => ir,
         Err(err) => {
             report(

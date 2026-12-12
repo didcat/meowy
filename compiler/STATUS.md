@@ -288,12 +288,15 @@ Single-file int32 primaries now reach the process status through a
 separate output slot on normal completion. The five panic outcome
 tests, seven native CLI tests and Clippy pass, including negative
 status, truncation, mixed records and later panics in both profiles.
+The CLI checks the application primary for E506 and retrieves the
+final module binding after initialization. All 4,203 library and 948
+native tests and Clippy pass. Both profiles preserve entry spans,
+module ordering, nonzero application status and panic behavior.
 
 ## Next steps
 
-1. Validate entry result types in the CLI and identify the checked
-   entry storage in a multi-file graph. Verify E506, imported results,
-   unchanged dependency initialization and panic behavior.
+1. Require the invalid primary and mixed module cases in the catalog.
+   Check debug and release, refresh the coverage report and verify links.
 2. Evaluate restricted manifest records and immutable values. Check
    schema names, types, supported build policy and disallowed effects.
 3. Discover the nearest manifest, apply CLI overrides and choose the

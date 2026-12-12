@@ -76,6 +76,64 @@ impl Graph {
             .unwrap_or(&self.files[0])
     }
 
+    pub(crate) fn entry_result(
+        &self,
+        program: &hir::Program,
+    ) -> Result<Option<hir::LocalId>, Diagnostic> {
+        let entry = &self.files[0].parsed.block;
+        let (storage, ty) = if self.files.len() == 1 {
+            (None, &program.body.ty)
+        } else {
+            let invalid = || Diagnostic::unsupported("missing entry initializer", entry.span);
+            let mut statement = program.body.stmts.last().ok_or_else(invalid)?;
+            while let hir::Stmt::Statement { stmts, .. } = statement {
+                statement = stmts.last().ok_or_else(invalid)?;
+            }
+            let hir::Stmt::Bind { id, value } = statement else {
+                return Err(invalid());
+            };
+            if self.order.last() != Some(&0)
+                || value.span != entry.span
+                || !matches!(value.kind, hir::ExprKind::Block(_))
+                || program.locals.get(*id) != Some(&value.ty)
+            {
+                return Err(invalid());
+            }
+            (Some(*id), &value.ty)
+        };
+        match ty.primary() {
+            hir::Type::Null
+            | hir::Type::Never
+            | hir::Type::Int {
+                bits: 32,
+                signed: true,
+            } => Ok(storage),
+            actual => {
+                let span = entry
+                    .stmts
+                    .iter()
+                    .find_map(|stmt| match &stmt.kind {
+                        StmtKind::Emit {
+                            name: None,
+                            label: None,
+                            value,
+                            ..
+                        } => Some(value.span),
+                        _ => None,
+                    })
+                    .unwrap_or(entry.span);
+                Err(Diagnostic::new(
+                    "E506",
+                    format!(
+                        "entry primary must be null or int32, found {}",
+                        crate::documentation::model::type_name(actual)
+                    ),
+                    span,
+                ))
+            }
+        }
+    }
+
     pub(crate) fn compile(&self) -> Result<hir::Program, Vec<Diagnostic>> {
         if self.files.len() == 1 {
             return crate::compile(&self.files[0].source);

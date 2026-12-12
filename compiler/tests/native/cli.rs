@@ -113,6 +113,66 @@ pub(crate) fn application_status_uses_the_saved_primary_only_on_normal_completio
 }
 
 #[test]
+pub(crate) fn an_imported_primary_cannot_replace_the_application_exit_status() {
+    let files = [("dep.mwy", r#"@"debug".print("init");->7"#)];
+    for (source, expected) in [
+        (r#"m:@"./dep.mwy";->m+2"#, 9),
+        (r#"m:@"./dep.mwy";->label:"ok";->m+30"#, 37),
+        (r#"m:@"./dep.mwy";->value:m+10"#, 0),
+        (r#"m:@"./dep.mwy";->null"#, 0),
+    ] {
+        let case = super::file_modules::case(source, &files);
+        for profile in ["debug", "release"] {
+            let check = case.command("check", &["--profile", profile]);
+            assert!(
+                check.status.success() && check.stdout.is_empty() && check.stderr.is_empty(),
+                "{check:?}"
+            );
+            let run = case.command("run", &["--profile", profile]);
+            assert_eq!(run.status.code(), Some(expected), "{source}: {run:?}");
+            assert_eq!(run.stdout, b"init\n");
+            assert!(run.stderr.is_empty(), "{run:?}");
+        }
+    }
+}
+
+#[test]
+pub(crate) fn invalid_application_results_reject_before_output_or_initialization() {
+    for source in [
+        "->true",
+        "->name:1;->\"failed\"",
+        "->3.5",
+        "n<uint32>:2;->n",
+        "n<int16>:2;->n",
+        r#"m:@"./dep.mwy";->m.label"#,
+    ] {
+        let case = super::file_modules::case(
+            source,
+            &[("dep.mwy", r#"@"debug".print("init");->label:"ok""#)],
+        );
+        for action in ["check", "build", "run"] {
+            let result = case.command(action, &["--json"]);
+            assert_eq!(result.status.code(), Some(1), "{source}: {result:?}");
+            assert!(result.stdout.is_empty() && !case.path.join("build").exists());
+            let error = String::from_utf8_lossy(&result.stderr);
+            assert!(
+                error.contains("\"code\":\"E506\"") && error.contains("main.mwy"),
+                "{error}"
+            );
+            assert!(
+                error.contains(&format!("\"start\":{}", source.rfind("->").unwrap() + 2)),
+                "{error}"
+            );
+        }
+    }
+    super::file_modules::case(
+        r#"m:@"./dep.mwy";@"debug".print(m.label)"#,
+        &[("dep.mwy", "->true;->label:\"ok\"")],
+    )
+    .runs(b"ok\n");
+}
+
+#[test]
 pub fn protected_inputs_and_usage_errors_are_rejected() {
     let case = Case::new("x:1");
     assert_eq!(
