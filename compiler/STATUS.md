@@ -372,16 +372,22 @@ bootstrap input only. Four xtask tests, Clippy and an independent
 schema and hash check pass for 1,966 debug bundle members. The
 metadata records 24 Cargo and 18 native packages without local paths.
 Seven schemas and 68 notice files are present. Both profiles execute
-after relocation. Host binaries still contain Cargo cache paths, so
-remap paths in bundle builds before checking clean reconstruction.
+after relocation. The release compiler references GLIBC_2.39.
+
+Two clean offline `make bundle` builds in separate source directories
+produced identical descriptors and 1,966 identical payload digests
+and file modes. Remapping removed home and checkout paths from the
+compiler, runtime and bootstrap metadata. The isolated source copy
+needs the embedded diagnostic reference in addition to the compiler,
+runtime, schemas, license and Makefile.
 
 ## Next steps
 
-1. Add a Make target for offline release-profile bundle assembly.
-   Remap checkout, tool cache and build paths. Inspect the artifact
-   and compare two clean builds.
-2. Verify the bundle in a relocated directory with an independent
-   schema and payload reader. Exercise missing and changed inputs.
+1. Add independent bundle validation for descriptor schema, payloads,
+   library resolution and locked runs after relocation. Exercise
+   missing and changed inputs.
+2. Record the supported assembly workflow and limits. Map the native
+   evidence, then run the repository and bundle gates.
 3. Verify the selected distribution and exact local Git object store.
    Check the whole tree, reject escaping paths and resolve transitive
    requests under the root lock before loading application code.
