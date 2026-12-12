@@ -1,0 +1,9 @@
+debug : @"debug"
+1 := 7
+pick : () { -> 1 }
+value : () { lit : @"core".literal; -> lit(1) }
+pointer <() -> int32> : value
+1 = 9
+debug.print(pick())
+debug.print(pointer())
+debug.print(1)

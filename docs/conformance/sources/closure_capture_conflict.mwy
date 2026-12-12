@@ -1,0 +1,4 @@
+n := 7
+exclusive : &!n
+copy : () { -> n }
+*exclusive = 8

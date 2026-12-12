@@ -300,14 +300,16 @@ share inferred call binding. Both profiles accept known typed pointers
 and by-value item conversions, reject incompatible bounds with E210
 and incompatible arguments with E212. All 45 generic, three purity,
 six capture and eight native generic tests and Clippy pass.
-Four additional pointer and purity cases pass in both profiles.
-The 628-case inventory and local links validate.
+Eight additional callable cases pass in both profiles. They include
+recursive groups, pointer order, nested snapshots, numeric names,
+conflicting loans and rejected pointer coercion. The 632-case
+inventory and local links validate.
 
 ## Next steps
 
-1. Require source cases for snapshot identity, closure coercion and
-   conflicting borrows. Regenerate coverage and exercise both profiles.
-2. Update compiler examples and run the complete repository gate.
+1. Update the supported callback examples in `docs/COMPUTED_TYPES.md`
+   and the pointer and capture limits in `README.md` and `docs/MODULES.md`.
+2. Execute the updated example and run the complete repository gate.
 
 ## Validation
 

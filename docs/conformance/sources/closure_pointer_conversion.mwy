@@ -1,0 +1,3 @@
+offset : 7
+add : (n <int32>) { -> n + offset }
+pointer <(int32) -> int32> : add

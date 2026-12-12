@@ -1,0 +1,17 @@
+debug : @"debug"
+c : @"core"
+apply <:F : c.Call<(int32) -> int32> & c.Pure><int32> : (f <&F>, x <int32>) { -> f(x) }
+offset := 3
+add : (x <int32>) { -> x + offset }
+alias : add
+offset = 10
+another : (x <int32>) { -> x + offset }
+offset = 20
+wrap : (x <int32>) { -> alias(x) + another(x) + offset }
+offset = 30
+relay : (x <int32>) { -> apply(&wrap, x) }
+debug.print(wrap(4))
+debug.print(apply(&wrap, 4))
+debug.print(relay(4))
+debug.print(apply(&relay, 4))
+debug.print(offset)

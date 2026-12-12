@@ -1298,6 +1298,46 @@
       "reference": "../reference/stdlib/core.md#predefined-values"
     },
     {
+      "id": "closure_nested_snapshots",
+      "phase": "run",
+      "source": "sources/closure_nested_snapshots.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "41\n41\n41\n41\n30\n"
+      },
+      "reference": "../reference/types.md#callable-environments"
+    },
+    {
+      "id": "closure_pointer_conversion",
+      "phase": "check",
+      "source": "sources/closure_pointer_conversion.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E207"
+      },
+      "reference": "../reference/types.md#functions-and-generics"
+    },
+    {
+      "id": "closure_capture_conflict",
+      "phase": "check",
+      "source": "sources/closure_capture_conflict.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E302"
+      },
+      "reference": "../reference/memory.md#copies-moves-and-borrows"
+    },
+    {
+      "id": "closure_numeric_shadow",
+      "phase": "run",
+      "source": "sources/closure_numeric_shadow.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "7\n1\n9\n"
+      },
+      "reference": "../reference/types.md#callable-environments"
+    },
+    {
       "id": "generic_function_explicit",
       "phase": "run",
       "source": "sources/generic_function_explicit.mwy",
