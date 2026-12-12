@@ -4,8 +4,8 @@
 
 ## Active work
 
-Contextual typing for agreeing conditional primary emissions is the next
-compiler slice. [Compiler handoff](compiler/STATUS.md#next-steps)
+Contextual typing for agreeing conditional primary emissions is active.
+[Compiler handoff](compiler/STATUS.md#conditional-inline-primary-literal-widths)
 
 ## Project handoff
 

@@ -178,17 +178,23 @@ Missing or proof-dependent failure evidence leaves the result unavailable.
 An untyped left numeric literal takes a known width from a directly emitted
 primary in an anonymous inline right block. The hint resolves lexical
 declarations before operand checking in source order. Bound
-numeric names and explicitly typed operands keep their widths. Conditional
-primary emissions still use the existing operand context. Two complementary
-emissions of an `int8` value reproduce E207 with `20` on the left. The same
-block checks successfully with an explicitly typed `int8` offset.
+numeric names and explicitly typed operands keep their widths.
+
+## Conditional inline primary literal widths
+
+The hint collects agreeing numeric types through matcher arms in the same
+block. Unknown or conflicting widths use the ordinary operand context. The
+checker still validates slot initialization and explicit widths.
+
+All 4,093 library tests, formatting and Clippy passed on LLVM 23.1.7. Source
+conformance and the full gate remain pending.
 
 ## Next steps
 
-1. Extend `check/blocks/operands/numeric_hints.rs` to infer a width when
-   conditional primary emissions in an inline right operand agree. Verify the
-   complementary `int8` emission case. Preserve E204 for incomplete primaries
-   and rejection of conflicting widths, and add source conformance.
+1. Add required conformance for both branches, E204 for incomplete primaries
+   and E207 for conflicting widths. Verify debug and release and commit the
+   coverage.
+2. Run `make test` and update the handoffs with the final validation results.
 
 ## Validation
 

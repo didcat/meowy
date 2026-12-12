@@ -42,16 +42,16 @@ impl Checker {
 
         let mut values = BTreeMap::new();
         let mut types = BTreeMap::new();
+        let mut primary = None;
         for stmt in &block.stmts {
             match &stmt.kind {
                 StmtKind::Emit {
                     label: None,
                     name: None,
-                    value,
                     ..
                 } => {
-                    let ty = Self::primary_type(&self.inline_value_hint(value, &values, &types)?);
-                    return matches!(ty, Type::Int { .. } | Type::Float { .. }).then_some(ty);
+                    self.collect_inline_primary_hint(stmt, &values, &types, &mut primary)?;
+                    return primary;
                 }
                 StmtKind::Bind {
                     name, ty, value, ..
@@ -77,11 +77,48 @@ impl Checker {
                 StmtKind::TypeAlias { name, ty, .. } => {
                     types.insert(name.as_str(), self.inline_type_hint(ty, &types));
                 }
-                StmtKind::Match { .. } if emits_inline_primary(stmt) => return None,
+                StmtKind::Match { .. } => {
+                    self.collect_inline_primary_hint(stmt, &values, &types, &mut primary)?;
+                }
                 _ => (),
             }
         }
-        None
+
+        primary
+    }
+
+    pub(self) fn collect_inline_primary_hint(
+        &self,
+        stmt: &ast::Stmt,
+        values: &BTreeMap<&str, Option<Type>>,
+        types: &BTreeMap<&str, Option<Type>>,
+        primary: &mut Option<Type>,
+    ) -> Option<()> {
+        match &stmt.kind {
+            StmtKind::Emit {
+                label: None,
+                name: None,
+                value,
+                ..
+            } => {
+                let ty = Self::primary_type(&self.inline_value_hint(value, values, types)?);
+                if !matches!(ty, Type::Int { .. } | Type::Float { .. })
+                    || primary.as_ref().is_some_and(|prior| prior != &ty)
+                {
+                    return None;
+                }
+
+                *primary = Some(ty);
+            }
+            StmtKind::Match { arms } => {
+                for (_, body) in arms {
+                    self.collect_inline_primary_hint(body, values, types, primary)?;
+                }
+            }
+            _ => (),
+        }
+
+        Some(())
     }
 
     pub(self) fn inline_type_hint(
@@ -172,16 +209,4 @@ fn ungroup(mut expr: &ast::Expr) -> &ast::Expr {
         expr = value;
     }
     expr
-}
-
-fn emits_inline_primary(stmt: &ast::Stmt) -> bool {
-    match &stmt.kind {
-        StmtKind::Emit {
-            label: None,
-            name: None,
-            ..
-        } => true,
-        StmtKind::Match { arms } => arms.iter().any(|(_, body)| emits_inline_primary(body)),
-        _ => false,
-    }
 }

@@ -33,12 +33,33 @@ pub(crate) fn inline_right_primary_hints_preserve_default_and_explicit_types() {
     rejects("n<int8>:7;20<int16>:1;result:20+{->n;->tag:false}", "E207");
     rejects("n<int8>:7;result:128+{->n;->tag:false}", "E216");
     rejects("n<int8>:1;result:-(128)+{->n;->tag:false}", "E216");
-    rejects(
-        "n<int8>:1;flag:=true;result:20+{|flag|->n;->tag:false}",
-        "E207",
-    );
     rejects("flag:=false;result:20+{|flag|->1;->tag:false}", "E204");
     rejects("result:20+{->missing;->tag:false}", "E201");
+}
+
+#[test]
+pub(crate) fn inline_right_conditional_primaries_hint_agreeing_widths() {
+    for source in [
+        "f:(n<int8>,flag<boolean>){r:20+{|flag|->n;|!flag|->n+1;->tag:false};check<int8>:r}",
+        "f:(n<float32>,flag<boolean>){r:2.0+{copy<float32>:n;|flag| |true|->copy;|!flag|->n};check<float32>:r}",
+    ] {
+        accepts(source);
+    }
+}
+
+#[test]
+pub(crate) fn inline_right_conditional_hints_preserve_checker_constraints() {
+    rejects(
+        "f:(n<int8>,flag<boolean>){result:20+{|flag|->n;->tag:false}}",
+        "E204",
+    );
+    for source in [
+        "f:(n<int8>,wide<int16>,flag<boolean>){result:20+{|flag|->n;|!flag|->wide}}",
+        "f:(n<int8>,flag<boolean>){result:20+{|flag|->n;|!flag|->1}}",
+        "f:(n<int8>,off<int16>,flag<boolean>){result:off+{|flag|->n;|!flag|->n}}",
+    ] {
+        rejects(source, "E207");
+    }
 }
 
 #[test]
