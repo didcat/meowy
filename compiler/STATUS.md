@@ -126,10 +126,13 @@ All 656 scalar fact tests, formatting and Clippy passed. Division tests cover
 saved operands, interval fallback, invalid finite pairs, checked completion,
 unavailable and dependent histories, and atomic publication.
 
+Both new division fixtures and the existing division failure fixtures passed
+in debug and release. The coverage catalog and local links passed validation.
+
 ## Next steps
 
-1. Register and verify required P002 and E107 fixtures in debug and release.
-   Commit their coverage and documentation, run `make test` and update the handoffs.
+1. Run `make test` across the division series and record the observed results
+   in the handoffs and roadmap.
 
 ## Validation
 

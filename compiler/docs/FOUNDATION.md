@@ -2636,6 +2636,14 @@ result, the normal successor becomes bottom and the operation state is retained.
 [Saved operands and runtime overflow](../../docs/conformance/sources/direct_multiplication_checked_result.mwy) ·
 [Constant multiplication overflow](../../docs/conformance/sources/direct_multiplication_constant_overflow.mwy)
 
+Direct integer `/` uses the saved operands in order. Finite pairs contribute
+representable quotients truncated toward zero. Pairs with a zero divisor or a
+signed minimum divided by `-1` are discarded. An interval operand gives the
+full declared result domain. If independent finite operands yield no quotient,
+the normal successor becomes bottom and the operation state is retained.
+[Saved operands and runtime division by zero](../../docs/conformance/sources/direct_division_checked_result.mwy) ·
+[Constant division overflow](../../docs/conformance/sources/direct_division_constant_overflow.mwy)
+
 Direct `==` and `!=` comparisons on booleans and nullable booleans use the
 value saved at the end of each operand. Null is a third alternative. If both
 operands have the same known origin, only matching alternatives can reach the

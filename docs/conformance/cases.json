@@ -1980,6 +1980,28 @@
       "reference": "../reference/types.md#numeric-behavior"
     },
     {
+      "id": "direct_division_checked_result",
+      "phase": "run",
+      "source": "sources/direct_division_checked_result.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "-3\n11\n-2\n9223372036854775807\nbefore division by zero\n3\n",
+        "panic": "P002",
+        "exit": 1
+      },
+      "reference": "../reference/types.md#numeric-behavior"
+    },
+    {
+      "id": "direct_division_constant_overflow",
+      "phase": "check",
+      "source": "sources/direct_division_constant_overflow.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E107"
+      },
+      "reference": "../reference/types.md#numeric-behavior"
+    },
+    {
       "id": "binary_effect_checked_result",
       "phase": "run",
       "source": "sources/binary_effect_checked_result.mwy",
