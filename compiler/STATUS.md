@@ -384,6 +384,9 @@ The independent `make check-bundle` gate and 45 Python tooling tests
 pass. The gate verifies schema, paths, exact bytes and library lookup.
 A fresh relocated copy ran a locked project in debug and release.
 Tampering with one startup object prevented execution with E507.
+The verifier now streams file hashes without Python 3.11 helpers.
+The four verifier tests, Python 3.10 grammar check and full bundle
+check pass. Python 3.10 itself is unavailable on this host.
 
 ## Next steps
 

@@ -52,8 +52,11 @@ def validate(root):
         raise ValueError("inventory must list every file once in sorted order")
     for entry in data["inventory"]:
         path = root / entry["path"]
+        digest_file = hashlib.sha256()
         with path.open("rb") as file:
-            found = "sha256:" + hashlib.file_digest(file, "sha256").hexdigest()
+            while block := file.read(1024 * 1024):
+                digest_file.update(block)
+        found = "sha256:" + digest_file.hexdigest()
         if path.stat().st_size != entry["bytes"] or found != entry["digest"]:
             raise ValueError(f"size or digest mismatch for {path}")
     required = {"bin/meowy", "bin/ld.lld", "bin/clang", "lib/meowy/runtime.a",
