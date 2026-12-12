@@ -343,7 +343,9 @@ module, 20 manifest, 13 native project and alias, 23 file-module tests
 and Clippy pass. Unused module initialization stays silent. Shared
 sources initialize once. Original manifest spans, hard links, nested
 type checks and E506 are covered. Outer manifest captures and unproven
-calls remain gated.
+calls remain gated. The coverage inventory maps the project tests
+separately from the standalone catalog. All 37 reference records,
+639 fixture definitions and 4,649 local links validate.
 
 ## Next steps
 
