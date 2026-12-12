@@ -368,15 +368,20 @@ The target stage selects 1,511 GNU and Linux headers separately from
 uses only these include roots. All three xtask tests, Clippy, schema
 validation, reassembly, 1,885 exact inventory digests and both
 relocated application profiles pass. The host sysroot remains a
-bootstrap input only.
+bootstrap input only. Four xtask tests, Clippy and an independent
+schema and hash check pass for 1,966 debug bundle members. The
+metadata records 24 Cargo and 18 native packages without local paths.
+Seven schemas and 68 notice files are present. Both profiles execute
+after relocation. Host binaries still contain Cargo cache paths, so
+remap paths in bundle builds before checking clean reconstruction.
 
 ## Next steps
 
-1. Include license files, schemas, runtime interfaces and bootstrap
-   input versions. Verify inventory contents without copying local
-   configuration, personal data or build paths.
-2. Add Make targets and reproducible bundle checks. Test cold
-   relocation, payload tampering and clean reconstruction.
+1. Add a Make target for offline release-profile bundle assembly.
+   Remap checkout, tool cache and build paths. Inspect the artifact
+   and compare two clean builds.
+2. Verify the bundle in a relocated directory with an independent
+   schema and payload reader. Exercise missing and changed inputs.
 3. Verify the selected distribution and exact local Git object store.
    Check the whole tree, reject escaping paths and resolve transitive
    requests under the root lock before loading application code.

@@ -1,4 +1,5 @@
 mod files;
+mod metadata;
 mod target;
 
 use serde_json::json;
@@ -48,6 +49,7 @@ impl Stage {
             files::relocate(&self.path, name)?;
         }
         target::stage(&self.path)?;
+        metadata::stage(&self.path)?;
         let inventory = files::inventory(&self.path)?;
         let descriptor = json!({
             "schema":"meowy.distribution","version":1,
