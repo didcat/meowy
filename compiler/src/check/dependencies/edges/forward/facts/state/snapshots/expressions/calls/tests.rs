@@ -1,4 +1,4 @@
-use super::super::super::capture::tests::capture;
+use super::super::super::capture::tests::{capture, capture_without_binary};
 use super::*;
 
 #[test]
@@ -68,7 +68,7 @@ pub(crate) fn scalar_call_values_keep_unknown_arguments_and_opaque_results_unava
         "f<float64>:(){->1.5};f()",
         "f<string>:(){->\"cat\"};f()",
     ] {
-        let (checker, _, _, snapshots) = capture(source);
+        let (checker, _, _, snapshots) = capture_without_binary(source, "*");
         let call = checker.invocations.values().next().unwrap();
         assert!(
             snapshots.expressions[&call.point].value.is_none(),

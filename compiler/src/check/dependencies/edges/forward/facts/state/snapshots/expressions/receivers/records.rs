@@ -1,4 +1,4 @@
-use super::super::super::capture::tests::capture;
+use super::super::super::capture::tests::{capture, capture_without_binary};
 use super::*;
 
 #[test]
@@ -87,7 +87,8 @@ pub(crate) fn record_receiver_reads_before_a_stop_keep_only_the_reached_history(
 
 #[test]
 pub(crate) fn record_receiver_reads_leave_missing_storage_unavailable() {
-    let (checker, _, _, snapshots) = capture("r:{->7;->tag:false};r.{1*3;$;->3;->mark:true}");
+    let (checker, _, _, snapshots) =
+        capture_without_binary("r:{->7;->tag:false};r.{1*3;$;->3;->mark:true}", "*");
     let op = checker.dispatch_ops.values().next().unwrap();
     let read = checker
         .local_reads
@@ -177,7 +178,7 @@ pub(crate) fn record_receiver_dispatch_returns_scalar_and_nullable_emissions() {
 #[test]
 pub(crate) fn record_receiver_dispatch_requires_body_completion_to_return_a_scalar() {
     let code = "r:{->7;->tag:true};out:r.{v<int32>:$;->v;1*3}";
-    let (checker, _, _, snapshots) = capture(code);
+    let (checker, _, _, snapshots) = capture_without_binary(code, "*");
     let point = checker.dispatch_ops.first_key_value().unwrap().0;
     assert!(snapshots.expressions[point].value.is_none());
 

@@ -1,4 +1,4 @@
-use super::super::capture::tests::capture;
+use super::super::capture::tests::{capture, capture_without_binary};
 use super::*;
 use domain::Values;
 
@@ -87,7 +87,7 @@ pub(crate) fn scalar_call_capture_never_restores_missing_state_or_unknown_target
         "f:(){};x:=false;f();*(&!x)=true;x",
         "f:(){};x:=false;f();row:{->n:=1;n=2};x",
     ] {
-        let (checker, _, _, snapshots) = capture(source);
+        let (checker, _, _, snapshots) = capture_without_binary(source, "*");
         let read = *checker.local_reads.keys().next_back().unwrap();
         assert!(snapshots.expressions[&read].value.is_none());
     }

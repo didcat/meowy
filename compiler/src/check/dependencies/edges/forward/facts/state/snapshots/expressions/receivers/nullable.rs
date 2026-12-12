@@ -1,4 +1,4 @@
-use super::super::super::capture::tests::capture;
+use super::super::super::capture::tests::{capture, capture_without_binary};
 use super::*;
 
 #[test]
@@ -114,8 +114,10 @@ pub(crate) fn nullable_receivers_distinguish_a_stopped_body_from_an_unknown_inpu
     assert!(value.domain.null);
     assert_eq!(value.domain.values, Some(domain::Values::Bool(3)));
 
-    let (checker, _, _, snapshots) =
-        capture("get<boolean><null>:(x<int32>){->true};out:get(1*3).{->$}");
+    let (checker, _, _, snapshots) = capture_without_binary(
+        "get<boolean><null>:(x<int32>){->true};out:get(1*3).{->$}",
+        "*",
+    );
     let point = checker.dispatch_ops.first_key_value().unwrap().0;
     assert!(snapshots.expressions[point].value.is_none());
 }
