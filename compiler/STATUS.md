@@ -182,30 +182,27 @@ numeric names and explicitly typed operands keep their widths.
 
 ## Conditional inline primary literal widths
 
-The hint collects agreeing numeric types through matcher arms in the same
-block. Unknown or conflicting widths use the ordinary operand context. The
-checker still validates slot initialization and explicit widths.
-
-All 4,093 library tests, formatting and Clippy passed on LLVM 23.1.7. The
-six inline-right width conformance cases passed in debug and release. They
-cover both branches of a conditional `int8` block, E204 for an incomplete
-primary and E207 for conflicting widths. The full gate remains pending.
+The width hint collects agreeing numeric types through matcher arms in the
+same anonymous inline right block. Unknown or conflicting widths use the
+ordinary operand context. Source conformance covers both `int8` branches,
+execution after emission, E204 for an incomplete primary and E207 for
+conflicting widths.
 
 ## Next steps
 
-1. Run `make test` and update the handoffs with the final validation results.
+1. Qualify literal widths from bare and self-targeted primary emissions in
+   labeled inline right blocks in `check/blocks/operands/numeric_hints.rs`.
+   Both forms report E207 with an untyped left literal and a known `int8`
+   primary. The self-targeted case checks with an explicit `int8` offset.
+   Verify label targeting and completion diagnostics in debug and release.
 
 ## Validation
 
-All 4,091 library tests, formatting and Clippy passed. Native conformance
-confirmed inferred `int8` and `uint64` widths, lexical shadowing, left-to-right
-evaluation and the E207 and E216 diagnostics in debug and release.
-
 The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,091 library tests and 925 native tests. The catalog validates 574
-fixtures and 37 reference records. In debug and release, 553 required cases
-passed with 21 pinned gaps and zero failures. The integer guard proof queries
-are blocked by their pinned B001.
+It passed 4,093 library tests, 925 native tests and 86 Python tests. The
+catalog validates 577 fixtures and 37 reference records. In debug and release,
+556 required cases passed with 21 pinned gaps and zero failures. The integer
+guard proof queries are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
 unary scalar analysis, binary bitwise analysis, direct and projected checked
