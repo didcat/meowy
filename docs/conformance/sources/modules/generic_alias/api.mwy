@@ -1,0 +1,5 @@
+types : @"./types.mwy"
+@"debug".print("api")
+
+#| A row whose value has type [[<V>]]. |#
+-> <Row<:V>> : <types.Entry<V>>

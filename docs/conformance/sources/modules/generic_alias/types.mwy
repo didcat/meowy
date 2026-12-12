@@ -1,0 +1,7 @@
+@"debug".print("types")
+<Key> : <uint16>
+#| A key and a [[<T>]] value. |#
+-> <Entry<#| Payload type. |# :T>> : <{
+    key <Key>
+    value <T>
+}>

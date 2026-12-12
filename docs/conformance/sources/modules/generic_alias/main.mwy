@@ -1,0 +1,15 @@
+debug : @"debug"
+api : @"./api.mwy"
+source : @"./types.mwy"
+
+<Key> : <boolean>
+#| The exported [[<api.Row>]] alias. |#
+<Row> : <api.Row<string>>
+row <Row> : {
+    -> key : 65535
+    -> value : "ready"
+}
+copy <source.Entry<string>> : row
+
+debug.print(copy.key)
+debug.print(copy.value)

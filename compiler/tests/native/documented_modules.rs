@@ -19,6 +19,45 @@ pub(crate) fn documented_modules_example_runs_with_checked_facade_links() {
 }
 
 #[test]
+pub(crate) fn generic_alias_facades_keep_definition_scope_and_initialize_once() {
+    let types = r#"d:@"debug";d.print("types");<Key>:<uint16>;-><Entry<:T>>:<{key<Key>;value<T>}>"#;
+    let facade = r#"t:@"./types.mwy";@"debug".print("api");-><Pair<:T>>:<t.Entry<T>>"#;
+    let files = [("types.mwy", types), ("api.mwy", facade)];
+    let entry = r#"a:@"./api.mwy";t:@"./types.mwy";d:@"debug";<Key>:<boolean>;#| [[<a.Pair>]] |#<X>:<a.Pair<int8>>;r<X>:{->key:65535;->value:-7};x<t.Entry<int8>>:r;d.print(x.key);d.print(x.value)"#;
+    let module = case(entry, &files);
+    for profile in ["debug", "release"] {
+        let output = module.command("check", &["--json", "--profile", profile]);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(output.stdout.is_empty() && output.stderr.is_empty());
+    }
+    module.runs(b"types\napi\n65535\n-7\n");
+
+    for (alias, code) in [
+        ("a.Key", "E202"),
+        ("t.Key", "E202"),
+        ("a.Pair<int8,int8>", "E212"),
+    ] {
+        let source = format!(r#"a:@"./api.mwy";t:@"./types.mwy";<X>:<{alias}>"#);
+        let rejected = case(&source, &files);
+        for profile in ["debug", "release"] {
+            let result = rejected.command("check", &["--json", "--profile", profile]);
+            assert_eq!(result.status.code(), Some(1));
+            assert!(result.stdout.is_empty());
+            let error = String::from_utf8_lossy(&result.stderr);
+            assert!(error.contains(&format!("\"code\":\"{code}\"")), "{error}");
+            assert!(
+                error.contains(&format!("\"start\":{}", source.rfind(":<").unwrap() + 1)),
+                "{error}"
+            );
+        }
+    }
+}
+
+#[test]
 pub(crate) fn documented_modules_report_local_diagnostics_for_check_build_and_run() {
     for (source, code, token) in [
         ("#| Orphan. |#->1", "E801", "#|"),

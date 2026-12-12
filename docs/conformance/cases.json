@@ -1221,6 +1221,20 @@
       ]
     },
     {
+      "id": "generic_alias_facade",
+      "phase": "run",
+      "source": "sources/modules/generic_alias/main.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "types\napi\n65535\nready\n"
+      },
+      "reference": "../reference/modules-and-ffi.md#files-and-exports",
+      "companions": [
+        "sources/modules/generic_alias/api.mwy",
+        "sources/modules/generic_alias/types.mwy"
+      ]
+    },
+    {
       "id": "type_alias_duplicate",
       "phase": "check",
       "source": "sources/type_alias_duplicate.mwy",

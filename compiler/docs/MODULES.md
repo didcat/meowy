@@ -85,6 +85,12 @@ type without making their private names visible. Missing or private imported typ
 names report E202; type declarations do not create values in the value namespace.
 A type alias and a value export may intentionally use the same name.
 
+An exported structural alias keeps its type parameters across imports.
+For example, a facade can declare `-> <Row<:V>> : <types.Entry<V>>`.
+The importer supplies `V`, while free type names in `Entry` resolve where
+`Entry` was defined. The [facade case](../../docs/conformance/sources/modules/generic_alias/main.mwy)
+uses both aliases and initializes the defining file once.
+
 Aliases remain transparent: record field order is normalized, permissions remain
 part of the type, and aliases of one primitive/record type remain interchangeable.
 Existing nominal foundation types retain their original identity; exporting an alias
