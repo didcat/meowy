@@ -12,6 +12,7 @@ impl Domain {
         let apply: fn(i128, i128) -> i128 = match op {
             "+" => |a, b| a + b,
             "-" => |a, b| a - b,
+            "*" => i128::saturating_mul,
             _ => return Err(invalid(span)),
         };
         let ScalarKind::Int { bits, signed } = kind else {
@@ -36,16 +37,22 @@ impl Domain {
                 span,
             )?,
             _ => {
-                if !flow.spend(2) {
+                let corners = if op == "*" { 4 } else { 2 };
+                if !flow.spend(corners) {
                     return Err(budget(span));
                 }
+
                 let (a, b) = left.bounds();
                 let (c, d) = right.bounds();
-                let (low, high) = if op == "-" {
-                    (a - d, b - c)
-                } else {
-                    (a + c, b + d)
+                let (low, high) = match op {
+                    "-" => (apply(a, d), apply(b, c)),
+                    "*" => {
+                        let [ac, ad, bc, bd] = [apply(a, c), apply(a, d), apply(b, c), apply(b, d)];
+                        (ac.min(ad).min(bc.min(bd)), ac.max(ad).max(bc.max(bd)))
+                    }
+                    _ => (apply(a, c), apply(b, d)),
                 };
+
                 Integers::interval(low.max(min), high.min(max), flow, span)?
             }
         };
@@ -155,7 +162,7 @@ mod tests {
             integer_domain(Integers::Set(vec![256])),
         ] {
             for (left, right) in [(&bad, &good), (&good, &bad), (&Domain::BOTTOM, &bad)] {
-                for op in ["+", "-"] {
+                for op in ["+", "-", "*"] {
                     assert!(
                         left.checked_integer(right, op, kind, &mut flow, span)
                             .unwrap_err()
@@ -168,5 +175,7 @@ mod tests {
     }
 }
 
+#[cfg(test)]
+mod multiplication;
 #[cfg(test)]
 mod subtraction;

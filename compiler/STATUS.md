@@ -98,13 +98,30 @@ hull. A live result gets a fresh origin. Independent all-overflow inputs keep
 the operation state and make the normal successor bottom. Missing or
 proof-dependent overflow evidence leaves the result unavailable.
 
+## Direct checked integer multiplication
+
+Qualification requires products from both saved operands, exact representable
+finite products, clipped signed and unsigned interval hulls, and safe handling
+of `uint64` products above `i128::MAX`. The normal successor must be bottom for
+independent all-overflow inputs and conservative for missing or proof-dependent
+evidence.
+
+The LLVM 23.1.7 baseline passed all 14 groups before the multiplication changes.
+Draft multiplication fixtures match the existing P002 and E107 behavior in
+debug and release.
+
+The domain transfer now filters finite products and clips four-corner interval
+hulls. Products beyond the host intermediate saturate outside every supported
+target width before clipping. All eight arithmetic domain tests and formatting
+passed. Direct `*` still awaits snapshot qualification.
+
 ## Next steps
 
-1. Qualify direct checked integer multiplication in `facts/domain/arithmetic.rs`,
-   `effects/binaries.rs` and the binary snapshot path. Verify representable
-   finite products, clipped signed and unsigned hulls including `uint64` products
-   above `i128::MAX`, and bottom on independent all-overflow inputs. Check required
-   P002 and E107 cases in debug and release.
+1. Qualify and commit direct `*` in `effects/binaries.rs` and binary snapshots.
+   Test operand order, checked completion, unavailable histories and budgets.
+2. Add required P002 and E107 fixtures, regenerate conformance coverage, and
+   commit after both profiles agree. Run `make test`, then update the handoffs
+   and roadmap with actual results.
 
 ## Validation
 
@@ -113,7 +130,7 @@ saved operand order, clipped hulls, checked completion, missing and dependent
 histories and atomic publication. The required subtraction cases matched
 stdout, runtime P002 and static E107 in debug and release.
 
-The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.5 and Rust 1.100.1.
+The baseline gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
 It passed 4,028 library tests and 925 native tests. The catalog validates 558
 fixtures and 37 reference records. In debug and release, 537 required cases
 passed with 21 pinned gaps and zero failures. The integer guard proof queries

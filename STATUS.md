@@ -4,8 +4,8 @@
 
 ## Active work
 
-Direct checked integer multiplication is the next compiler slice. Its completion
-criteria are in the [compiler handoff](compiler/STATUS.md#next-steps).
+Direct checked integer multiplication is active. Its completion criteria and
+verification plan are in the [compiler handoff](compiler/STATUS.md#direct-checked-integer-multiplication).
 
 ## Project handoff
 
@@ -23,7 +23,7 @@ define the remaining scope.
 
 ## Verification
 
-`make test LOG_DIR=build/verification-direct-checked-subtraction` passed all 14
+`make test LOG_DIR=build/verification-llvm-23.1.7` passed all 14 baseline
 groups. It passed 4,028 library tests, 925 native tests and 86 Python tests.
 The runtime passed 100 regular cases plus subprocess probes in each of debug,
 release and sanitizer builds. In debug and release, 537 required conformance
