@@ -152,42 +152,36 @@ unavailable.
 
 ## Projected checked integer multiplication
 
-Qualification requires saved primaries from inline blocks and eligible immutable
-records in both operand positions. The checked transfer must retain representable
-finite products, clip interval hulls, and handle `uint64` products above
-`i128::MAX`. Independent all-overflow inputs keep their projection and operation
-histories and make the normal successor bottom. The host tools match the LLVM
-23.1.7 bootstrap pin.
-
-Projected multiplication is enabled on the shared checked path. The new tests
-exercise saved operands, clipped signed and unsigned hulls, and wide products.
-All 686 scalar fact tests, formatting and Clippy passed.
-
-The projected multiplication fixture matched stdout and P002 in debug and
-release. Direct multiplication, projected addition and projected subtraction
-regressions passed in both profiles. The catalog and local links passed.
+Projected integer `*` uses the primary saved at each operand's projection
+stage. Finite pairs retain representable products. Interval inputs use the
+hull of the four endpoint products clipped to the declared width, including
+`uint64` products above `i128::MAX`. Independent all-overflow inputs keep
+projection and operation histories and make the normal successor bottom.
+Missing or proof-dependent overflow evidence leaves the result unavailable.
 
 ## Next steps
 
-1. Run `make test` across the projected multiplication series and record the
-   observed results in the roadmap and handoffs.
+1. Qualify projected checked integer division in `effects/binaries.rs` and
+   the binary snapshot path. Verify saved primaries in operand order, zero
+   divisors, signed minimum divided by `-1`, full declared domains for interval
+   inputs and P002 conformance in debug and release.
 
 ## Validation
 
-All 681 scalar fact tests, formatting and Clippy passed. Projected subtraction
-tests cover operand order, both projection positions, clipped difference hulls
-and independent stages. The signed overflow and unsigned underflow fixtures
-matched stdout and P002 in debug and release.
+All 686 scalar fact tests, formatting and Clippy passed. Projected multiplication
+tests cover signed and unsigned products, saved primaries in both positions,
+clipped interval hulls and wide overflow. The required native fixture matched
+stdout and P002 in debug and release.
 
 The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,074 library tests and 925 native tests. The catalog validates 567
-fixtures and 37 reference records. In debug and release, 546 required cases
+It passed 4,079 library tests and 925 native tests. The catalog validates 568
+fixtures and 37 reference records. In debug and release, 547 required cases
 passed with 21 pinned gaps and zero failures. The integer guard proof queries
 are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
 unary scalar analysis, binary bitwise analysis, direct checked integer
-arithmetic and projected checked `+` and `-` await human review.
+arithmetic and projected checked `+`, `-` and `*` await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
