@@ -429,6 +429,9 @@ implementation work.
 - [Direct generic functions](docs/COMPUTED_TYPES.md#direct-generic-functions)
   with explicit or inferred type arguments, structural record results,
   declaration checks and checked documentation links.
+- [Copying and transfer constraints](docs/COMPUTED_TYPES.md#copying-and-transfer-constraints)
+  on generic aliases and direct functions, including field reads from
+  borrowed records and checked copies through references.
 - Null, booleans, signed/unsigned 8–64-bit integers, `isize`/`usize`, float32/64,
   and borrowed literal strings. Numeric operations preserve the operand types.
 - Immutable and mutable local bindings; checked integer arithmetic, comparisons,
@@ -652,7 +655,7 @@ source-level recovery, task unwinding and release panic artifacts remain unimple
 
 Unavailable constructs report **B001**, including slices, named list positions,
 reference/owned list elements, other collection APIs, non-scalar exclusive borrows,
-borrows of owned temporary storage, capturing closures, generic constraints,
+borrows of owned temporary storage, capturing closures, callable constraints,
 type helpers beyond the supported constructors, imports beyond the foundational
 bootstrap modules, borrowed emitted-alias
 writes to published result owners enclosing an inner Restart, addresses/field writes

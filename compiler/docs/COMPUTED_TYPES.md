@@ -75,10 +75,9 @@ Specialization preserves field permissions, integer widths and ordinary
 type construction limits. Documentation links can target the declaration
 and its parameters without constructing a concrete instance.
 
-The bootstrap accepts up to 64 unconstrained parameters. The supported
+The bootstrap accepts up to 64 type parameters. The supported
 bodies use names, applications, unions, records, references and bounded
-lists with literal capacities. Constraints and arbitrary computed bodies
-remain open.
+lists with literal capacities. Arbitrary computed bodies remain open.
 
 ## Direct generic functions
 
@@ -120,9 +119,45 @@ Type arguments and the instantiated signature share the
 [type construction budget](../../docs/conformance/sources/generic_function_budget.mwy)
 on every call, including reuse of a previous specialization.
 
-Capability constraints, captures, arbitrary calls and general control
+Callable constraints, captures, arbitrary calls and general control
 flow in template bodies remain open. Some complex inputs after a
 non-returning argument need explicit type arguments.
+
+## Copying and transfer constraints
+
+The bootstrap checks `memory.Copy`, `tasks.Send` and `tasks.Sync` on
+each binder in a generic function or alias. Requirements joined by
+`&` apply together. Type aliases retain the capability they name.
+
+```meowy
+memory : @"memory"
+tasks : @"tasks"
+<Key> : <memory.Copy>
+<Entry<:K, :V>> : <{ key <K>; value <V> }>
+
+copy_key<:K : Key & tasks.Send, :V><K> : (entry <&Entry<K, V>>) {
+    -> entry.key
+}
+
+item : { -> key : 7; -> value : "ready" }
+@"debug".print(copy_key(&item))
+```
+
+This prints `7`. The key must support copying and transfer. The body
+leaves the value in place, so it needs neither requirement on `V`.
+Copying a reference keeps its [original lifetime](../../docs/conformance/sources/generic_copy_escape.mwy).
+
+An [exclusive reference](../../docs/conformance/sources/generic_send_exclusive.mwy)
+to an integer satisfies `Send`. It fails both `Copy` and `Sync`. Sending a
+shared reference requires `Sync` on the referent. Records, unions and
+lists require the capability on every constituent, including a record's
+primary. The checker applies constraints even to
+[unused parameters](../../docs/conformance/sources/generic_alias_erased_bound.mwy).
+An unsatisfied requirement reports E210.
+
+These checks do not start tasks. Partial moves from generic records,
+exclusive arguments with aggregate results and source task execution
+remain outside this subset.
 
 ## Parameterized type constructors
 

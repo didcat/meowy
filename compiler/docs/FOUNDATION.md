@@ -1,9 +1,12 @@
 # Foundation values and ownership gates
 
-The bootstrap resolves `@"core"`, `@"debug"`, `@"memory"`, `@"strings"` and `@"proof"` to
-explicit module identities through ordinary lexical lookup. Local names do not
-create intrinsics. Module, item and type aliases preserve the resolved identity;
-unmodeled members of the partial memory/strings/proof modules remain B001.
+The bootstrap resolves `@"core"`, `@"debug"`, `@"memory"`, `@"strings"`, `@"bits"`,
+`@"tasks"` and `@"proof"` through ordinary lexical lookup. Local names do
+not create intrinsics. Module, item and type aliases preserve the
+resolved identity. The tasks module supplies
+[transfer constraints](COMPUTED_TYPES.md#copying-and-transfer-constraints).
+Unimplemented members of the partial memory, strings, proof, bits and
+tasks modules remain B001.
 
 The [`core.literal` intrinsic](NUMBERS.md) consumes numeric syntax through its
 resolved identity, including immutable aliases. Its operand bypasses numeric

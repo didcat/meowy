@@ -294,12 +294,14 @@ library tests, 12 native documentation tests and Clippy pass.
 The 624-case catalog and links validate. Eight required cases pass in
 both profiles for projected keys, duplicate reads, escaping references,
 erased parameters and structural transfer requirements.
+The [constrained key example](docs/COMPUTED_TYPES.md#copying-and-transfer-constraints)
+prints `7` in debug and release. Local links pass.
 
 ## Next steps
 
-1. Document the subset in `docs/COMPUTED_TYPES.md` and verify its
-   example in both profiles.
-2. Run the repository gate and review the three callable blockers.
+1. Run the repository gate and inspect the complete conformance result.
+2. Review callable constraint signatures, item identity and purity for
+   `pure_item`, `erased_purity` and `capturing_callable`.
 
 ## Validation
 
