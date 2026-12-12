@@ -274,35 +274,28 @@ purity. The checker validates access modes and tracks effects through
 recursive groups, local scratch and caller writes. Unresolved writes
 and signatures involving unresolved binders remain B001.
 
-The original `pure_item` and `erased_purity` cases pass as required in
-both profiles. All 43 generic tests, three purity tests, five native
-generic tests, Clippy, catalog and links pass. Thirteen exceptions remain.
-`capturing_callable` stops at the enclosing scalar read.
+All three original callback cases pass as required in both profiles,
+including `capturing_callable` with output `10`. Twelve exceptions remain.
+All 4,198 library and 941 native tests, Clippy, catalog and links pass.
 
-The seeded capture representation uses record initialization and checked
-scalar parameters. Both representation tests (including IR emission),
-19 function tests, 43 generic tests and Clippy pass. Source discovery and
-callback forwarding remain open. Read-only scalar captures must observe
-creation-time values with no implicit allocation.
+Read-only integer, boolean, float, literal string and null captures use
+a creation-time record and checked scalar parameters. Aliases share the
+snapshot, and different closures retain distinct values. Eligible immutable
+inputs preserve type evidence. Mutable and effectful inputs remain E211.
 Mutable environments, non-copyable captures and escaping views remain open.
-Source discovery now handles boolean, float, string and null captures.
-Both profiles execute the four previously blocked boolean sources.
-Immutable boolean inputs and derived flags follow the hidden parameter.
-Mutable and effectful initializers still give E211. Three capture tests,
-13 required-boolean tests, 35 native cases and Clippy pass. The imported
-pointer case and all eight export tests also pass. The survey exposed
-old integer capture expectations in checker, list and native tests.
-Generic instances forward distinct snapshots and deduplicate repeated
-arguments for the same closure. Four capture and six native generic
-tests and Clippy pass, including two closures of the same variable
-created on opposite sides of a write.
+
+After splitting pointer, boolean and environment forwarding work and
+reserving list traversal separately, the integer eligibility change
+still needs eight existing test files, the exception and generated
+coverage together. Splitting them leaves required checks at odds with
+the same `Type::Int` branch in an intermediate commit.
 
 ## Next steps
 
-1. Verify integer captures and required inputs, including emitted slots.
-   Test `capturing_callable` independently before promotion.
-2. Traverse contextual list elements and verify the old B001 inputs in
-   both profiles before migrating their regressions.
+1. Traverse list literal elements in `captures/discover.rs` and verify
+   the original contextual examples in both profiles before promotion.
+2. Check nested uses of saved callables without re-reading the original
+   variable. Exercise the callback through a second closure and an alias.
 3. Add required source cases and documentation, regenerate coverage and
    run the complete repository gate.
 

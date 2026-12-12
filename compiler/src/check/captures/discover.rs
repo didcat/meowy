@@ -106,7 +106,7 @@ impl<'a> Scan<'a, '_> {
         if *owner != self.checker.owner
             || !matches!(
                 ty,
-                Type::Bool | Type::Float { .. } | Type::String | Type::Null
+                Type::Bool | Type::Int { .. } | Type::Float { .. } | Type::String | Type::Null
             )
         {
             return Ok(());

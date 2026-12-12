@@ -132,6 +132,8 @@ pub fn emitted_slot_mutation_cannot_publish_stale_variant_or_origin_facts() {
 
 #[test]
 pub fn emitted_slot_aliases_keep_type_and_ownership_boundaries_explicit() {
+    Case::new("value:{->n:=1;f<int32>:(){->n}}").runs(b"");
+    Case::new(r#"value:{->n:=1;f<int32>:(){->n};n=2;->prior:f()};d:@"debug";d.print(value.prior);d.print(value.n)"#).runs(b"1\n2\n");
     for (source, code) in [
         ("value:{->n:1;n=2}", "E305"),
         ("value:{->n:=1;n=\"wrong\"}", "E207"),
@@ -140,7 +142,7 @@ pub fn emitted_slot_aliases_keep_type_and_ownership_boundaries_explicit() {
             "owner:1;n:=2;value:'out{'loop{'out->view:=&owner;view=&owner;n=n-1;|n>0|'loop.restart()}}",
             "B001",
         ),
-        ("value:{->n:=1;f<int32>:(){->n}}", "B001"),
+        ("value:{->n:=1;f<null>:(){n=2}}", "B001"),
     ] {
         let case = Case::new(source);
         for profile in ["debug", "release"] {

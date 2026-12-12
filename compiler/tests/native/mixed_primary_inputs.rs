@@ -32,17 +32,16 @@ pub(crate) fn mixed_primary_copies_preserve_checked_integer_failures() {
 }
 
 #[test]
-pub(crate) fn mixed_primary_copies_require_evidence_and_preserve_runtime_capture_gates() {
+pub(crate) fn mixed_primary_copies_preserve_runtime_values_and_require_type_evidence() {
+    let source = r#"m:@"./data.mwy";copy:m+0;f<int32>:(){->copy}"#;
+    let data = [("data.mwy", r#"->4;->label:"ready""#)];
+    case(source, &data).runs(b"");
+    case(&format!(r#"{source};@"debug".print(f())"#), &data).runs(b"4\n");
     for (source, data, code) in [
         (
             "m:@\"./data.mwy\";copy:m+0;<T>:{n:copy;-><int32>}",
             "d:@\"debug\";->{->4;d.print(\"must not run\")};->label:\"ready\"",
             "E211",
-        ),
-        (
-            "m:@\"./data.mwy\";copy:m+0;f<int32>:(){->copy}",
-            "->4;->label:\"ready\"",
-            "B001",
         ),
         (
             "row:{->4;->n:2};copy:row+0;<T>:{n:copy;-><int32>}",

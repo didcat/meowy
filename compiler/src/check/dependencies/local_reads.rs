@@ -153,7 +153,22 @@ mod tests {
         assert!(!checker.local_reads.values().next().unwrap().normal);
         let checker = check("p:@\"proof\";n:2;xs<int32[n]>:[1];revision:p.revision");
         assert!(checker.local_reads.is_empty());
-        for (source, code) in [("x:x", "E201"), ("x:1;f:(){x}", "B001")] {
+        let checker = check("x:1;f:(){x}");
+        let param = checker.functions[0].as_ref().unwrap().params[0];
+        assert_eq!(checker.local_reads.len(), 2);
+        assert!(
+            checker
+                .local_reads
+                .values()
+                .any(|read| read.owner == 0 && read.local == 0)
+        );
+        assert!(
+            checker
+                .local_reads
+                .values()
+                .any(|read| read.owner == 1 && read.local == param)
+        );
+        for (source, code) in [("x:x", "E201"), ("x:1;f:(){x=2}", "E305")] {
             let mut checker = Checker::new();
             assert_eq!(
                 checker

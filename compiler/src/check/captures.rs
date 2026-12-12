@@ -146,6 +146,9 @@ impl Checker {
                 constant: None,
             };
             if field.origin == id {
+                if let Some(input) = self.inputs.get(&field.source).cloned() {
+                    self.inputs.insert(local, input);
+                }
                 if let Some(input) = self.bool_inputs.get(&field.source).cloned() {
                     self.bool_inputs.insert(local, input);
                 }

@@ -1,7 +1,6 @@
 {
   "version": 1,
   "unsupported": {
-    "capturing_callable": "capturing a value from an enclosing function or module is not supported by this bootstrap compiler",
     "ffi_string": "module import `@\"ffi\"` is not supported by this bootstrap compiler",
     "ffi_void": "module import `@\"ffi\"` is not supported by this bootstrap compiler",
     "named_owner_borrow": "value arguments in generic calls is not supported by this bootstrap compiler",

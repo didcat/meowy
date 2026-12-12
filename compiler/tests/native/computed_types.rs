@@ -199,9 +199,27 @@ pub(crate) fn initializer_inputs_report_hidden_dependency_overflow_at_its_source
 }
 
 #[test]
-pub(crate) fn initializer_inputs_keep_runtime_captures_and_mutable_dependencies_unavailable() {
+pub(crate) fn initializer_inputs_separate_runtime_copies_from_mutable_type_dependencies() {
+    Case::new("capacity:4;f<int32>:(){->capacity}").runs(b"");
+    Case::new(
+        r#"
+debug : @"debug"
+offset := 8
+step <int32> : (n <int32>) 'out {
+    | n == 0 | { 'out -> offset; 'out.leave() }
+    -> step(n - 1) + 1
+}
+offset = 2
+debug.print(step(3))
+debug.print(offset)
+"#,
+    )
+    .runs(b"11\n2\n");
     for (source, code) in [
-        ("capacity:4;f<int32>:(){->capacity}", "B001"),
+        (
+            "capacity:=4;f<int32>:(){<T>:{n:capacity;-><int32[n]>};->capacity}",
+            "E211",
+        ),
         (
             "capacity:=4;copy:capacity;<T>:{n:copy;-><int32[n]>}",
             "E211",

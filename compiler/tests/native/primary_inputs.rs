@@ -46,13 +46,15 @@ pub(crate) fn primary_inputs_reject_unproven_initializers_without_execution() {
 
 #[test]
 pub(crate) fn primary_inputs_keep_module_records_and_runtime_captures_gated() {
+    let copied = r#"m:@"./data.mwy";copy:m+0;f<int32>:(){->copy}"#;
+    case(copied, &[("data.mwy", "->4")]).runs(b"");
+    case(
+        &format!(r#"{copied};@"debug".print(f())"#),
+        &[("data.mwy", "->4")],
+    )
+    .runs(b"4\n");
     for (source, data, code) in [
         ("m:@\"./data.mwy\";f<int32>:(){->m+1}", "->4", "B001"),
-        (
-            "m:@\"./data.mwy\";copy:m+0;f<int32>:(){->copy}",
-            "->4",
-            "B001",
-        ),
         (
             "m:@\"./data.mwy\";<T>:{n:m;-><int32>}",
             "->4;->width:2",

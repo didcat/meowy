@@ -122,7 +122,10 @@ pub(crate) fn scoped_control_aliases_obey_lexical_lifetime() {
 #[test]
 pub(crate) fn unsupported_features_have_capability_diagnostics() {
     rejects("x<int32[]>:[]", "B001");
-    rejects("x:1;f<int32>:(){->x}", "B001");
+    accepts("x:1;f<int32>:(){->x}");
+    rejects("x:1;p:&x;f<int32>:(){->*p}", "B001");
+    rejects("x:=1;p:&!x;f<int32>:(){->x};*p=2", "E302");
+    rejects("x:1;f<null>:(){x=2}", "E305");
     rejects("x:1;text:\"{x}\"", "B001");
     rejects("f<int32>:(){->1};x:f==f", "E222");
 }

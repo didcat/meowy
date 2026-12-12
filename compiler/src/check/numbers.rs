@@ -145,6 +145,8 @@ mod tests {
             "1:true;|1|x:7",
             "1:@\"debug\";(1).print(7)",
             "1<int32>:(2<int32>){->2+3};x:1(4)",
+            "1:2;f:(){->1}",
+            "1:2;f:(){c:@\"core\";lit:c.literal;->lit(1)};ptr<()->int32>:f",
             "1<(int32)->int32>;1<int32>:(2<int32>){->1(2)}",
             "128<int8>:7;x<int8>:-128",
             "x<int8>:-128",
@@ -164,7 +166,7 @@ mod tests {
             ("1<uint8>:2;x<int32>:1", "E207"),
             ("1<uint8>:2;x:-1", "E222"),
             ("1:true;x:1+2", "E222"),
-            ("1:2;f:(){->1}", "B001"),
+            ("1:2;f:(){->1};ptr<()->int32>:f", "E207"),
             ("1<int8>:7;x<int8>:-129", "E216"),
         ] {
             let errors = crate::compile(source).unwrap_err();

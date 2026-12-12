@@ -307,8 +307,13 @@ pub(crate) fn initializer_inputs_feed_required_bindings_extents_and_function_sco
     ] {
         crate::compile(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
     }
-    let source = "capacity:4;f<int32>:(){->capacity}";
-    assert_eq!(crate::compile(source).unwrap_err()[0].code, "B001");
+    crate::compile("capacity:4;f<int32>:(){->capacity}").unwrap();
+    let body = "f<int32>:(){<T>:{n:capacity;-><int32[n]>};xs<T>:[1,2];->capacity+xs[2]}";
+    crate::compile(&format!("capacity:4;{body}")).unwrap();
+    for init in ["capacity:=4", "capacity:{@\"debug\".print(1);->4}"] {
+        let source = format!("{init};{body}");
+        assert_eq!(crate::compile(&source).unwrap_err()[0].code, "E211");
+    }
 }
 
 #[test]
