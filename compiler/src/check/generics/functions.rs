@@ -3,6 +3,7 @@ use crate::ast::{Binder, ExprKind, Param, Span, Stmt, StmtKind, TypeExpr};
 use crate::diagnostic::Diagnostic;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod bodies;
 mod patterns;
 use patterns::Pattern;
 
@@ -32,21 +33,7 @@ impl Checker {
         };
         let header = Span::new(stmt.span.start, body.span.start);
         let signature = self.generic_signature(binders, ty.as_ref(), params, *exported, header)?;
-        if let [stmt] = body.stmts.as_slice()
-            && let StmtKind::Emit {
-                name: None, value, ..
-            } = &stmt.kind
-            && let Some(name) = value.spelling()
-            && let Some(index) = params.iter().position(|p| p.name == name)
-            && let Some(expected) = &signature.result
-            && !expected.accepts(&signature.params[index])
-        {
-            return Err(Self::error(
-                "E207",
-                "parameter cannot initialize the generic result",
-                value.span,
-            ));
-        }
+        self.generic_body(&signature, binders, params, body)?;
         Err(Diagnostic::unsupported("generic type binders", header))
     }
 

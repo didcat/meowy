@@ -263,11 +263,16 @@ parameter types before body checking. All 11 generic tests and Clippy
 pass. Twelve generic tests and Clippy pass after expanding symbolic
 signatures. They distinguish type variables, retain lexical list sizes,
 and reject incompatible direct returns before specialization.
+The symbolic body checker tracks parameter uses, local bindings and
+record emissions. All 14 generic tests pass. Both profiles diagnose
+`unconstrained_callable` with E210 before and after promotion. The other
+three callable cases retain their original B001 blockers. Clippy, links
+and the 602-case catalog pass.
 
 ## Next steps
 
-1. Check symbolic body obligations at declaration. Verify E210 for
-   unconstrained calls and reject invalid unused bodies.
+1. Retain validated templates as compile-time identities. Check alias
+   stability, declaration endpoints, documentation and module exports.
 2. Specialize explicit calls through the existing function checker. Verify
    stable identity, definition scope, counts and error ordering.
 3. Infer complete substitutions from typed arguments before defaulting

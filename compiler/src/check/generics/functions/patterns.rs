@@ -70,7 +70,7 @@ impl Pattern {
         }
     }
 
-    pub(self) fn copy_for(&self, work: &mut Work, span: Span) -> Result<Self> {
+    pub(super) fn copy_for(&self, work: &mut Work, span: Span) -> Result<Self> {
         let mut pending = vec![(self, 0)];
         while let Some((pattern, depth)) = pending.pop() {
             if depth >= MAX_DEPTH {
