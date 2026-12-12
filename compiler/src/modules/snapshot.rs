@@ -3,10 +3,7 @@ use crate::artifact;
 use crate::ast::Span;
 use crate::diagnostic::Diagnostic;
 use crate::project::Manifest;
-use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
-use std::fs;
-use std::io::{self, Read};
 use std::path::Path;
 
 impl Graph {
@@ -41,22 +38,15 @@ impl Graph {
             let actual = match seen.entry(path) {
                 std::collections::btree_map::Entry::Occupied(entry) => entry.into_mut(),
                 std::collections::btree_map::Entry::Vacant(entry) => {
-                    let mut hash = Sha256::new();
-                    let mut read = || {
-                        if !fs::metadata(path)?.is_file() {
-                            return Err(io::Error::other("expected a regular file"));
-                        }
-                        let file = fs::File::open(path)?;
-                        io::copy(&mut file.take(source.len() as u64 + 1), &mut hash)
-                    };
-                    read().map_err(|err| {
-                        failure(Diagnostic::new(
-                            "E501",
-                            format!("cannot verify input {}: {err}", path.display()),
-                            Span::default(),
-                        ))
-                    })?;
-                    entry.insert(format!("sha256:{:x}", hash.finalize()))
+                    let (_, digest) = artifact::file_digest(path, source.len() as u64 + 1)
+                        .map_err(|err| {
+                            failure(Diagnostic::new(
+                                "E501",
+                                format!("cannot verify input {}: {err}", path.display()),
+                                Span::default(),
+                            ))
+                        })?;
+                    entry.insert(digest)
                 }
             };
             if &expected != actual {

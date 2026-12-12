@@ -3,9 +3,8 @@ mod development;
 use super::lock::Distribution;
 use super::{digest, digest_text, member, record};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use std::fs;
-use std::io::{self, Read};
+use std::io;
 use std::path::Path;
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -102,17 +101,11 @@ impl Member {
                 return Err("symlink in inventory path".into());
             }
         }
-        if !path.is_file() {
-            return Err("expected a regular file".into());
-        }
-        let file = fs::File::open(path).map_err(|err| err.to_string())?;
-        let mut hash = Sha256::new();
-        let size =
-            io::copy(&mut file.take(self.bytes + 1), &mut hash).map_err(|err| err.to_string())?;
+        let (size, value) =
+            super::file_digest(&path, self.bytes + 1).map_err(|err| err.to_string())?;
         if size != self.bytes {
             return Err(format!("expected {} bytes, read {size}", self.bytes));
         }
-        let value = format!("sha256:{:x}", hash.finalize());
         if value != self.digest {
             return Err(format!("expected {}, found {value}", self.digest));
         }

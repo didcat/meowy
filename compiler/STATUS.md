@@ -345,13 +345,16 @@ Locked local builds compare the descriptor version and digest and
 retain the original lock as a protected input. Eighteen selected
 unit tests, 16 native tests and Clippy pass, including E507 before
 application checking and hard-link protection. A host link probe
-ran with only declared inputs but requires GLIBC_2.34.
+ran with only declared inputs but requires GLIBC_2.34. Snapshot
+and inventory reads share a streaming SHA-256 implementation.
+Eleven artifact, one snapshot and 11 native tests and Clippy pass,
+including exact byte limits and short files.
 
 ## Next steps
 
-1. Share bounded SHA-256 reads for installed members and local
-   snapshots. Check truncated and oversized files, then select
-   installed tools without searching the environment.
+1. Isolate the host link command with unchanged inputs. Verify the
+   CLI and project build workflows, then select installed tools
+   without searching the environment.
 2. Resolve bundle tools and a closed sysroot relative to the
    installed compiler. Assemble a local bootstrap offline. Exercise
    relocation, changed inputs and deterministic reconstruction.

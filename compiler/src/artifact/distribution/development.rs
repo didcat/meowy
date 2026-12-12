@@ -1,21 +1,18 @@
 use super::{Descriptor, Distribution, Member};
 use crate::artifact::digest;
-use sha2::{Digest, Sha256};
-use std::{fs, io, path::Path};
+use std::path::Path;
 
 pub(crate) const RELEASE: &str = concat!(env!("CARGO_PKG_VERSION"), "-bootstrap");
 pub(crate) const INPUTS: &str = include_str!(concat!(env!("OUT_DIR"), "/host-files"));
 
 impl Member {
     pub(crate) fn read(name: &str, file: &Path) -> Result<Self, String> {
-        let mut data = fs::File::open(file).map_err(|err| format!("cannot open {name}: {err}"))?;
-        let mut hash = Sha256::new();
-        let bytes =
-            io::copy(&mut data, &mut hash).map_err(|err| format!("cannot read {name}: {err}"))?;
+        let (bytes, digest) = crate::artifact::file_digest(file, u64::MAX)
+            .map_err(|err| format!("cannot read {name}: {err}"))?;
         Ok(Self {
             path: name.into(),
             bytes,
-            digest: format!("sha256:{:x}", hash.finalize()),
+            digest,
         })
     }
 }
