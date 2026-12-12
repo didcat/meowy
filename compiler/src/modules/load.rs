@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 pub(crate) struct Loader<'a> {
     pub(crate) project: Option<&'a Manifest>,
+    pub(crate) entry: &'a Path,
     pub(crate) graph: Graph,
     pub(crate) ids: BTreeMap<PathBuf, usize>,
     pub(crate) active: Vec<usize>,
@@ -17,11 +18,13 @@ pub(crate) struct Loader<'a> {
 }
 
 impl<'a> Loader<'a> {
-    pub(crate) fn new(entry: &Path, project: Option<&'a Manifest>) -> Self {
+    pub(crate) fn new(entry: &'a Path, project: Option<&'a Manifest>) -> Self {
         Self {
             project,
+            entry,
             graph: Graph {
                 files: Vec::new(),
+                additional: BTreeMap::new(),
                 order: Vec::new(),
                 imports: BTreeMap::new(),
             },
@@ -51,17 +54,26 @@ impl<'a> Loader<'a> {
             });
         }
         self.bytes += source.len() + 1;
-        let parsed = crate::parser::parse_documented_at(&source, base).map_err(|mut errors| {
-            for error in &mut errors {
-                error.span.start = error.span.start.saturating_sub(base);
-                error.span.end = error.span.end.saturating_sub(base);
-            }
-            Failure {
-                path: path.clone(),
-                source: source.clone(),
-                errors,
-            }
-        })?;
+        let facade = self.project.is_some_and(|input| input.path == path);
+        let parsed = crate::parser::parse_documented_at(&source, base)
+            .and_then(|parsed| {
+                if facade {
+                    super::facade::select(parsed).map_err(|error| vec![error])
+                } else {
+                    Ok(parsed)
+                }
+            })
+            .map_err(|mut errors| {
+                for error in &mut errors {
+                    error.span.start = error.span.start.saturating_sub(base);
+                    error.span.end = error.span.end.saturating_sub(base);
+                }
+                Failure {
+                    path: path.clone(),
+                    source: source.clone(),
+                    errors,
+                }
+            })?;
         let id = self.graph.files.len();
         self.ids.insert(path.clone(), id);
         self.graph.files.push(File {
@@ -69,6 +81,7 @@ impl<'a> Loader<'a> {
             source,
             base,
             parsed,
+            facade,
         });
         let block = &self.graph.files[id].parsed.block;
         let imports = if self.project.is_some() {
@@ -87,7 +100,7 @@ impl<'a> Loader<'a> {
             }
             self.edges += 1;
             let target = self.resolve(id, &name, span)?;
-            if self.project.is_some() && target == self.graph.files[0].path {
+            if self.project.is_some() && target == self.entry {
                 return Err(self.graph.files[id].failure(Diagnostic::new(
                     "E506",
                     format!(

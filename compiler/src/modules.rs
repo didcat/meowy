@@ -1,4 +1,5 @@
 mod discover;
+mod facade;
 mod input;
 mod load;
 mod resolve;
@@ -22,6 +23,7 @@ pub(crate) struct File {
     pub(crate) source: String,
     pub(crate) base: usize,
     pub(crate) parsed: parser::Parsed,
+    pub(crate) facade: bool,
 }
 
 #[derive(Debug)]
@@ -33,6 +35,7 @@ pub(crate) struct Failure {
 
 pub(crate) struct Graph {
     pub(crate) files: Vec<File>,
+    pub(crate) additional: BTreeMap<PathBuf, String>,
     pub(crate) order: Vec<usize>,
     pub(crate) imports: BTreeMap<usize, usize>,
 }
@@ -77,7 +80,13 @@ impl Graph {
         source: &str,
         manifest: &crate::project::Manifest,
     ) -> Result<Self, Failure> {
-        load::Loader::new(entry, Some(manifest)).load(entry, source)
+        let mut graph = load::Loader::new(entry, Some(manifest)).load(entry, source)?;
+        if manifest.get("export").is_some() {
+            let facade =
+                load::Loader::new(entry, Some(manifest)).load(&manifest.path, &manifest.source)?;
+            graph.check_facade(facade)?;
+        }
+        Ok(graph)
     }
 
     pub(crate) fn file(&self, span: Span) -> &File {
@@ -147,7 +156,7 @@ impl Graph {
     }
 
     pub(crate) fn compile(&self) -> Result<hir::Program, Vec<Diagnostic>> {
-        if self.files.len() == 1 {
+        if self.files.len() == 1 && !self.files[0].facade {
             return crate::compile(&self.files[0].source);
         }
         let mut docs = BTreeMap::new();

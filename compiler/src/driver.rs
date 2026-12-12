@@ -310,7 +310,10 @@ pub(crate) fn execute(mut options: Options) -> i32 {
     });
     for path in std::iter::once(&output).chain(opts.ir.iter()) {
         let sources = graph.files.iter().map(|file| &file.path);
-        for file in sources.chain(project.iter().map(|manifest| &manifest.path)) {
+        for file in sources
+            .chain(graph.additional.keys())
+            .chain(project.iter().map(|manifest| &manifest.path))
+        {
             if let Err(err) = protect(path, file) {
                 eprintln!("meowy: {err}");
                 return 2;

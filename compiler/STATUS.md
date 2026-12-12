@@ -338,21 +338,23 @@ Qualified ordinary, generic and metatype names follow public
 module values. All 22 export, 11 metatype, nine native exported
 type, seven documented module and 23 file-module tests and Clippy
 pass, including nested documentation links and missing type errors.
-Facade validation defers imported identities and checks initialization
-effects under the enclosing budget. The 20 manifest and eight native
-project tests and Clippy pass. Outer manifest captures and unproven
+The root facade graph is checked separately from startup. All 37
+module, 20 manifest, 13 native project and alias, 23 file-module tests
+and Clippy pass. Unused module initialization stays silent. Shared
+sources initialize once. Original manifest spans, hard links, nested
+type checks and E506 are covered. Outer manifest captures and unproven
 calls remain gated.
 
 ## Next steps
 
-1. Load package facades with original manifest spans. Validate the
-   root facade separately from the execution graph, check E506 for
-   re-exporting the entry and protect every referenced input.
-2. Separate canonical module identity by owning package. Test shared
-   diamonds and distinct external file contexts.
-3. Resolve local package contexts with canonical identity, source
-   order, confinement and cycle tests. Check package facades and
-   dependency-owned configuration.
+1. Expand local package declarations in `project` by canonical
+   directory. Test dependency locks, missing declarations, diamonds,
+   cycles and budgets before loading source.
+2. Pass package context through the module loader. Resolve each bare
+   package through its own facade, reject declared entry imports and
+   share module instances only within one package.
+3. Exercise local package policy, source order, external aliases,
+   transitive requirements and input protection in both CLI profiles.
 4. Test CLI workflows in both profiles, document the supported scope,
    refresh coverage and run the repository gate.
 

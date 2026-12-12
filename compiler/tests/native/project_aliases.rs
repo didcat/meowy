@@ -105,3 +105,74 @@ pub(crate) fn symlink_escapes_and_nested_packages_are_rejected_after_normalizati
         rejects(&tree.path, &["check", "main.mwy"], code, &tree.source);
     }
 }
+
+#[test]
+pub(crate) fn root_facade_is_checked_but_only_selected_modules_initialize() {
+    let tree = case(
+        r#"@"debug".print("entry")"#,
+        &[
+            (
+                "mod.mwy",
+                include_str!("../../../docs/guide/mod.sample.mwy"),
+            ),
+            (
+                "codec/header.mwy",
+                r#"@"debug".print("unexpected");@"debug".panic("unused");->value:1"#,
+            ),
+        ],
+    );
+    let data = tree.path.join("codec/header.mwy");
+    fs::hard_link(&data, tree.path.join("artifact")).unwrap();
+    assert_eq!(
+        command(&tree.path, &["build", "--output", "artifact"])
+            .status
+            .code(),
+        Some(2)
+    );
+    for profile in ["debug", "release"] {
+        let result = command(&tree.path, &["run", "--profile", profile]);
+        assert!(result.status.success(), "{result:?}");
+        assert_eq!(result.stdout, b"entry\n");
+    }
+
+    fs::write(&data, "->value:missing").unwrap();
+    rejects(&tree.path, &["check"], "E201", &data);
+    fs::write(&data, r#"@"debug".print("header");->value:7"#).unwrap();
+    fs::write(
+        &tree.source,
+        r#"h:@"wire/header.mwy";@"debug".print(h.value)"#,
+    )
+    .unwrap();
+    let ran = command(&tree.path, &["run"]);
+    assert!(ran.status.success(), "{ran:?}");
+    assert_eq!(ran.stdout, b"header\n7\n");
+}
+
+#[test]
+pub(crate) fn facade_declarations_keep_manifest_spans_and_cannot_reexport_the_entry() {
+    let tree = case("->0", &[("src/data.mwy", "private:1;->n:4")]);
+    let path = tree.path.join("mod.mwy");
+    for (body, text, code) in [
+        (r#"->m:@"./main.mwy""#, r#"@"./main.mwy""#, "E506"),
+        (r#"->m:@"data/gone.mwy""#, r#"@"data/gone.mwy""#, "E501"),
+        (r#"m:@"data/data.mwy";->x:m.private"#, "m.private", "E201"),
+        (r#"->n<int32>:"wrong""#, r#""wrong""#, "E207"),
+        (r#"@"debug".print("bad")"#, r#"@"debug".print"#, "E505"),
+    ] {
+        let source = format!(
+            "#é#\n->export:{{{body}}}\n->import:{{->aliases:{{->data:\"src\"}}}}\n->build:{{->entry:\"main.mwy\"}}"
+        );
+        fs::write(&path, &source).unwrap();
+        let error = rejects(&tree.path, &["check"], code, &path);
+        assert!(
+            error.contains(&format!("\"start\":{}", source.find(text).unwrap())),
+            "{error}"
+        );
+    }
+    fs::write(
+        &path,
+        r#"->export:{v:@"./src/data.mwy";#| [[v.n]] |# ->count:v.n}"#,
+    )
+    .unwrap();
+    assert!(command(&tree.path, &["check", "main.mwy"]).status.success());
+}

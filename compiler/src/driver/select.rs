@@ -162,7 +162,6 @@ pub(super) fn configure(opts: &mut Options, input: &Manifest) -> Result<Option<P
         ));
     }
     for key in [
-        "export",
         "build.executor",
         "build.native",
         "build.link",
