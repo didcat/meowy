@@ -71,6 +71,14 @@ pub(crate) fn exported_types_keep_nominal_foundation_types_and_reference_rules()
 
 #[test]
 pub(crate) fn exported_types_do_not_erase_record_permissions_or_public_signatures() {
+    let types = "-><Call>:<(int32)->int32>;->inc<int32>:(x<int32>){->x+1}";
+    let entry = "m:@\"./types.mwy\";f<m.Call>:m.inc";
+    case(entry, &[("types.mwy", types)]).runs(b"");
+    case(
+        &format!(r#"{entry};@"debug".print(f(4))"#),
+        &[("types.mwy", types)],
+    )
+    .runs(b"5\n");
     for (entry, types, code) in [
         (
             "m:@\"./types.mwy\";p:{->n:7};m.copy(p)",
@@ -83,9 +91,9 @@ pub(crate) fn exported_types_do_not_erase_record_permissions_or_public_signature
             "E305",
         ),
         (
-            "m:@\"./types.mwy\";f<m.Call>:m.inc",
-            "-><Call>:<(int32)->int32>;->inc<int32>:(x<int32>){->x+1}",
-            "B001",
+            entry,
+            "-><Call>:<(int8)->int32>;->inc<int32>:(x<int32>){->x+1}",
+            "E207",
         ),
         (
             "m:@\"./types.mwy\"",

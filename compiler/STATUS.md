@@ -285,16 +285,24 @@ scalar parameters. Both representation tests (including IR emission),
 callback forwarding remain open. Read-only scalar captures must observe
 creation-time values with no implicit allocation.
 Mutable environments, non-copyable captures and escaping views remain open.
+The first full capture run found seven library and ten native failures.
+The imported pointer source now runs in both profiles and a changed
+signature gives E207. All eight exported-type tests pass after promotion.
+Most remaining failures are earlier B001 expectations. A captured boolean
+also hides its original required input. Keep the existing input evidence
+for immutable bindings and preserve E211 for ineligible sources.
 
 ## Next steps
 
-1. Resolve read-only scalar captures in lexical order. Distinguish
-   parameter shadowing, local bindings and static names. Verify last use,
-   mutation after creation and recursion.
-2. Forward environments through callback specializations and test
+1. Verify lexical discovery and captured boolean inputs. Keep numeric
+   literal syntax, static names, shadowing and parameter identity intact.
+2. Verify inferred and annotated numeric captures, including emitted
+   slots and contextual list expressions. Run the original B001 sources
+   in both profiles before promoting each group.
+3. Forward environments through callback specializations and test
    `capturing_callable` independently before promotion.
-3. Add required cases and documentation, regenerate coverage and run
-   the repository gate.
+4. Add required source cases and documentation, regenerate coverage and
+   run the complete repository gate.
 
 ## Validation
 
