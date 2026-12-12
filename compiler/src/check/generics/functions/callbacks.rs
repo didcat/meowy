@@ -1,12 +1,13 @@
 use super::{Capability, Checker, Diagnostic, ExprKind, Function, Pattern, Result, Type, Value};
 use crate::ast::Expr;
 use crate::hir::{FunctionId, ReferenceMode};
+use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(in crate::check) enum Argument {
     Data(Type),
     Callable {
-        id: FunctionId,
+        targets: BTreeMap<usize, FunctionId>,
         erased: bool,
         params: Vec<Type>,
         result: Type,
@@ -14,6 +15,35 @@ pub(in crate::check) enum Argument {
 }
 
 impl Argument {
+    pub(super) fn combine(&mut self, input: Self) -> bool {
+        let (
+            Self::Callable {
+                targets,
+                erased,
+                params,
+                result,
+            },
+            Self::Callable {
+                targets: incoming,
+                erased: pointer,
+                params: args,
+                result: out,
+            },
+        ) = (self, input)
+        else {
+            return false;
+        };
+        if *erased != pointer
+            || *params != args
+            || *result != out
+            || (!pointer && targets.values().next() != incoming.values().next())
+        {
+            return false;
+        }
+        targets.extend(incoming);
+        true
+    }
+
     pub(super) fn data(&self) -> Option<&Type> {
         match self {
             Self::Data(ty) => Some(ty),
@@ -44,6 +74,7 @@ impl Checker {
         &mut self,
         function: &Function,
         index: usize,
+        position: usize,
         expected: Option<ReferenceMode>,
         input: &Expr,
     ) -> Result<Argument> {
@@ -122,7 +153,7 @@ impl Checker {
             Self::require_signature(binder, bounds, &params, &result, input.span)?;
         }
         Ok(Argument::Callable {
-            id,
+            targets: BTreeMap::from([(position, id)]),
             erased,
             params,
             result,
@@ -174,10 +205,15 @@ pointer <(int32) -> int32> : id
             let inferred = checker
                 .infer_arguments(&function, &args.iter().collect::<Vec<_>>(), expr.span, None)
                 .unwrap();
-            let [Argument::Callable { id, erased, .. }] = inferred.as_slice() else {
+            let [
+                Argument::Callable {
+                    targets, erased, ..
+                },
+            ] = inferred.as_slice()
+            else {
                 panic!()
             };
-            assert_eq!((*id, *erased), expected);
+            assert_eq!((targets[&0], *erased), expected);
         }
         assert_eq!(checker.points.len(), points);
         assert!(checker.invocations.is_empty() && checker.purity.is_empty());
@@ -239,6 +275,47 @@ pointer <(int32) -> int32> : id
             "run<int32>:(x<int32>){debug<null>:(){d.print(1)};->x}",
         ] {
             crate::compile(&format!("{prefix}{body};pure(&run,1)")).unwrap();
+        }
+    }
+
+    #[test]
+    pub(crate) fn repeated_pointer_binders_retain_targets_per_parameter_position() {
+        let source = format!(
+            r#"{PREFIX}
+second <(int32) -> int32> : inc
+compose <:F : c.Call<(int32) -> int32>><int32> : (a <&F>, n <int32>, b <&F>) {{ -> a(b(n)) }}
+compose(&pointer, 7, &second)
+compose(&second, 8, &pointer)
+compose(&pointer, 9, &second)
+"#
+        );
+        let mut checker = Checker::new();
+        checker
+            .block(&crate::parser::parse(&source).unwrap(), None, None)
+            .unwrap();
+        assert_eq!(checker.instances.len(), 2);
+        for ((_, key), id) in &checker.instances {
+            let [
+                Argument::Callable {
+                    erased: true,
+                    targets,
+                    ..
+                },
+            ] = key.as_slice()
+            else {
+                panic!()
+            };
+            assert_eq!(targets.keys().copied().collect::<Vec<_>>(), [0, 2]);
+            let calls: Vec<_> = checker
+                .invocations
+                .values()
+                .filter(|call| call.owner == id + 1)
+                .map(|call| call.function)
+                .collect();
+            assert_eq!(calls, [targets[&2], targets[&0]]);
+        }
+        for args in ["&id,7,&inc", "&id,7,&pointer"] {
+            rejects(&format!("{source}compose({args})"), "E212");
         }
     }
 

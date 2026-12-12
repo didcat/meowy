@@ -100,13 +100,18 @@ impl Checker {
         }
 
         let mut runtime = Vec::new();
-        for (param, pattern) in function.params.iter().zip(&function.signature.params) {
+        for (position, (param, pattern)) in function
+            .params
+            .iter()
+            .zip(&function.signature.params)
+            .enumerate()
+        {
             let Some((slot, _)) = function.callback(pattern) else {
                 runtime.push(param);
                 continue;
             };
             let Argument::Callable {
-                id,
+                targets,
                 erased,
                 params,
                 result,
@@ -118,7 +123,7 @@ impl Checker {
             scope.values.insert(
                 param.name.clone(),
                 Value::Function {
-                    id: *id,
+                    id: targets[&position],
                     erased: *erased || !pure,
                     params: params.clone(),
                     result: Some(result.clone()),

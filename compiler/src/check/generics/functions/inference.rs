@@ -28,7 +28,7 @@ impl Checker {
                 continue;
             };
             if function.signature.bounds[slot].contains(&super::Capability::Pure)
-                && let Argument::Callable { id, .. } = &types[slot]
+                && let Argument::Callable { targets, .. } = &types[slot]
             {
                 let binder = &function.binders[slot].name;
                 if !self.flow.spend(binder.len() + 1) {
@@ -38,7 +38,7 @@ impl Checker {
                     ));
                 }
                 self.purity.push(crate::check::purity::Requirement {
-                    target: *id,
+                    target: targets[&index],
                     binder: binder.clone(),
                     span: args[index].span,
                 });
@@ -72,8 +72,11 @@ impl Checker {
         let mut unavailable = None;
         for (index, (param, arg)) in function.signature.params.iter().zip(args).enumerate() {
             if let Some((slot, mode)) = function.callback(param) {
-                let ty = self.callback_argument(function, slot, mode, arg)?;
-                if choices[slot].as_ref().is_some_and(|choice| choice.ty != ty) {
+                let ty = self.callback_argument(function, slot, index, mode, arg)?;
+                if let Some(choice) = &mut choices[slot] {
+                    if choice.ty.combine(ty) {
+                        continue;
+                    }
                     return Err(Self::error(
                         "E212",
                         format!(

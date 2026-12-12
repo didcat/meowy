@@ -154,6 +154,28 @@ debug.print(offset)
 }
 
 #[test]
+pub(crate) fn distinct_known_pointers_share_a_type_and_keep_their_call_order() {
+    Case::new(
+        r#"
+c : @"core"
+<Unary> : <(int32) -> int32>
+compose <:F : c.Call<Unary>><int32> : (outer <&F>, inner <&F>, n <int32>) {
+    -> outer(inner(n))
+}
+increment <int32> : (x <int32>) { -> x + 1 }
+double <int32> : (x <int32>) { -> x * 2 }
+a <Unary> : increment
+b <Unary> : double
+debug : @"debug"
+debug.print(compose(&a, &b, 3))
+debug.print(compose(&b, &a, 3))
+debug.print(compose(&a, &b, 7))
+"#,
+    )
+    .runs(b"7\n8\n15\n");
+}
+
+#[test]
 pub(crate) fn pure_callbacks_accept_completed_recursive_groups() {
     Case::new(
         r#"

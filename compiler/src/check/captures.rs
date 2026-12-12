@@ -78,10 +78,14 @@ impl Checker {
     ) -> Result<()> {
         let mut forwarded = Vec::new();
         let mut seen = BTreeSet::new();
-        for arg in args {
-            let Argument::Callable { id: target, .. } = arg else {
-                continue;
-            };
+        let targets = args
+            .iter()
+            .filter_map(|arg| match arg {
+                Argument::Callable { targets, .. } => Some(targets.values()),
+                Argument::Data(_) => None,
+            })
+            .flatten();
+        for target in targets {
             let Some(fields) = self.environments.get(target) else {
                 continue;
             };

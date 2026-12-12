@@ -292,16 +292,16 @@ pass. Nested closures now collect the earlier callable's saved fields
 alongside their own inputs. Both profiles combine distinct snapshots,
 preserve shadowing and identify the actual printing closure in E210.
 The six capture, three purity and seven native generic tests and Clippy
-pass. Two different known pointers with identical signatures incorrectly
-conflict on one generic binder. Explicit pointer arguments still hit B001.
+pass. Inference matches erased pointers by signature and keeps each
+position's target in the cache key. All 44 generic, six capture and
+eight native generic tests and Clippy pass, including reversed pointer
+order and conflicts between uncoerced items. Explicit pointers hit B001.
 
 ## Next steps
 
-1. Match pointer types by signature in `generics/functions/callbacks.rs`
-   while retaining each position's target. Verify both argument orders.
-2. Check full explicit pointer arguments and preserve erasure, purity and
+1. Check full explicit pointer arguments and preserve erasure, purity and
    capture restrictions. Exercise typed aliases and direct items.
-3. Add required source cases and documentation, regenerate coverage and
+2. Add required source cases and documentation, regenerate coverage and
    run the complete repository gate.
 
 ## Validation
