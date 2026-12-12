@@ -2002,6 +2002,28 @@
       "reference": "../reference/types.md#numeric-behavior"
     },
     {
+      "id": "direct_remainder_checked_result",
+      "phase": "run",
+      "source": "sources/direct_remainder_checked_result.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "0\n-1\n8\n4\n1\nbefore remainder by zero\n3\n",
+        "panic": "P002",
+        "exit": 1
+      },
+      "reference": "../reference/types.md#numeric-behavior"
+    },
+    {
+      "id": "direct_remainder_constant_zero",
+      "phase": "check",
+      "source": "sources/direct_remainder_constant_zero.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E107"
+      },
+      "reference": "../reference/types.md#numeric-behavior"
+    },
+    {
       "id": "binary_effect_checked_result",
       "phase": "run",
       "source": "sources/binary_effect_checked_result.mwy",

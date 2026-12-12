@@ -1,0 +1,25 @@
+debug : @"debug"
+
+low <int64> := -9223372036854775808
+debug.print(low % -1)
+
+n <int8> := -7
+d <int8> := -3
+saved : n % {
+    -> d
+    n = 8
+    d = 4
+}
+debug.print(saved)
+debug.print(n)
+debug.print(d)
+
+wide <uint64> := 18446744073709551615
+debug.print(wide % 2)
+debug.print("before remainder by zero")
+debug.print(wide % {
+    wide = 3
+    debug.print(wide)
+    -> 0
+})
+debug.print("unreachable")

@@ -134,10 +134,13 @@ Direct remainder now enters the checked observation and snapshot path. All 665
 scalar fact tests, formatting and Clippy passed. The tests cover saved operands,
 signed minimum, zero divisors, incomplete histories and atomic publication.
 
+Both new remainder fixtures and the existing runtime zero-divisor case passed
+in debug and release. The coverage catalog and local documentation links passed.
+
 ## Next steps
 
-1. Verify and commit the required P002 and E107 fixtures in both profiles, with
-   updated coverage and documentation. Run `make test` and update the handoffs.
+1. Run `make test` across the remainder series and record the observed results
+   in the handoffs and roadmap.
 
 ## Validation
 

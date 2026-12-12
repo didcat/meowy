@@ -2644,6 +2644,14 @@ the normal successor becomes bottom and the operation state is retained.
 [Saved operands and runtime division by zero](../../docs/conformance/sources/direct_division_checked_result.mwy) ·
 [Constant division overflow](../../docs/conformance/sources/direct_division_constant_overflow.mwy)
 
+Direct integer `%` uses the saved operands in order. Finite pairs contribute
+remainders with the dividend's sign, including zero for signed minimum `% -1`.
+Pairs with zero divisors are discarded. An interval operand gives the full
+declared result domain. If independent finite operands yield no remainder,
+the normal successor becomes bottom and the operation state is retained.
+[Saved operands and runtime zero divisor](../../docs/conformance/sources/direct_remainder_checked_result.mwy) ·
+[Constant zero divisor](../../docs/conformance/sources/direct_remainder_constant_zero.mwy)
+
 Direct `==` and `!=` comparisons on booleans and nullable booleans use the
 value saved at the end of each operand. Null is a third alternative. If both
 operands have the same known origin, only matching alternatives can reach the
