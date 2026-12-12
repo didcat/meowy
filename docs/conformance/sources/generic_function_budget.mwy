@@ -1,0 +1,3 @@
+<Pair<:T>> : <{ left <T>; right <T> }>
+identity <:T> : (value <T>) { -> value }
+identity<Pair<Pair<Pair<Pair<Pair<Pair<Pair<Pair<Pair<Pair<Pair<Pair<Pair<int8>>>>>>>>>>>>>>(@"debug".panic("unreachable"))

@@ -1383,6 +1383,26 @@
       "reference": "../reference/documentation.md#semantic-links"
     },
     {
+      "id": "generic_function_widths",
+      "phase": "run",
+      "source": "sources/generic_function_widths.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "3\n257\n6\n"
+      },
+      "reference": "../reference/types.md#inference-and-specialization"
+    },
+    {
+      "id": "generic_function_budget",
+      "phase": "check",
+      "source": "sources/generic_function_budget.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E220"
+      },
+      "reference": "../reference/compile-time.md#evaluation-budgets"
+    },
+    {
       "id": "module_type_completion",
       "phase": "run",
       "source": "sources/modules/module_type_completion/main.mwy",

@@ -1,0 +1,23 @@
+debug : @"debug"
+<Small<:T>> : <T>
+identity <:T> : (value <T>) { -> value }
+pick <uint8> : () { -> 1 }
+
+a : 1 + identity<Small<uint8>>(2)
+b : 1 + {
+    pick <:T> : (x <T>, y <T>) { -> x }
+    n <uint16> : 7
+    -> pick(256, n)
+}
+c : 1 + {
+    alias : identity
+    n <int8> : 5
+    -> n.(alias)
+}
+
+byte <uint8> : a
+word <uint16> : b
+signed <int8> : c
+debug.print(byte)
+debug.print(word)
+debug.print(signed)

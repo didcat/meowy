@@ -22,12 +22,13 @@ impl Checker {
                 span,
             ));
         }
-        let types = self.construction_root(span, |checker| {
-            args.iter()
+        self.construction_root(span, |checker| {
+            let types = args
+                .iter()
                 .map(|ty| checker.source_type(ty, true))
-                .collect::<Result<_>>()
-        })?;
-        self.generic_instance(function, types, span)
+                .collect::<Result<_>>()?;
+            checker.generic_instance(function, types, span)
+        })
     }
 
     pub(super) fn generic_instance(
@@ -111,14 +112,17 @@ impl Checker {
                 .iter()
                 .zip(params.iter().cloned())
                 .collect::<Vec<_>>();
-            self.function(
+            let work = self.type_work.take();
+            let result = self.function(
                 id,
                 &function.name,
                 &inputs,
                 &function.body,
                 expected,
                 self.points[function.point].span,
-            )?;
+            );
+            self.type_work = work;
+            result?;
             self.instances.insert(key, id);
             id
         };
@@ -138,7 +142,65 @@ impl Checker {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::check::required::MAX_TYPES;
     use crate::check::tests::{accepts, rejects};
+
+    #[test]
+    pub(crate) fn explicit_arguments_and_specialized_signatures_share_one_construction_limit() {
+        let prefix = "<Pair<:T>>:<{a<T>;b<T>}>;id<:T>:(x<T>){->x};";
+        let source = |depth| {
+            format!(
+                r#"{prefix}id<{}int8{}>(@"debug".panic("never"))"#,
+                "Pair<".repeat(depth),
+                ">".repeat(depth)
+            )
+        };
+        accepts(&source(12));
+        let program = source(13);
+        let error = crate::compile(&program).unwrap_err().remove(0);
+        assert_eq!(error.code, "E220");
+        assert_eq!(error.span, Span::new(prefix.len(), program.len()));
+        assert!(error.message.contains("constructed type nodes"));
+    }
+
+    #[test]
+    pub(crate) fn specialization_cache_hits_charge_the_full_header_before_runtime_arguments() {
+        let tree = crate::parser::parse("id<:T>:(x<T>){->x};id<uint8>(7);id<uint8>(8)").unwrap();
+        let root = Span::new(100, 190);
+        for cached in [false, true] {
+            for remaining in [2, 3] {
+                let mut checker = Checker::new();
+                checker.stmt(&tree.stmts[0]).unwrap();
+                if cached {
+                    checker.stmt(&tree.stmts[1]).unwrap();
+                }
+                let depth = checker.scopes.len();
+                let result = checker.required_root(root, |checker| {
+                    checker.type_work.as_mut().unwrap().logical.types = MAX_TYPES - remaining;
+                    checker.stmt(&tree.stmts[2])?;
+                    let work = checker.type_work.as_ref().unwrap();
+                    assert_eq!(work.logical.types, MAX_TYPES);
+                    assert_eq!(work.logical.steps, 3);
+                    Ok(())
+                });
+                if remaining == 2 {
+                    let error = result.unwrap_err();
+                    assert_eq!((error.code, error.span), ("E220", root));
+                    assert_eq!(checker.instances.len(), usize::from(cached));
+                } else {
+                    result.unwrap();
+                    assert_eq!(checker.instances.len(), 1);
+                }
+                assert!(checker.type_work.is_none());
+                assert_eq!(
+                    checker.invocations.len(),
+                    usize::from(cached) + usize::from(remaining == 3)
+                );
+                assert_eq!(checker.scopes.len(), depth);
+                assert!(checker.named_spec("T", root).is_err());
+            }
+        }
+    }
 
     #[test]
     pub(crate) fn explicit_calls_reuse_each_checked_declaration_and_substitution() {

@@ -282,19 +282,18 @@ pass. Both profiles infer the correct width for a nested type argument.
 Inline lookup tracks template declarations and direct arguments that
 determine a numeric result. All 14 scalar record tests, 26 generic tests
 and Clippy pass. Nine width probes execute correctly in both profiles.
-Twelve required source cases pass in both profiles for explicit calls,
-inferred structural results, ordered effects, P006, E210/E212/E214,
-module initialization, last-use borrows and E802. The 614-case catalog,
-reference inventory and local links validate.
+Type arguments and the specialized signature share one construction
+budget on first use and cache hits. Four instance tests and Clippy pass.
+Both profiles accept twelve nested pair levels and report E220 at the
+call for thirteen. The 616-case catalog, reference inventory and local
+links validate. All fourteen new direct function cases pass in both
+profiles including inline widths, borrows, module exports and P006.
 
 ## Next steps
 
-1. Verify the combined argument and signature budget in
-   `generics/functions/instances.rs`, including cache hits and E220.
-2. Add a required inline generic width case. Document the subset in
-   `docs/COMPUTED_TYPES.md` and
-   `README.md`. Execute the example in debug and release.
-3. Run the complete repository gate and review the remaining B001 cases.
+1. Document the subset in `docs/COMPUTED_TYPES.md` and `README.md`.
+   Execute the example in debug and release.
+2. Run the complete repository gate and review the remaining B001 cases.
 
 ## Validation
 
