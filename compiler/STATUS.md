@@ -380,14 +380,18 @@ and file modes. Remapping removed home and checkout paths from the
 compiler, runtime and bootstrap metadata. The isolated source copy
 needs the embedded diagnostic reference in addition to the compiler,
 runtime, schemas, license and Makefile.
+The independent `make check-bundle` gate and 45 Python tooling tests
+pass. The gate verifies schema, paths, exact bytes and library lookup.
+A fresh relocated copy ran a locked project in debug and release.
+Tampering with one startup object prevented execution with E507.
 
 ## Next steps
 
-1. Add independent bundle validation for descriptor schema, payloads,
-   library resolution and locked runs after relocation. Exercise
-   missing and changed inputs.
-2. Record the supported assembly workflow and limits. Map the native
-   evidence, then run the repository and bundle gates.
+1. Record the supported assembly workflow and limits. Map the native
+   evidence and run repository and bundle checks.
+2. Implement the documented Git tree digest with isolated bare
+   repositories, checking exact regular-file modes, UTF-8, raw
+   blobs, gitlinks and symlinks.
 3. Verify the selected distribution and exact local Git object store.
    Check the whole tree, reject escaping paths and resolve transitive
    requests under the root lock before loading application code.
