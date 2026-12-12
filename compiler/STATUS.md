@@ -159,12 +159,24 @@ hull of the four endpoint products clipped to the declared width, including
 projection and operation histories and make the normal successor bottom.
 Missing or proof-dependent overflow evidence leaves the result unavailable.
 
+## Projected checked integer division
+
+Qualification requires the saved dividend and divisor in operand order. Finite
+pairs must truncate toward zero and filter zero divisors and signed minimum
+divided by `-1`. An interval operand yields the full declared result domain.
+Independent finite inputs with no quotient make the checked normal successor
+bottom and retain the projection and operation histories. The host tools match
+the LLVM 23.1.7 bootstrap pin.
+
+Projected division now enters the shared checked path. Its saved operand,
+finite quotient, interval and failure tests passed. All 691 scalar fact tests,
+formatting and Clippy passed.
+
 ## Next steps
 
-1. Qualify projected checked integer division in `effects/binaries.rs` and
-   the binary snapshot path. Verify saved primaries in operand order, zero
-   divisors, signed minimum divided by `-1`, full declared domains for interval
-   inputs and P002 conformance in debug and release.
+1. Verify and commit P002 fixtures for zero divisors and signed minimum divided
+   by `-1` in debug and release, with conformance coverage. Run `make test`
+   and record the results in the roadmap and handoffs.
 
 ## Validation
 

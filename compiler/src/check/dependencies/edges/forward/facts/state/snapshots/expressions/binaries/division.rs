@@ -2,6 +2,8 @@ use super::super::super::capture::tests::capture;
 use super::*;
 use crate::check::dependencies::ScalarKind;
 
+mod projected;
+
 #[test]
 pub(crate) fn checked_division_uses_the_saved_values_across_right_operand_writes() {
     let (mut checker, _, _, snapshots) =
