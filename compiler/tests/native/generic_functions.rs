@@ -50,6 +50,33 @@ d.print(b.value)
 }
 
 #[test]
+pub(crate) fn constrained_field_reads_and_dereferences_keep_caller_storage() {
+    Case::new(
+        r#"
+memory : @"memory"
+debug : @"debug"
+<D<:K, :V, :Y, :Z>> : <{ key <K>; value <V>; context <Y>; status <Z> }>
+-> copy_key<:K : memory.Copy, :V, :Y, :Z><K> : (source <&D<K, V, Y, Z>>) {
+    -> source.key
+}
+copy <:T : memory.Copy> : (value <&T>) { -> *value }
+read <:T : memory.Copy> : (value <&!T>) { first : *value; -> *value }
+
+n := 7
+item : { -> key : &n; -> value : 3; -> context : true; -> status : "ok" }
+saved : copy_key(&item)
+debug.print(*saved)
+debug.print(copy(&saved) == &n)
+n = 9
+debug.print(read(&!n))
+n = 11
+debug.print(n)
+"#,
+    )
+    .runs(b"7\ntrue\n9\n11\n");
+}
+
+#[test]
 pub(crate) fn explicit_wrapper_exposes_a_concrete_function() {
     Case::new(
         r#"

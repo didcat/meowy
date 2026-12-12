@@ -283,15 +283,19 @@ Send with E210. Missing imports give E201 on aliases and functions.
 Direct functions check explicit and inferred requirements before
 specialization. Exclusive arguments retain their type and can reborrow
 as shared. The 33 generic, seven parser and 14 reference tests and
-Clippy pass. Borrowed dereference and field reads remain B001.
+Clippy pass. Symbolic projections check the selected field or referent
+for Copy. Both profiles execute `copy`, four-parameter `copy_key` and
+repeated exclusive scalar reads. Live and expired borrows retain E302
+and E303. Exclusive arguments with aggregate results remain B001.
+Four symbolic body tests, three native function tests and Clippy pass.
+Generated API pages omit the constraints on aliases and functions.
 
 ## Next steps
 
-1. Check copies from references in `generics/functions/bodies.rs`.
-   Verify the `copy` and `copy_key` examples, undeclared Copy, field
-   selection and reborrow lifetime diagnostics in both profiles.
-2. Check symbolic signatures, add required source and native cases,
-   regenerate coverage and run the repository gate.
+1. Retain declared constraints in `documentation/generics.rs`, including
+   alias spellings and binder sections. Inspect rendered signatures.
+2. Add source and native capability cases, regenerate coverage, document
+   the supported subset and run the repository gate.
 
 ## Validation
 

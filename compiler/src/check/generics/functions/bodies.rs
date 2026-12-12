@@ -4,6 +4,8 @@ use crate::check::type_values::Work;
 use crate::hir::Type;
 use std::collections::BTreeMap;
 
+mod projections;
+
 struct Binding {
     ty: Pattern,
     moved: bool,
@@ -149,38 +151,42 @@ impl Body<'_> {
             ExprKind::Group(value) => self.expression(value),
             ExprKind::Block(block) => self.block(block),
             ExprKind::Call { callee, .. } => self.call(callee, expr.span),
-            _ => {
-                let Some(name) = expr.spelling() else {
-                    return Err(Diagnostic::unsupported(
-                        "generic body expression",
-                        expr.span,
-                    ));
-                };
-                if let Some(binding) = self
-                    .scopes
-                    .iter_mut()
-                    .rev()
-                    .find_map(|scope| scope.get_mut(name))
-                {
-                    if binding.moved && !binding.ty.satisfies(Capability::Copy, self.bounds) {
-                        return Err(Checker::error(
-                            "E210",
-                            format!("repeated use of `{name}` requires memory.Copy"),
-                            expr.span,
-                        ));
-                    }
-                    binding.moved = true;
-                    return binding.ty.copy_for(&mut self.work, expr.span);
-                }
-                if matches!(expr.kind, ExprKind::Name(_)) {
-                    self.checker.value(name, expr.span)?;
-                }
-                Err(Diagnostic::unsupported(
-                    "generic body captures or literals",
-                    expr.span,
-                ))
-            }
+            ExprKind::Field { .. } => self.read_projection(expr),
+            ExprKind::Unary { op, .. } if op == "*" => self.read_projection(expr),
+            _ => self.binding_value(expr, true),
         }
+    }
+
+    pub(self) fn binding_value(&mut self, expr: &Expr, consume: bool) -> Result<Pattern> {
+        let Some(name) = expr.spelling() else {
+            return Err(Diagnostic::unsupported(
+                "generic body expression",
+                expr.span,
+            ));
+        };
+        if let Some(binding) = self
+            .scopes
+            .iter_mut()
+            .rev()
+            .find_map(|scope| scope.get_mut(name))
+        {
+            if binding.moved && !binding.ty.satisfies(Capability::Copy, self.bounds) {
+                return Err(Checker::error(
+                    "E210",
+                    format!("repeated use of `{name}` requires memory.Copy"),
+                    expr.span,
+                ));
+            }
+            binding.moved |= consume;
+            return binding.ty.copy_for(&mut self.work, expr.span);
+        }
+        if matches!(expr.kind, ExprKind::Name(_)) {
+            self.checker.value(name, expr.span)?;
+        }
+        Err(Diagnostic::unsupported(
+            "generic body captures or literals",
+            expr.span,
+        ))
     }
 
     pub(self) fn call(&self, mut callee: &Expr, span: Span) -> Result<Pattern> {
