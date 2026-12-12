@@ -1,4 +1,5 @@
 mod policy;
+mod style;
 mod tools;
 
 use super::{Checker, Constant, Result, Value, required::Budget};
@@ -76,6 +77,7 @@ pub(crate) fn evaluate(block: &Block) -> Result<Fields> {
             "export" => {}
             "build" => policy::build(value.fields(name)?)?,
             "test" | "lsp" => tools::validate(name, value)?,
+            "gatostyle" => style::validate(value.fields(name)?, false)?,
             _ => {
                 value.fields(name)?;
             }
