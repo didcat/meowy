@@ -349,7 +349,11 @@ their expected digest, including shared edges. All 16 project and
 Lock records now derive from the selected graph, including supplying
 subpackages but excluding unused requests. All 17 project and 13
 native tests and Clippy pass, including sorted records, missing
-selections and ignored stale requests.
+selections and ignored stale requests. The bootstrap inventory now
+includes Git and its non-platform libraries. The relocated debug
+bundle ran local and locked Git projects with empty PATH in both
+profiles. The four xtask and four bundle verifier tests and Clippy
+pass. Rebuild the release bundle after dependency commands land.
 
 ## Bootstrap distribution
 

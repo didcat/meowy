@@ -45,7 +45,7 @@ impl Stage {
             self.path.join("lib/meowy/runtime.a"),
             meowy::backend::RUNTIME_ARCHIVE,
         )?;
-        for name in ["meowy", "ld.lld", "clang"] {
+        for name in ["meowy", "ld.lld", "clang", "git"] {
             files::relocate(&self.path, name)?;
         }
         target::stage(&self.path)?;

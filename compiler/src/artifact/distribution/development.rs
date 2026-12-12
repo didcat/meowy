@@ -69,6 +69,7 @@ mod tests {
         }
         assert_eq!(files["bin/clang"], env!("MEOWY_CLANG"));
         assert_eq!(files["bin/ld.lld"], env!("MEOWY_LLD"));
+        assert!(Path::new(files["bin/git"]).is_file());
         for file in [
             "sysroot/lib/Scrt1.o",
             "sysroot/lib/libc.so.6",

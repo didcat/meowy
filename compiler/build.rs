@@ -52,7 +52,7 @@ pub(crate) fn archive(dir: &Path, name: &str, object: &Path) -> PathBuf {
 
 pub(crate) fn host_inputs(dir: &Path) {
     let mut files = std::collections::BTreeMap::new();
-    for (name, tool) in [("clang", CLANG), ("ld.lld", LLD)] {
+    for (name, tool) in [("clang", CLANG), ("ld.lld", LLD), ("git", "/usr/bin/git")] {
         files.insert(format!("bin/{name}"), tool.to_owned());
         let result = Command::new("/usr/bin/ldd")
             .arg(tool)

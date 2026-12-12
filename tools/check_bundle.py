@@ -59,7 +59,7 @@ def validate(root):
         found = "sha256:" + digest_file.hexdigest()
         if path.stat().st_size != entry["bytes"] or found != entry["digest"]:
             raise ValueError(f"size or digest mismatch for {path}")
-    required = {"bin/meowy", "bin/ld.lld", "bin/clang", "lib/meowy/runtime.a",
+    required = {"bin/meowy", "bin/ld.lld", "bin/clang", "bin/git", "lib/meowy/runtime.a",
                 "sysroot/lib/libc.a", "sysroot/usr/include/stdint.h",
                 "share/meowy/Cargo.lock", "share/meowy/bootstrap.json"}
     if missing := required.difference(actual):
@@ -98,11 +98,50 @@ def libraries(root, name):
 
 def run(compiler, cwd, *args, status=0):
     result = subprocess.run([compiler, *args], cwd=cwd, capture_output=True,
-                            env={"PATH": "", "CC": "absent", "LIBRARY_PATH": "absent",
+                            env={"PATH": "", "CC": "absent", "XDG_CACHE_HOME": str(cwd / "cache"),
+                                 "LIBRARY_PATH": "absent",
                                  "LDFLAGS": "-lnotavailable"}, timeout=60)
     if result.returncode != status or (status == 0 and result.stderr):
         raise ValueError(f"{args} exited {result.returncode}: {result.stderr[:300]!r}")
     return result
+
+
+def git_project(root, work, identity):
+    app = work / "git package"
+    url = "https://example.com/geometry.git"
+    repo = app / "cache/meowy/git" / hashlib.sha256(url.encode()).hexdigest()
+    repo.mkdir(parents=True)
+
+    def git(*args, data=b""):
+        return subprocess.run([root / "bin/git", *args], cwd=repo, check=True, timeout=30,
+                              env={"PATH": "", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"},
+                              input=data, capture_output=True).stdout.decode().strip()
+
+    git("init", "--bare", "--quiet", "--template=", "--object-format=sha1")
+    body = b"-> export : { -> count : 17 }\n"
+    blob = git("hash-object", "-w", "--stdin", data=body)
+    tree = git("hash-object", "-t", "tree", "-w", "--stdin",
+               data=b"100644 mod.mwy\0" + bytes.fromhex(blob))
+    author = "fixture <test@example.invalid> 1000000000 +0000"
+    commit = f"tree {tree}\nauthor {author}\ncommitter {author}\n\nfixture\n".encode()
+    revision = git("hash-object", "-t", "commit", "-w", "--stdin", data=commit)
+    key = "git:" + hashlib.sha256(f"{url}\0{revision}\0.".encode()).hexdigest()
+    data = b"meowy-tree-v1\0" + (7).to_bytes(4, "big") + b"mod.mwy\0" + len(body).to_bytes(8, "big") + body
+    package = {"id": key, "source": url, "revision": revision, "directory": ".",
+               "digest": "sha256:" + hashlib.sha256(data).hexdigest()}
+    request = {"from": "local:.", "alias": "geometry", "fetch": url, "package": key,
+               "selector": {"kind": "hash", "value": revision}}
+    lock = {"schema": "meowy.lock", "version": 1, "distribution": identity,
+            "packages": [package], "requests": [request]}
+    (app / "mod.lock").write_text(json.dumps(lock) + "\n")
+    (app / "mod.mwy").write_text(
+        f'-> import : {{ -> geometry : {{ -> fetch : "{url}"; -> hash : "{revision}" }} }}\n'
+        '-> build : { -> entry : "main.mwy" }\n')
+    (app / "main.mwy").write_text('g : @"geometry"\n@"debug".print(g.count)\n')
+    for profile in ["debug", "release"]:
+        result = run(root / "bin/meowy", app, "run", "--offline", "--profile", profile)
+        if result.stdout != b"17\n":
+            raise ValueError("bundled Git object lookup failed")
 
 
 def relocate(source, identity):
@@ -116,8 +155,9 @@ def relocate(source, identity):
         work = Path(folder).resolve()
         root = work / "relocated bootstrap"
         shutil.copytree(source, root, symlinks=True)
-        for name in ["meowy", "ld.lld", "clang"]:
+        for name in ["meowy", "ld.lld", "clang", "git"]:
             libraries(root, name)
+        git_project(root, work, identity)
         app = work / "application"
         app.mkdir()
         entry = stage_case(case, base, app)
