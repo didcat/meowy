@@ -1,4 +1,10 @@
-use crate::check::tests::{accepts, rejects};
+use super::required::expression;
+use crate::check::{
+    Checker, Constant, Value,
+    required::MAX_STEPS,
+    tests::{accepts, rejects},
+};
+use crate::hir::Type;
 
 #[test]
 pub(crate) fn shift_calls_infer_only_the_value_width_from_context() {
@@ -48,4 +54,68 @@ pub(crate) fn shift_calls_check_arity_types_and_constant_counts_at_the_call() {
         assert_eq!(error.code, "E108", "{source}: {error:?}");
         assert_eq!(&source[error.span.start..error.span.end], call);
     }
+}
+
+#[test]
+pub(crate) fn required_shifts_keep_checked_inputs_and_original_failures() {
+    for body in [
+        "<T>:{n<uint8>:b.shl(129,1);-><int32[n]>};v<T>:[7,9]",
+        "n<int8>:-5;m:b.shr(n,1);<T>:{size:-m;-><int32[size]>};v<T>:[7,8,9]",
+        "f:b.shl;c<usize>:1;x:1.(f,c);<T>:{-><uint8[x]>};v<T>:[7,9]",
+    ] {
+        accepts(&format!(r#"b:@"bits";{body}"#));
+    }
+    for (input, code, site) in [
+        ("b.shl(v,8)", "E108", "b.shl(v,8)"),
+        ("b.shr(v,1/0)", "E107", "1/0"),
+        ("b.shl(v,9)+1", "E108", "b.shl(v,9)"),
+    ] {
+        let source =
+            format!(r#"b:@"bits";|false|{{v<uint8>:1;bad:{input};<T>:{{n:bad;-><int32[n]>}}}}"#);
+        let error = crate::compile(&source).unwrap_err().remove(0);
+        assert_eq!(error.code, code, "{source}: {error:?}");
+        assert_eq!(&source[error.span.start..error.span.end], site);
+    }
+    rejects(r#"b:@"bits";x:=1;n:b.shr(x,1);<T>:{-><int32[n]>}"#, "E211");
+    rejects(
+        r#"b:@"bits";k<usize>:=1;n:b.shl(1,k);<T>:{-><int32[n]>}"#,
+        "E211",
+    );
+}
+
+#[test]
+pub(crate) fn required_shift_calls_charge_once_and_reject_proof_inputs() {
+    let mut checker = Checker::new();
+    for stmt in crate::parser::parse(r#"b:@"bits";seed<uint8>:129"#)
+        .unwrap()
+        .stmts
+    {
+        checker.stmt(&stmt).unwrap();
+    }
+    let expr = expression("b.shl(seed,1)");
+    for remaining in [2, 3] {
+        let result = checker.required_root(expr.span, |checker| {
+            checker.type_work.as_mut().unwrap().logical.steps = MAX_STEPS - remaining;
+            checker.type_scalar(&expr, None)
+        });
+        if remaining == 2 {
+            assert_eq!(result.err().unwrap().code, "E220");
+        } else {
+            assert!(matches!(
+                result.unwrap(),
+                Value::Static {
+                    value: Constant::Int(2),
+                    ty: Type::Int {
+                        bits: 8,
+                        signed: false
+                    },
+                }
+            ));
+        }
+        assert!(!checker.required && checker.type_work.is_none());
+    }
+
+    checker.inputs.get_mut(&0).unwrap().derived = true;
+    let result = checker.required_root(expr.span, |checker| checker.type_scalar(&expr, None));
+    assert_eq!(result.err().unwrap().code, "E225");
 }

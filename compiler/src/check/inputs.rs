@@ -121,11 +121,18 @@ impl Checker {
             }
             ExprKind::Binary {
                 op, left, right, ..
-            } if matches!(op.as_str(), "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^") => {
+            } if Self::integer_binary(op) => {
                 let a = self.input_expr(left, depth + 1, count, locals)?;
                 let b = self.input_expr(right, depth + 1, count, locals)?;
                 input.add(&a);
                 input.add(&b);
+                if input.error.is_none()
+                    && Self::is_shift(op)
+                    && let Type::Int { bits, .. } = left.ty
+                    && let Some(count) = b.value
+                {
+                    input.error = Self::valid_shift_count(count, bits, expr.span).err();
+                }
                 ExprKind::Binary {
                     point: None,
                     op: op.clone(),

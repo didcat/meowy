@@ -223,15 +223,16 @@ Graph capture and effect reports require the correct count and result types
 and a checked completion edge. The shift, binary stage and binary effect
 tests and Clippy pass. All ten bit tests pass after source registration.
 Native probes in both profiles confirm signed and unsigned results, operand
-order and P007 for count 256. Shift calls in computed scratch still report
-B001, and a retained invalid initializer on a dead path reports E211.
+order and P007 for count 256. Required scalar evaluation and retained
+initializer inputs now include shifts. Twelve bit and 13 initializer tests
+pass, including original E108 sites, eligibility, proof marks and exact work.
 An inline primary such as `-> bits.shr(n, k)` lacks a width hint for a
 neighboring untyped literal.
 
 ## Next steps
 
-1. Integrate required expressions and retained initializer inputs. Check
-   skipped paths, E108 and work limits.
+1. Complete required block operands and comparison forms. Check skipped
+   invalid counts and type errors without charging skipped evaluation.
 2. Qualify width inference from resolved inline bit calls and verify shadowing.
 3. Add native source cases for values, static errors and runtime failure,
    update the compiler documentation and run the complete gate.

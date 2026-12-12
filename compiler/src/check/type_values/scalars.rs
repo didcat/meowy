@@ -17,14 +17,7 @@ impl Checker {
             ExprKind::Int(_) | ExprKind::Name(_) | ExprKind::Field { .. } => 1,
             ExprKind::Unary { op, .. } if op == "-" && signed => 2,
             ExprKind::Unary { op, .. } if matches!(op.as_str(), "-" | "~") => 1,
-            ExprKind::Binary { op, .. }
-                if matches!(
-                    op.as_str(),
-                    "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^" | "shl" | "shr"
-                ) =>
-            {
-                1
-            }
+            ExprKind::Binary { op, .. } if Self::integer_binary(op) => 1,
             _ => 0,
         };
         work.logical.charge(0, 0)?;
@@ -107,9 +100,7 @@ impl Checker {
             ExprKind::Unary { op, value } if matches!(op.as_str(), "-" | "~") => {
                 self.scalar_input(value)
             }
-            ExprKind::Binary { op, left, right }
-                if matches!(op.as_str(), "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^") =>
-            {
+            ExprKind::Binary { op, left, right } if Self::integer_binary(op) => {
                 self.scalar_input(left)?;
                 self.scalar_input(right)
             }

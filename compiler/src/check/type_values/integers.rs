@@ -4,6 +4,10 @@ use crate::diagnostic::Diagnostic;
 use crate::hir::Type;
 
 impl Checker {
+    pub(in crate::check) fn integer_binary(op: &str) -> bool {
+        matches!(op, "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^") || Self::is_shift(op)
+    }
+
     pub(crate) fn required_integer(&mut self, expr: &ast::Expr, ty: &Type) -> Result<i128> {
         self.scalar_input(expr)?;
         let Value::Static {
