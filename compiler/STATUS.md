@@ -212,15 +212,19 @@ for signed and unsigned operands. Preserve the value width, use a separate
 shifts. A known excessive count reports E108. A dynamic one must report P007
 with the width, original count and source site in both profiles.
 
+The backend checks the full count before truncation and captures P007 through
+the existing panic outcome. Five backend scalar tests and two runtime site
+tests pass, including all widths, counts of 256 and `usize` maximum and
+escaped source names in debug and release. Formatting and Clippy pass.
+Source calls are still gated.
+
 ## Next steps
 
-1. Add guarded LLVM lowering and panic capture. Test native HIR for all
-   widths, including counts above 255.
-2. Qualify checked binary metadata and constant folding with separate value
+1. Qualify checked binary metadata and constant folding with separate value
    and count types. Test exact signatures and invalid counts.
-3. Resolve both functions through the bit registry and check calls, aliases,
+2. Resolve both functions through the bit registry and check calls, aliases,
    dispatch and required expressions. Test widths, diagnostics and work limits.
-4. Add native source cases for values, static errors and runtime failure,
+3. Add native source cases for values, static errors and runtime failure,
    update the compiler documentation and run the complete gate.
 
 ## Validation

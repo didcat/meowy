@@ -220,9 +220,11 @@ impl<'a> Generator<'a> {
             "declare void @meowy_panic_site_v0(ptr, i64, i64)",
             "declare void @meowy_panic_site_file_v0(ptr, i64, i64, ptr, i64)",
             "declare void @meowy_arithmetic_capture_v0(ptr, i32, i32, i32, i64, i64, i64, i64)",
+            "declare void @meowy_shift_capture_v0(ptr, i64, i64, i64, i64)",
             "declare void @meowy_index_capture_v0(ptr, i64, i64, i32, i64, i64)",
             "declare void @meowy_list_capture_v0(ptr, i64, i64, i64, i64)",
             "declare void @meowy_arithmetic_capture_file_v0(ptr, i32, i32, i32, i64, i64, i64, i64, ptr, i64)",
+            "declare void @meowy_shift_capture_file_v0(ptr, i64, i64, i64, i64, ptr, i64)",
             "declare void @meowy_index_capture_file_v0(ptr, i64, i64, i32, i64, i64, ptr, i64)",
             "declare void @meowy_list_capture_file_v0(ptr, i64, i64, i64, i64, ptr, i64)",
         ];

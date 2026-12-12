@@ -76,6 +76,35 @@ impl<'a> Generator<'a> {
         Ok(())
     }
 
+    pub(self) fn shift_count(
+        &mut self,
+        count: &str,
+        bits: u32,
+        span: Span,
+    ) -> Result<String, String> {
+        let invalid = self.value(format!("icmp uge i64 {count}, {bits}"));
+        let fail = self.name("shift_fail");
+        let next = self.name("shift_ok");
+
+        self.branch(&invalid, &fail, &next);
+        self.label(&fail);
+        let call = self.capture(
+            "shift_capture",
+            "%panic",
+            &format!("i64 {count}, i64 {bits}"),
+            span,
+        )?;
+        self.line(call);
+        self.jump("panic_exit");
+        self.label(&next);
+
+        Ok(if bits == 64 {
+            count.to_owned()
+        } else {
+            self.value(format!("trunc i64 {count} to i{bits}"))
+        })
+    }
+
     pub(crate) fn binary(
         &mut self,
         op: &str,
@@ -121,7 +150,7 @@ impl<'a> Generator<'a> {
         }
         match &left.ty {
             Type::Int { bits, signed } => {
-                let mut divisor = second.clone();
+                let mut rhs = second.clone();
                 let operation = match op {
                     "+" | "-" | "*" => {
                         return self.checked(op, &left.ty, &first, Some(&second), span);
@@ -134,7 +163,7 @@ impl<'a> Generator<'a> {
                             let negative = self.value(format!("icmp eq {ty} {second}, -1"));
                             let overflow = self.value(format!("and i1 {minimum}, {negative}"));
                             if op == "%" {
-                                divisor = self
+                                rhs = self
                                     .value(format!("select i1 {overflow}, {ty} 1, {ty} {second}"));
                                 zero
                             } else {
@@ -160,6 +189,14 @@ impl<'a> Generator<'a> {
                     "&" => "and",
                     "|" => "or",
                     "^" => "xor",
+                    "shl" | "shr" => {
+                        rhs = self.shift_count(&second, *bits, span)?;
+                        match (op, signed) {
+                            ("shl", _) => "shl",
+                            (_, true) => "ashr",
+                            (_, false) => "lshr",
+                        }
+                    }
                     "<" | "<=" | ">" | ">=" => {
                         let prefix = if *signed { "s" } else { "u" };
                         let comparison = match op {
@@ -174,7 +211,7 @@ impl<'a> Generator<'a> {
                     }
                     _ => return Err(format!("unsupported checked integer operator {op}")),
                 };
-                Ok(self.value(format!("{operation} {ty} {first}, {divisor}")))
+                Ok(self.value(format!("{operation} {ty} {first}, {rhs}")))
             }
             Type::Float { .. } => {
                 let operation = match op {

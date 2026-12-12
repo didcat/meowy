@@ -229,6 +229,22 @@ extern "C" void meowy_arithmetic_capture_file_v0(Panic *panic, const int op,
     meowy_panic_site_file_v0(panic, start, end, file, size);
 }
 
+extern "C" void meowy_shift_capture_file_v0(Panic *panic, const std::uint64_t count,
+                                            const std::uint64_t width, const std::uint64_t start,
+                                            const std::uint64_t end, const char *file,
+                                            const std::uint64_t size) {
+    meowy_panic_begin_v0(panic, 7);
+    constexpr char prefix[] = "panic[P007]: ";
+    constexpr char message[] = "shift count ";
+    constexpr char limit[] = " must be less than bit width ";
+    meowy_write_v1(2, prefix, sizeof(prefix) - 1);
+    meowy_panic_text_v0(panic, message, sizeof(message) - 1);
+    meowy_panic_uint_v0(panic, count);
+    meowy_panic_text_v0(panic, limit, sizeof(limit) - 1);
+    meowy_panic_uint_v0(panic, width);
+    meowy_panic_site_file_v0(panic, start, end, file, size);
+}
+
 extern "C" void meowy_index_capture_file_v0(Panic *panic, const std::uint64_t index,
                                                 const std::uint64_t length,
                                                 const int signed_index,
@@ -273,6 +289,12 @@ extern "C" void meowy_arithmetic_capture_v0(Panic *panic, const int op, const in
     const std::uint64_t start, const std::uint64_t end) {
     meowy_arithmetic_capture_file_v0(panic, op, bits, is_signed, left, right, start, end,
                                    nullptr, 0);
+}
+
+extern "C" void meowy_shift_capture_v0(Panic *panic, const std::uint64_t count,
+                                       const std::uint64_t width, const std::uint64_t start,
+                                       const std::uint64_t end) {
+    meowy_shift_capture_file_v0(panic, count, width, start, end, nullptr, 0);
 }
 
 extern "C" void meowy_index_capture_v0(Panic *panic, const std::uint64_t index,

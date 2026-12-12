@@ -65,6 +65,71 @@ pub(crate) fn integer_boundaries_fail_in_each_profile() {
 }
 
 #[test]
+pub(crate) fn shifts_discard_high_bits_and_extend_the_declared_sign() {
+    for release in [false, true] {
+        for bits in [8, 16, 32, 64] {
+            let high = 1i128 << (bits - 1);
+            for signed in [false, true] {
+                let ty = Type::Int { bits, signed };
+                let shift = |op, value, count| {
+                    binary(
+                        op,
+                        integer(value, bits, signed),
+                        integer(count, 64, false),
+                        ty.clone(),
+                    )
+                };
+                let top = if signed { -high } else { high };
+                let sign = if signed { -1 } else { 1 };
+                let last = i128::from(bits - 1);
+                let space = expr(ExprKind::String(" ".into()), Type::String);
+                let parts = vec![
+                    shift("shl", 1, last),
+                    space.clone(),
+                    shift("shl", top, 1),
+                    space.clone(),
+                    shift("shr", top, last),
+                    space,
+                    shift("shr", top, 0),
+                ];
+
+                let output = native(parts, release, false);
+                assert!(output.status.success());
+                assert_eq!(output.stdout, format!("{top} 0 {sign} {top}\n").as_bytes());
+                assert!(output.stderr.is_empty());
+            }
+        }
+    }
+}
+
+#[test]
+pub(crate) fn shift_counts_fail_before_truncation_in_both_profiles() {
+    for release in [false, true] {
+        for (op, bits, count) in [
+            ("shl", 8, 8),
+            ("shr", 8, 256),
+            ("shl", 64, 64),
+            ("shr", 64, i128::from(u64::MAX)),
+        ] {
+            let mut shift = binary(
+                op,
+                integer(-1, bits, true),
+                integer(count, 64, false),
+                Type::Int { bits, signed: true },
+            );
+            shift.span = Span::new(11, 17);
+            let output = native(vec![shift], release, false);
+            assert_eq!(output.status.code(), Some(1));
+            assert!(output.stdout.is_empty());
+            assert_eq!(
+                output.stderr,
+                format!("panic[P007]: shift count {count} must be less than bit width {bits} at bytes 11..17\n").as_bytes()
+            );
+        }
+    }
+}
+
+#[test]
 pub(crate) fn strings_numbers_and_short_circuit_execute_in_each_profile() {
     for release in [false, true] {
         let ty = Type::Int {

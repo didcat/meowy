@@ -28,6 +28,11 @@ pub(crate) fn runtime_file_sites_preserve_legacy_output_and_escape_labels() {
             "panic[P002]: int8 + overflow (left 127, right 1; range -128..127)",
         ),
         (
+            "meowy_shift_capture",
+            "i64 256, i64 8",
+            "panic[P007]: shift count 256 must be less than bit width 8",
+        ),
+        (
             "meowy_index_capture",
             "i64 2, i64 1, i32 1",
             "panic[P001]: index 2 is outside initialized length 1",
