@@ -4,6 +4,7 @@ use crate::check::type_values::Work;
 use crate::hir::Type;
 use std::collections::BTreeMap;
 
+mod calls;
 mod projections;
 
 struct Binding {
@@ -150,7 +151,7 @@ impl Body<'_> {
         match &expr.kind {
             ExprKind::Group(value) => self.expression(value),
             ExprKind::Block(block) => self.block(block),
-            ExprKind::Call { callee, .. } => self.call(callee, expr.span),
+            ExprKind::Call { callee, args } => self.call(callee, args, expr.span),
             ExprKind::Field { .. } => self.read_projection(expr),
             ExprKind::Unary { op, .. } if op == "*" => self.read_projection(expr),
             _ => self.binding_value(expr, true),
@@ -187,35 +188,6 @@ impl Body<'_> {
             "generic body captures or literals",
             expr.span,
         ))
-    }
-
-    pub(self) fn call(&self, mut callee: &Expr, span: Span) -> Result<Pattern> {
-        while let ExprKind::Group(value) = &callee.kind {
-            callee = value;
-        }
-        if let Some(name) = callee.spelling()
-            && let Some(binding) = self.scopes.iter().rev().find_map(|scope| scope.get(name))
-        {
-            let (ty, required) = match &binding.ty {
-                Pattern::Reference(inner, false) => (inner.as_ref(), "Call"),
-                Pattern::Reference(inner, true) => (inner.as_ref(), "CallMut"),
-                ty => (ty, "CallOnce"),
-            };
-            if let Pattern::Param(index) = ty {
-                let binder = &self.binders[*index].name;
-                return Err(Checker::error(
-                    "E210",
-                    format!("calling `{name}` requires core.{required} on `{binder}`"),
-                    span,
-                ));
-            }
-            return Err(Checker::error(
-                "E212",
-                format!("`{name}` is not callable"),
-                span,
-            ));
-        }
-        Err(Diagnostic::unsupported("calls in generic bodies", span))
     }
 }
 

@@ -271,7 +271,7 @@ combined with aggregate results remain open. Task execution is separate.
 Support direct generic callbacks with checked signatures, retained
 function-item identity and effect checks. Require the existing source
 outcomes for `pure_item`, `erased_purity` and `capturing_callable` in
-both profiles. These cases currently have the same B001 blocker.
+both profiles. Callback arguments and captures remain separate B001 gaps.
 Immutable full-signature aliases record erasure at each call site.
 The original blocked alias source executes in both profiles. Signature
 changes report E207 and a live returned borrow still gives E302.
@@ -295,15 +295,19 @@ binder lists now resolve closed signatures. All five bound tests, 33
 documentation tests, the native signature page and Clippy pass. Both
 profiles accept forwarding from Call to CallOnce and retain B001 for
 signatures depending on unresolved binders.
+Both profiles check unused callable bodies for access, arity, argument
+types, single-use calls and result types. The three original fixtures
+reach callback arguments or captures. Their outcomes are unchanged.
+All 38 generic tests, the three purity tests, Clippy, catalog and links
+pass. Both profiles reproduce the updated B001 messages.
 
 ## Next steps
 
-1. Check symbolic
-   callback invocations before specialization and report E210 for
-   missing capabilities.
-2. Specialize known callback arguments without losing item identity or
-   argument order. Check native output, effect rejection and the exact
-   fixtures before changing any exception.
+1. Retain resolved callable arguments in the specialization key alongside
+   data types. Check exact signatures and pointer erasure before lowering.
+2. Bind known callback arguments in the specialized scope. Verify
+   argument order, native output, effect rejection and the exact
+   fixtures before removing any exception.
 3. Add immutable scalar capture environments with creation-time copies.
    Exercise shadowing, snapshots, scope and call behavior.
 4. Check generated signatures, update required cases and documentation,

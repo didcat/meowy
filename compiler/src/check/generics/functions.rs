@@ -237,14 +237,6 @@ impl Checker {
 
         self.construction_root(header, |checker| {
             names.resolve(checker, "generic type binders")?;
-            if names
-                .bounds
-                .iter()
-                .flatten()
-                .any(|bound| matches!(bound, Capability::Call(_)))
-            {
-                return Err(Diagnostic::unsupported("generic type binders", header));
-            }
             let mut types = BTreeMap::new();
             if let Some(result) = result {
                 checker.alias_body(result, &names, &mut types, true)?;

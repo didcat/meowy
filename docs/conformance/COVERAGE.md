@@ -75,7 +75,7 @@ Unsupported exceptions retain their reference outcomes; B001 never satisfies a l
 | [type_helper_unknown_label](sources/type_helper_unknown_label.mwy) | E201 | Required | [contract](../reference/values-and-blocks.md#named-scopes-and-cleanup) |
 | [type_helper_restart_alias](sources/type_helper_restart_alias.mwy) | E220 | Required | [contract](../reference/compile-time.md#evaluation-budgets) |
 | [runtime_extent](sources/runtime_extent.mwy) | E211 | Required | [contract](../reference/compile-time.md#required-evaluation-and-staging) |
-| [capturing_callable](sources/capturing_callable.mwy) | run "10\n" | Blocked: generic type binders is not supported by this bootstrap compiler | [contract](../reference/types.md#callable-environments) |
+| [capturing_callable](sources/capturing_callable.mwy) | run "10\n" | Blocked: capturing a value from an enclosing function or module is not supported by this bootstrap compiler | [contract](../reference/types.md#callable-environments) |
 | [unconstrained_callable](sources/unconstrained_callable.mwy) | E210 | Required | [contract](../reference/types.md#callable-environments) |
 | [conditional_field](sources/conditional_field.mwy) | accept | Required | [contract](../reference/values-and-blocks.md#emission-is-construction) |
 | [mixed_list](sources/mixed_list.mwy) | E207 | Required | [contract](../reference/collections.md#bounded-lists) |
@@ -87,8 +87,8 @@ Unsupported exceptions retain their reference outcomes; B001 never satisfies a l
 | [named_owner_borrow](sources/named_owner_borrow.mwy) | accept | Blocked: value arguments in generic calls is not supported by this bootstrap compiler | [contract](../reference/memory.md#temporary-owners) |
 | [ffi_void](sources/ffi_void.mwy) | accept | Blocked: module import `@"ffi"` is not supported by this bootstrap compiler | [contract](../reference/native-abi.md#admissible-signatures-and-fields) |
 | [ffi_string](sources/ffi_string.mwy) | E602 | Blocked: module import `@"ffi"` is not supported by this bootstrap compiler | [contract](../reference/native-abi.md#admissible-signatures-and-fields) |
-| [pure_item](sources/pure_item.mwy) | run "3\n" | Blocked: generic type binders is not supported by this bootstrap compiler | [contract](../reference/types.md#functions-and-generics) |
-| [erased_purity](sources/erased_purity.mwy) | E210 | Blocked: generic type binders is not supported by this bootstrap compiler | [contract](../reference/types.md#functions-and-generics) |
+| [pure_item](sources/pure_item.mwy) | run "3\n" | Blocked: generic callback arguments is not supported by this bootstrap compiler | [contract](../reference/types.md#functions-and-generics) |
+| [erased_purity](sources/erased_purity.mwy) | E210 | Blocked: generic callback arguments is not supported by this bootstrap compiler | [contract](../reference/types.md#functions-and-generics) |
 | [dispatch_receiver](sources/dispatch_receiver.mwy) | run "5\n5\n9\n" | Required | [contract](../reference/values-and-blocks.md#dispatch) |
 | [receiver_outside_dispatch](sources/receiver_outside_dispatch.mwy) | E201 | Required | [contract](../reference/values-and-blocks.md#dispatch) |
 | [receiver_immutable](sources/receiver_immutable.mwy) | E305 | Required | [contract](../reference/values-and-blocks.md#dispatch) |
