@@ -5,6 +5,8 @@ use crate::hir::Type;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+mod scopes;
+
 pub(crate) struct Helper {
     pub(super) params: Vec<(String, Spec)>,
     pub(super) body: Block,
@@ -55,6 +57,7 @@ impl Checker {
             .collect();
         let mut types = BTreeMap::new();
         let mut emitted = false;
+        let mut completes = true;
         for stmt in &body.stmts {
             match &stmt.kind {
                 StmtKind::Emit {
@@ -66,7 +69,7 @@ impl Checker {
                 } => {
                     self.helper_effect(name, &by_name, value)?;
                     self.helper_result(value, &by_name, &mut types)?;
-                    if emitted {
+                    if emitted && completes {
                         return Err(Self::error(
                             "E205",
                             "duplicate type helper result",
@@ -75,6 +78,12 @@ impl Checker {
                     }
                     emitted = true;
                 }
+                StmtKind::Expr(Expr {
+                    kind: ExprKind::Block(block),
+                    ..
+                }) => {
+                    completes &= self.helper_scope(block)?.completes();
+                }
                 StmtKind::Expr(value) | StmtKind::Bind { value, .. } => {
                     self.helper_effect(name, &by_name, value)?;
                     return Err(Diagnostic::unsupported("type helper statement", stmt.span));
@@ -82,7 +91,7 @@ impl Checker {
                 _ => return Err(Diagnostic::unsupported("type helper body", stmt.span)),
             }
         }
-        if !emitted {
+        if completes && !emitted {
             return Err(Self::error(
                 "E204",
                 "type helper must initialize its result",

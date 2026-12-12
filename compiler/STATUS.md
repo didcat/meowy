@@ -232,21 +232,21 @@ and exports remain open.
 
 ## Type helper control
 
-`compile_budget` stops at B001 for an unsupported type helper statement.
-Support nested scopes containing control operations without mutable state.
-Resolve labels lexically, preserve exits and charge executed statements
-and expressions to the calling root. A nonterminating restart must reach
-E220 only when evaluated.
+Nested control statements use lexical label and alias targets. Each
+reached statement and expression charges the calling root. The existing
+`compile_budget` case reached E220 at the helper call in both profiles
+before promotion. No mutable scratch or conditional jumps are enabled.
 
 The shared label, member and arity checks preserve diagnostic precedence
 and byte spans. All 121 library and 63 native restart tests pass.
+All six helper tests and Clippy pass. The promoted fixture passes in both
+profiles. Native probes confirm a nested exit through a shadowed label,
+a skipped call, E201 for an unknown label and E220 through an alias.
 
 ## Next steps
 
-1. Resolve and execute control-only scopes in type helpers. Test nested
-   leave, restart, shadowing, skipped execution, exact steps and restoration.
-   Verify `compile_budget` in both profiles before removing its exception.
-2. Add required cases, regenerate coverage, update the guide and run the gate.
+1. Add required cases for nested exits and skipped restarts. Regenerate
+   coverage, update the computed type guide and run the gate.
 
 ## Validation
 

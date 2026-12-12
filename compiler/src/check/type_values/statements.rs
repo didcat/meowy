@@ -1,5 +1,5 @@
 use super::Output;
-use crate::ast::{Stmt, StmtKind};
+use crate::ast::{Expr, ExprKind, Stmt, StmtKind};
 use crate::check::{Checker, Result, Spec, Value};
 use crate::diagnostic::Diagnostic;
 
@@ -85,6 +85,13 @@ impl Checker {
                 }
             }
             StmtKind::Match { arms } => self.type_match(arms, stmt.span, output)?,
+            StmtKind::Expr(Expr {
+                kind: ExprKind::Block(block),
+                ..
+            }) if !self.type_work.as_ref().unwrap().logical.calls.is_empty() => {
+                let control = self.helper_scope(block)?;
+                control.evaluate(&mut self.type_work.as_mut().unwrap().logical)?;
+            }
             StmtKind::Expr(value) => return Err(self.type_unavailable(value)?),
             _ => {
                 return Err(Diagnostic::unsupported(
