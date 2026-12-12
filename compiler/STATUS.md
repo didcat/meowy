@@ -348,13 +348,15 @@ application checking and hard-link protection. A host link probe
 ran with only declared inputs but requires GLIBC_2.34. Snapshot
 and inventory reads share a streaming SHA-256 implementation.
 Eleven artifact, one snapshot and 11 native tests and Clippy pass,
-including exact byte limits and short files.
+including exact byte limits and short files. The existing host
+command moved to `driver/link.rs` with the same flags and tool
+paths. All 31 selected native tests and Clippy pass.
 
 ## Next steps
 
-1. Isolate the host link command with unchanged inputs. Verify the
-   CLI and project build workflows, then select installed tools
-   without searching the environment.
+1. Select the verified installation at startup, reject missing
+   components and link through explicit bundled paths. Check a
+   relocated executable with empty PATH and changed inputs.
 2. Resolve bundle tools and a closed sysroot relative to the
    installed compiler. Assemble a local bootstrap offline. Exercise
    relocation, changed inputs and deterministic reconstruction.
