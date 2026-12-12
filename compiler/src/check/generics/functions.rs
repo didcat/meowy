@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 mod bodies;
+mod hints;
 mod inference;
 mod instances;
 mod patterns;

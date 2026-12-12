@@ -557,16 +557,12 @@ impl Checker {
                     None
                 }
             }
-            ExprKind::Call { callee, .. } => {
-                if let Some(name) = self.value_name(callee) {
-                    match self.value(name, expr.span).ok()? {
-                        Value::Function { result, .. } => result,
-                        _ => None,
-                    }
-                } else {
-                    None
-                }
-            }
+            ExprKind::Call { callee, args } => self.call_hint(callee, args, None, expr.span),
+            ExprKind::Dispatch {
+                value,
+                callee,
+                args,
+            } => self.call_hint(callee, args, Some(value), expr.span),
             _ => None,
         }
     }

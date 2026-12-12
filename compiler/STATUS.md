@@ -275,21 +275,21 @@ Explicit calls construct signatures in the definition scope and cache
 function IDs by declaration and normalized type arguments. Two instance
 tests and Clippy pass. Both profiles execute signed and unsigned literals,
 borrowed results, four-parameter record constructors, ordered effects and
-stopped arguments. `1 + id<uint8>(7)` still defaults the left literal to
-`int32` and reports E213.
+stopped arguments.
 Inferred calls gather typed evidence before literal defaults. Focused
 inference tests and Clippy pass. Both profiles execute inferred record
 construction, ordered calls and `first(255, small)` at `uint8`.
-Nested generic calls, untyped arithmetic and inline records still report
-E212 when they are the only inference evidence.
+Result lookup now substitutes known argument types in the symbolic
+signature without checking a runtime body. The E213 width regression,
+nested calls and non-evaluating type queries pass with all 3,466 checker
+tests and Clippy. Untyped arithmetic and inline records still report E212
+when they are the only inference evidence.
 
 ## Next steps
 
-1. Supply result hints for generic calls without evaluating arguments
-   early. Check E213 above, nested calls and type queries.
-2. Recover argument types from unhinted expressions in source order.
+1. Recover argument types from unhinted expressions in source order.
    Test arithmetic, inline records and effectful blocks.
-3. Exercise native and required source cases, regenerate coverage and
+2. Exercise native and required source cases, regenerate coverage and
    run the complete repository gate.
 
 ## Validation
