@@ -1,0 +1,5 @@
+optional <Type> : (element <Type>) {
+    -> <(element)><null>
+}
+
+<Bad> : optional()

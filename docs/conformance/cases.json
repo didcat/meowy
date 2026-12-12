@@ -63,6 +63,46 @@
       "reference": "../reference/compile-time.md#type-values-and-user-helpers"
     },
     {
+      "id": "type_constructor_values",
+      "phase": "run",
+      "source": "sources/type_constructor_values.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "3\n65535\n255\n"
+      },
+      "reference": "../reference/compile-time.md#type-values-and-user-helpers"
+    },
+    {
+      "id": "type_constructor_lexical",
+      "phase": "run",
+      "source": "sources/type_constructor_lexical.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "9\n"
+      },
+      "reference": "../reference/compile-time.md#type-values-and-user-helpers"
+    },
+    {
+      "id": "type_constructor_wrong_width",
+      "phase": "check",
+      "source": "sources/type_constructor_wrong_width.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E212"
+      },
+      "reference": "../reference/compile-time.md#type-values-and-user-helpers"
+    },
+    {
+      "id": "type_constructor_wrong_arity",
+      "phase": "check",
+      "source": "sources/type_constructor_wrong_arity.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E212"
+      },
+      "reference": "../reference/compile-time.md#type-values-and-user-helpers"
+    },
+    {
       "id": "compile_effect",
       "phase": "check",
       "source": "sources/compile_effect.mwy",

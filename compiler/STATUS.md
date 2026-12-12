@@ -235,11 +235,14 @@ Inferred bindings now recognize helper callees without executing the
 call during lookup. Type comparisons and subtraction validate argument
 forms separately from evaluation. All 200 computed type tests and Clippy
 pass, including grouped calls, aliases and skipped checks.
+All six constructor cases pass under the debug and release harness,
+including nested lists, lexical type aliases and two E212 cases. Links and
+the 591-case catalog validate with 18 pinned gaps.
 
 ## Next steps
 
-1. Cover computed bindings, nested uses and diagnostics with required source
-   cases. Update the computed type guide, regenerate coverage and run the gate.
+1. Update the computed type guide and compiler overview with the supported
+   constructor forms. Run the complete gate and update the trackers.
 
 ## Validation
 

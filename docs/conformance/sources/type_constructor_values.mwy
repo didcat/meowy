@@ -1,0 +1,27 @@
+core : @"core"
+debug : @"debug"
+
+bounded <core.Type> : (element <core.Type>, capacity <usize>) {
+    -> <(element)[capacity]>
+}
+
+optional <core.Type> : (element <core.Type>) {
+    -> <(element)><null>
+}
+
+row : bounded(<int8>, 2)
+<Grid> : bounded(row, 2)
+grid <Grid> : [[1, 2], [3, 4]]
+debug.print(grid[2][1])
+
+<Number> : optional(<uint16>) !<null>
+n <Number> : 65535
+debug.print(n)
+
+<Selected> : {
+    same : bounded(<int8>, 1 + 1) == row
+    | same | -> <uint8>
+}
+
+value <Selected> : 255
+debug.print(value)

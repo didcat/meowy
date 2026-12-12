@@ -1,0 +1,13 @@
+debug : @"debug"
+<Item> : <int8>
+items <Type> : (count <usize>) {
+    -> <Item[count]>
+}
+
+{
+    <Item> : <string>
+    count : 1
+    alias : items
+    pair <(alias(2))> : [7, 9]
+    debug.print(pair[2])
+}

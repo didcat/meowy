@@ -1,0 +1,6 @@
+items <Type> : (count <usize>) {
+    -> <uint8[count]>
+}
+
+width <uint8> : 3
+<Bad> : items(width)
