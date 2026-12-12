@@ -161,42 +161,36 @@ Missing or proof-dependent overflow evidence leaves the result unavailable.
 
 ## Projected checked integer division
 
-Qualification requires the saved dividend and divisor in operand order. Finite
-pairs must truncate toward zero and filter zero divisors and signed minimum
-divided by `-1`. An interval operand yields the full declared result domain.
-Independent finite inputs with no quotient make the checked normal successor
-bottom and retain the projection and operation histories. The host tools match
-the LLVM 23.1.7 bootstrap pin.
-
-Projected division now enters the shared checked path. Its saved operand,
-finite quotient, interval and failure tests passed. All 691 scalar fact tests,
-formatting and Clippy passed.
-
-The projected zero-divisor and signed-overflow fixtures matched stdout and
-P002 in debug and release. Direct division regressions passed in both profiles.
-The catalog and local links passed validation.
+Projected integer `/` uses saved primaries in operand order. Finite pairs keep
+representable quotients truncated toward zero and discard pairs with a zero
+divisor or a signed minimum divided by `-1`. An interval operand yields the
+full declared result domain. Independent finite inputs with no quotient keep
+projection and operation histories and make the normal successor bottom.
+Missing or proof-dependent failure evidence leaves the result unavailable.
 
 ## Next steps
 
-1. Run `make test` across the projected division series and record the observed
-   results in the roadmap and handoffs.
+1. Qualify projected checked integer remainder in `effects/binaries.rs` and
+   the binary snapshot path. Verify saved primaries in operand order, the
+   dividend's sign, signed minimum `% -1`, zero divisors and full declared
+   domains for interval inputs. Check P002 conformance in debug and release.
 
 ## Validation
 
-All 686 scalar fact tests, formatting and Clippy passed. Projected multiplication
-tests cover signed and unsigned products, saved primaries in both positions,
-clipped interval hulls and wide overflow. The required native fixture matched
+All 691 scalar fact tests, formatting and Clippy passed. Projected division
+tests cover operand order, representable finite quotients, interval fallback
+and checked completion. The zero-divisor and signed-overflow fixtures matched
 stdout and P002 in debug and release.
 
 The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,079 library tests and 925 native tests. The catalog validates 568
-fixtures and 37 reference records. In debug and release, 547 required cases
+It passed 4,084 library tests and 925 native tests. The catalog validates 570
+fixtures and 37 reference records. In debug and release, 549 required cases
 passed with 21 pinned gaps and zero failures. The integer guard proof queries
 are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
 unary scalar analysis, binary bitwise analysis, direct checked integer
-arithmetic and projected checked `+`, `-` and `*` await human review.
+arithmetic and projected checked `+`, `-`, `*` and `/` await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
