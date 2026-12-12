@@ -227,29 +227,39 @@ has seeded internal coverage.
 
 Zero-argument helpers support the same constructor forms. Direct debug
 calls in helper statements and emissions report E219 without producing
-output, including resolved aliases after an emission. Clippy and the
-focused native, declaration and export checks pass. All nine constructor
-cases pass in both profiles. The catalog and local links validate.
-`compile_budget` reaches B001 for an unsupported type helper statement.
-General helper purity, restart evaluation and exports remain open.
+output, including resolved aliases after an emission. General helper purity
+and exports remain open.
+
+## Type helper control
+
+`compile_budget` stops at B001 for an unsupported type helper statement.
+Support nested scopes containing control operations without mutable state.
+Resolve labels lexically, preserve exits and charge executed statements
+and expressions to the calling root. A nonterminating restart must reach
+E220 only when evaluated.
 
 ## Next steps
 
-1. Run the full repository gate across all 593 fixtures. Inspect the
-   remaining required evaluation blocker before selecting the next slice.
+1. Share scope member resolution with ordinary checking. Verify unknown
+   labels, members and call arity without changing runtime behavior.
+2. Resolve and execute control-only scopes in type helpers. Test nested
+   leave, restart, shadowing, skipped execution, exact steps and restoration.
+   Verify `compile_budget` in both profiles before removing its exception.
+3. Add required cases, regenerate coverage, update the guide and run the gate.
 
 ## Validation
 
-The constructor gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,118 library tests, 927 native tests and 86 Python tests. The
-catalog validates 591 fixtures and 37 reference records. In debug and release,
-573 required cases passed with 18 pinned gaps and zero failures. The integer
+The helper effect gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
+It passed 4,121 library tests, 930 native tests and 86 Python tests. The
+catalog validates 593 fixtures and 37 reference records. In debug and release,
+576 required cases passed with 17 pinned gaps and zero failures. The integer
 guard proof queries are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
 unary scalar analysis, binary bitwise analysis, direct and projected checked
 integer arithmetic, inline primary width inference, bit calls in list
-capacities, integer shifts and parameterized constructors await human review.
+capacities, integer shifts, type constructors and direct helper effect
+diagnostics await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation

@@ -4,8 +4,8 @@
 
 ## Active work
 
-The compiler is extending type constructors to zero-argument calls and
-checking direct debug effects in helper bodies.
+The compiler is adding nested control scopes and restart accounting to
+type helpers.
 [Compiler handoff](compiler/STATUS.md#next-steps)
 
 The target is at least 80% of the full v0.0.1 scope, including libraries,
@@ -36,10 +36,10 @@ define the remaining scope.
 
 ## Verification
 
-`make test LOG_DIR=build/verification-type-constructors` passed all
-14 groups on LLVM 23.1.7. It passed 4,118 library tests, 927 native tests and 86
+`make test LOG_DIR=build/verification-type-helper-effects` passed all
+14 groups on LLVM 23.1.7. It passed 4,121 library tests, 930 native tests and 86
 Python tests.
 The runtime passed 100 regular cases plus subprocess probes in each of debug,
-release and sanitizer builds. In debug and release, 573 required conformance
-cases passed, 18 pinned gaps remained and zero failed. Two gaps track integer
+release and sanitizer builds. In debug and release, 576 required conformance
+cases passed, 17 pinned gaps remained and zero failed. Two gaps track integer
 guard proof queries.
