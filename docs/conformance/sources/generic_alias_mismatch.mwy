@@ -1,0 +1,3 @@
+<Box<:T>> : <{ value <T> }>
+small <Box<uint8>> : { -> value : 7 }
+wide <Box<uint16>> : small

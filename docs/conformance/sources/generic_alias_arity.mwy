@@ -1,0 +1,2 @@
+<Pair<:T>> : <{ first <T>; second <T> }>
+<Bad> : <Pair<int8, int8>>

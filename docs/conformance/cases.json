@@ -1208,6 +1208,56 @@
       "reference": "../reference/syntax.md#names-and-scopes"
     },
     {
+      "id": "generic_alias_shapes",
+      "phase": "run",
+      "source": "sources/generic_alias_shapes.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "attempts\ntrue\n65535\n5\nready\n"
+      },
+      "reference": "../reference/types.md#multiple-type-parameters"
+    },
+    {
+      "id": "generic_alias_scope",
+      "phase": "run",
+      "source": "sources/generic_alias_scope.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "7\ntrue\ntrue\n"
+      },
+      "reference": "../reference/types.md#generic-type-declarations"
+    },
+    {
+      "id": "generic_alias_arity",
+      "phase": "check",
+      "source": "sources/generic_alias_arity.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E212"
+      },
+      "reference": "../reference/types.md#inference-and-specialization"
+    },
+    {
+      "id": "generic_alias_duplicate",
+      "phase": "check",
+      "source": "sources/generic_alias_duplicate.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E203"
+      },
+      "reference": "../reference/types.md#inference-and-specialization"
+    },
+    {
+      "id": "generic_alias_mismatch",
+      "phase": "check",
+      "source": "sources/generic_alias_mismatch.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E207"
+      },
+      "reference": "../reference/types.md#records-and-composition"
+    },
+    {
       "id": "module_type_completion",
       "phase": "run",
       "source": "sources/modules/module_type_completion/main.mwy",

@@ -1,0 +1,29 @@
+debug : @"debug"
+
+<Pair<:T>> : <{
+    first <T>
+    second <T>
+}>
+<Reading<:K, :V, :Y, :Z>> : <{
+    key <K>
+    value <V>
+    context <Y>
+    status <Z>
+}>
+
+entry <Reading<string, Pair<uint16>, boolean, string>> : {
+    -> key : "attempts"
+    -> value : {
+        -> first : 65535
+        -> second : 5
+    }
+    -> context : true
+    -> status : "ready"
+}
+
+copy <{ second <uint16>; first <uint16> }> : entry.value
+debug.print(entry.key)
+debug.print(entry.context)
+debug.print(copy.first)
+debug.print(copy.second)
+debug.print(entry.status)

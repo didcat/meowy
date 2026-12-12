@@ -1,0 +1,1 @@
+<Pair<:T, :T>> : <{ first <T>; second <T> }>

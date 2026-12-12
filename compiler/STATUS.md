@@ -263,13 +263,13 @@ documentation tests and Clippy pass. Binder links resolve only within
 their declaration.
 The generated HTML preserves symbolic fields and binder names across
 different applications. The native page and facade tests pass, including
-use-site E202 and E212 spans. The required facade case passes in both
-profiles with once-only initialization.
+use-site E202 and E212 spans. All six required generic alias cases pass
+in both profiles. Catalog validation covers 602 fixtures.
 
 ## Next steps
 
-1. Add reference-linked source cases and documentation. Regenerate coverage
-   and run `make test` across the complete series.
+1. Update evidence and the compiler overview, then run `make test` across
+   the complete series.
 
 ## Validation
 

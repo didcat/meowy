@@ -1,0 +1,17 @@
+debug : @"debug"
+<Key> : <int8>
+<Item<:V>> : <{ key <Key>; value <V> }>
+<Maybe> : <uint8><null>
+
+{
+    <Key> : <boolean>
+    row <Item<Key>> : {
+        -> key : 7
+        -> value : true
+    }
+    debug.print(row.key)
+    debug.print(row.value)
+}
+
+maybe <Item<Maybe>> : { -> key : 3 }
+debug.print(maybe.value <null>)
