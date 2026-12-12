@@ -119,45 +119,38 @@ failure evidence leaves the result unavailable.
 
 ## Direct checked integer remainder
 
-Qualification requires finite remainder pairs in operand order, with the
-dividend's sign and zero for signed minimum `% -1`. An interval operand yields
-the full declared result domain. A zero divisor contributes no finite result.
-Independent finite inputs with no remainder make the normal successor bottom.
-Missing and proof-dependent histories stay conservative. The host tools match
-the LLVM 23.1.7 bootstrap pin.
-
-The domain transfer now uses checked host remainders and the existing
-declared-width filter. An interval operand reuses the validated result bounds.
-All 13 arithmetic domain tests and formatting passed.
-
-Direct remainder now enters the checked observation and snapshot path. All 665
-scalar fact tests, formatting and Clippy passed. The tests cover saved operands,
-signed minimum, zero divisors, incomplete histories and atomic publication.
-
-Both new remainder fixtures and the existing runtime zero-divisor case passed
-in debug and release. The coverage catalog and local documentation links passed.
+Direct integer `%` uses both saved operands at the checked result edge. Finite
+pairs with a nonzero divisor produce remainders. Nonzero results retain the
+dividend's sign, and signed minimum `% -1` yields zero. An interval operand
+yields the full declared result domain. A live result gets a fresh origin.
+Independent finite inputs with only zero divisors keep the operation state
+and make the normal successor bottom. Missing history or proof-dependent
+failure evidence leaves the result unavailable.
 
 ## Next steps
 
-1. Run `make test` across the remainder series and record the observed results
-   in the handoffs and roadmap.
+1. Qualify projected checked integer addition in `effects/binaries.rs` and
+   `facts/state/snapshots/expressions/binaries.rs`. Verify saved primaries from
+   inline blocks and eligible immutable records in both operand positions.
+   Test independent projection and checked completion, clipped sums and
+   all-overflow completion, with P002 conformance in debug and release.
 
 ## Validation
 
-All 656 scalar fact tests, formatting and Clippy passed. Division tests cover
-saved operands, interval fallback, invalid finite pairs, checked completion,
-unavailable and dependent histories, and atomic publication. The required
-division cases matched stdout, runtime P002 and static E107 in both profiles.
+All 665 scalar fact tests, formatting and Clippy passed. Remainder tests cover
+saved operands, interval fallback, signed minimum, zero divisors, incomplete
+histories and atomic publication. The required remainder cases matched stdout,
+runtime P002 and static E107 in both profiles.
 
 The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,049 library tests and 925 native tests. The catalog validates 562
-fixtures and 37 reference records. In debug and release, 541 required cases
+It passed 4,058 library tests and 925 native tests. The catalog validates 564
+fixtures and 37 reference records. In debug and release, 543 required cases
 passed with 21 pinned gaps and zero failures. The integer guard proof queries
 are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
-unary scalar analysis, binary bitwise analysis and direct checked `+`, `-`, `*`
-and `/` await human review.
+unary scalar analysis, binary bitwise analysis and direct checked `+`, `-`,
+`*`, `/` and `%` await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
