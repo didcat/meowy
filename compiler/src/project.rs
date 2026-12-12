@@ -1,5 +1,6 @@
 mod git;
 mod packages;
+mod remote;
 mod selection;
 pub(crate) use packages::Packages;
 
@@ -16,6 +17,7 @@ pub(crate) struct Manifest {
     pub(crate) source: String,
     pub(crate) fields: Fields,
     pub(crate) imports: manifest::imports::Imports,
+    pub(in crate::project) repo: Option<std::rc::Rc<remote::Repository>>,
 }
 
 impl Manifest {
@@ -37,6 +39,7 @@ impl Manifest {
             source,
             fields,
             imports,
+            repo: None,
         };
         input.tool_paths().map_err(|error| input.failure(error))?;
         Ok(input)

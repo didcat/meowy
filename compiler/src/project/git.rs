@@ -76,6 +76,32 @@ pub(super) fn check(package: &Package, span: Span) -> Result<()> {
             span,
         ));
     }
+    let repo = std::rc::Rc::new(super::remote::Repository {
+        root: input,
+        package: package.clone(),
+    });
+    let manifest = super::Manifest::remote(path, repo).map_err(|failure| {
+        let original = &failure.errors[0];
+        Diagnostic::new(
+            original.code,
+            format!(
+                "{} at {} mod.mwy bytes {}..{}: {}",
+                package.source,
+                package.revision,
+                original.span.start,
+                original.span.end,
+                original.message
+            ),
+            span,
+        )
+    })?;
+    if manifest.remote_package().as_ref() != Some(package) {
+        return Err(Diagnostic::new(
+            "E503",
+            "verified package ID differs from the lock",
+            span,
+        ));
+    }
     Err(Diagnostic::unsupported(
         "loading verified package facades",
         span,

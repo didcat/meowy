@@ -327,7 +327,11 @@ with E504, matching independent hashing of the repository. A valid
 digest is now staged into a private scratch directory without Git
 metadata before checking for a root manifest. All seven Git tests
 and Clippy pass, including file modes, binary content, teardown and
-a second path check at the write boundary.
+a second path check at the write boundary. The repository boundary
+applies to alias targets, relative imports, entry paths, native files
+and subpackages. Sixteen project tests, 38 module tests, twelve
+native tests and Clippy pass. Two scoped tests confirm canonical
+sibling IDs and E505 for escapes before opening an external path.
 
 ## Bootstrap distribution
 
@@ -351,12 +355,10 @@ remain open.
 
 ## Next steps
 
-1. Constrain repository paths before any external lookup, including
-   aliases, relative sources, subpackages, native files and entries.
-   Test rejected escapes and valid sibling packages.
-2. Load verified package facades, reuse a snapshot by source and
-   commit and retain subpackage identities. Check transitive root
-   selections, cycles, sharing and distinct revisions.
+1. Expand the locked graph through verified package facades and
+   path subpackages. Test missing root requests and cycles.
+2. Exercise exact offline builds, digest mismatches, shared
+   revisions and simultaneous distinct revisions in both profiles.
 3. Resolve and update root locks atomically. Exercise selector
    changes, shared update boundaries, offline metadata, unavailable
    inputs and unchanged lock bytes on failure.

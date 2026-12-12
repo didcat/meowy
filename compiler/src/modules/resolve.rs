@@ -43,9 +43,12 @@ pub(super) fn project(
     }
 
     let (root, path) = if let Some(dir) = alias {
-        let path = normalize(input.root(), &dir.path, false)
+        let path = normalize(input.root(), &dir.path, input.boundary())
             .ok_or_else(|| missing("invalid alias root"))?;
         let root = fs::canonicalize(path).map_err(|err| missing(&err.to_string()))?;
+        if input.boundary().is_some_and(|repo| !root.starts_with(repo)) {
+            return Err(error("E505", "alias root escapes its repository"));
+        }
         if !root.is_dir() {
             return Err(missing("alias root is not a directory"));
         }
@@ -55,16 +58,23 @@ pub(super) fn project(
                 "directory alias enters another package, use a path dependency",
             ));
         }
-        let path = normalize(&root, suffix, true)
+        let path = normalize(&root, suffix, Some(&root))
             .ok_or_else(|| missing("suffix escapes the alias root"))?;
         (Some(root), path)
     } else {
         (
             None,
-            normalize(base, name, false).ok_or_else(|| missing("invalid relative path"))?,
+            normalize(base, name, input.boundary())
+                .ok_or_else(|| missing("invalid or escaping relative path"))?,
         )
     };
     let target = fs::canonicalize(path).map_err(|err| missing(&err.to_string()))?;
+    if input
+        .boundary()
+        .is_some_and(|repo| !target.starts_with(repo))
+    {
+        return Err(missing("canonical target escapes the repository"));
+    }
     if root.is_some_and(|root| !target.starts_with(root)) {
         return Err(missing("canonical target escapes the alias root"));
     }
@@ -80,13 +90,16 @@ pub(super) fn project(
     Ok(target)
 }
 
-pub(super) fn normalize(base: &Path, text: &str, confined: bool) -> Option<PathBuf> {
+pub(crate) fn normalize(base: &Path, text: &str, boundary: Option<&Path>) -> Option<PathBuf> {
+    if boundary.is_some_and(|root| !base.starts_with(root)) {
+        return None;
+    }
     let mut path = base.to_owned();
     for part in Path::new(text).components() {
         match part {
             Component::CurDir => {}
             Component::ParentDir => {
-                if confined && path == base {
+                if Some(path.as_path()) == boundary {
                     return None;
                 }
                 path.pop();

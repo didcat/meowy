@@ -6,6 +6,7 @@ mod resolve;
 mod snapshot;
 
 pub(crate) use input::{manifest, read};
+pub(crate) use resolve::normalize;
 
 use crate::ast::{Block, Expr, ExprKind, Span, Stmt, StmtKind};
 use crate::diagnostic::Diagnostic;
