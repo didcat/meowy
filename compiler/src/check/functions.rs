@@ -242,15 +242,7 @@ impl Checker {
                         stmt.span,
                     ));
                 }
-                if !self
-                    .flow
-                    .spend(name.len() + self.module.values.len() + exports.len() + 1)
-                {
-                    return Err(Diagnostic::unsupported(
-                        "module export budget exhausted",
-                        stmt.span,
-                    ));
-                }
+                self.charge_function_export(name, exports.len(), stmt.span)?;
                 self.check_function_export(name, false, stmt.span)?;
             }
             let (actual_params, actual_result) =

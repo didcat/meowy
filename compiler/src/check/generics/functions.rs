@@ -86,6 +86,14 @@ impl Pattern {
 }
 
 impl Checker {
+    pub(in crate::check) fn template_initializer(span: Span) -> Diagnostic {
+        Self::error(
+            "E207",
+            "a generic function template is not a runtime value, wrap a concrete call in a function",
+            span,
+        )
+    }
+
     pub(in crate::check) fn declare_generic(&mut self, stmt: &Stmt) -> Result<()> {
         let StmtKind::GenericFunction {
             name,
@@ -116,6 +124,7 @@ impl Checker {
                     stmt.span,
                 ));
             }
+            self.charge_function_export(name, 0, stmt.span)?;
             self.check_function_export(name, false, stmt.span)?;
         }
         let header = Span::new(stmt.span.start, body.span.start);
@@ -254,6 +263,10 @@ mod tests {
             ("f<:T>:(x<T>){->x};f:1", "E203"),
             ("->f<:T>:(x<T>){->x};->f:1", "E205"),
             ("->f:1;->f<:T>:(x<T>){->x}", "E205"),
+            ("f<:T>:(x<T>){->x};->alias:f", "E214"),
+            ("f<:T>:(x<T>){->x};->alias<(int32)->int32>:f", "E207"),
+            ("f<:T>:(x<T>){->x};alias<(int32)->int32>:f", "E207"),
+            ("f<:T>:(x<T>){->x};alias<Missing>:f", "E202"),
             ("|true|->f<:T>:(x<T>){->x}", "B001"),
             ("{->f<:T>:(x<T>){->x}}", "B001"),
         ] {

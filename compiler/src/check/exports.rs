@@ -281,6 +281,24 @@ impl Checker {
         Ok(())
     }
 
+    pub(in crate::check) fn charge_function_export(
+        &mut self,
+        name: &str,
+        pending: usize,
+        span: Span,
+    ) -> Result<()> {
+        if !self
+            .flow
+            .spend(name.len() + self.module.values.len() + pending + 1)
+        {
+            return Err(Diagnostic::unsupported(
+                "module export budget exhausted",
+                span,
+            ));
+        }
+        Ok(())
+    }
+
     pub(crate) fn check_function_export(
         &self,
         name: &str,
@@ -338,17 +356,12 @@ impl Checker {
             return Ok(None);
         }
         let Some(name) = name else { return Ok(None) };
-        if !self.flow.spend(name.len() + self.module.values.len() + 1) {
-            return Err(Diagnostic::unsupported(
-                "module export budget exhausted",
-                span,
-            ));
-        }
+        self.charge_function_export(name, 0, span)?;
         let function = if matches!(value.kind, ExprKind::Function { .. }) {
             None
         } else {
             match self.symbol(value)? {
-                Some(value @ Value::Function { id, .. }) => Some((id, value)),
+                Some(value @ (Value::Function { .. } | Value::Generic(_))) => Some(value),
                 _ => return Ok(None),
             }
         };
@@ -360,10 +373,13 @@ impl Checker {
                 span,
             )
         })?;
-        let id = if let Some((id, function)) = function {
+        let id = if let Some(function) = function {
             let signature = self.construction_root(annotation.span, |checker| {
                 checker.source_spec(annotation, true)
             })?;
+            let Value::Function { id, .. } = function else {
+                return Err(Self::template_initializer(value.span));
+            };
             if !matches!((&signature, &function),
                 (Spec::Function {params, result}, Value::Function {params: actual, result: Some(found), ..})
                 if params == actual && result == found)

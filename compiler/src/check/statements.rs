@@ -128,6 +128,12 @@ impl Checker {
                     )
                     && !(matches!(symbol, Value::Static { .. }) && (*mutable || ty.is_some()))
                 {
+                    if let Some(ty) = ty
+                        && matches!(symbol, Value::Generic(_))
+                    {
+                        self.construction_root(ty.span, |checker| checker.source_spec(ty, true))?;
+                        return Err(Self::template_initializer(value.span));
+                    }
                     if *mutable || ty.is_some() {
                         return Err(Diagnostic::unsupported(
                             "annotated or mutable compile-time identity bindings",

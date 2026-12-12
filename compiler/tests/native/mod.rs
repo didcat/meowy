@@ -56,6 +56,7 @@ pub(crate) mod fields;
 pub(crate) mod file_modules;
 pub(crate) mod fixed_published;
 pub(crate) mod function_borrows;
+pub(crate) mod generic_functions;
 pub(crate) mod guarded_references;
 pub(crate) mod header_activity;
 pub(crate) mod immutable_slots;

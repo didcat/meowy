@@ -269,14 +269,16 @@ P006 before and after an inferred input and E212 for conflicting blocks.
 
 The catalog requires E210 for `unconstrained_callable`. Three constrained
 callable cases still have B001 blockers. Direct file exports execute.
-Unannotated template re-exports reach runtime lowering. Symbolic parameter
-links still need declaration-scope lookup in checked documentation.
+An exported alias requires a signature (E214). A template cannot become a
+function pointer via an annotation (E207). The 22 export and 25 generic
+tests, two native cases in both profiles and Clippy pass.
+Symbolic parameter links need declaration-scope lookup in documentation.
 
 ## Next steps
 
-1. Check generic export signatures in `check/exports.rs` and symbolic
-   links in `check/documentation.rs`. Exercise both CLI profiles and
-   inspect the generated API page.
+1. Check symbolic parameter links in `check/documentation.rs` and
+   declaration signatures in `documentation/generics.rs`. Inspect the
+   generated API page with shadowed binders and multiple instantiations.
 2. Add native and required source cases, regenerate coverage and
    run the complete repository gate.
 
