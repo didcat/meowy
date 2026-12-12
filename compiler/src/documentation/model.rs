@@ -89,6 +89,7 @@ impl Model {
                 || matches!(
                     stmt.kind,
                     StmtKind::TypeAlias { exported: true, .. }
+                        | StmtKind::GenericFunction { exported: true, .. }
                         | StmtKind::Emit {
                             label: None,
                             name: Some(_),
@@ -255,6 +256,9 @@ impl Model {
         match &stmt.kind {
             StmtKind::Bind {
                 name, ty, value, ..
+            }
+            | StmtKind::GenericFunction {
+                name, ty, value, ..
             } => {
                 let kind = if matches!(value.kind, ExprKind::Function { .. }) {
                     Kind::Function
@@ -270,6 +274,9 @@ impl Model {
                     public,
                     ty.as_ref().map(|ty| ty.span.start),
                 )?;
+                if let StmtKind::GenericFunction { binders, .. } = &stmt.kind {
+                    self.walk_binders(source, parsed, binders, id)?;
+                }
                 if let Some(ty) = ty {
                     self.walk_type(source, parsed, ty, id, stage, depth + 1)?;
                 }

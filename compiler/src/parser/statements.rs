@@ -1,5 +1,5 @@
 use super::{ParseResult, Parser};
-use crate::ast::{Binder, Block, Span, Stmt, StmtKind, TypeExpr, TypeKind};
+use crate::ast::{Binder, Block, ExprKind, Span, Stmt, StmtKind, TypeExpr, TypeKind};
 use crate::diagnostic::Diagnostic;
 use crate::lexer::TokenKind;
 
@@ -88,6 +88,8 @@ impl Parser {
             self.emission(Some(label))?
         } else if self.at("<") {
             self.type_alias(false)?
+        } else if self.generic_head() {
+            self.generic_function(false)?
         } else if let Some((name, ty, mutable)) = self.binding_head()? {
             self.newlines();
             StmtKind::Bind {
@@ -131,7 +133,47 @@ impl Parser {
         })
     }
 
-    pub(self) fn binders(&mut self) -> ParseResult<Vec<Binder>> {
+    pub(self) fn generic_head(&self) -> bool {
+        self.at_value_name()
+            && self
+                .tokens
+                .get(self.pos + 1)
+                .is_some_and(|token| token.text == "<")
+            && self.tokens[self.pos + 2..]
+                .iter()
+                .find(|token| token.kind != TokenKind::Newline)
+                .is_some_and(|token| token.text == ":")
+    }
+
+    pub(self) fn generic_function(&mut self, exported: bool) -> ParseResult<StmtKind> {
+        let name = self.name()?.text;
+        let binders = self.binders("generic type binders")?;
+        let ty = if self.at("<") {
+            Some(self.type_union()?)
+        } else {
+            None
+        };
+        self.need(":")?;
+        self.newlines();
+        let value = self.expr(0, false)?;
+        if !matches!(value.kind, ExprKind::Function { .. }) {
+            return Err(Diagnostic::new(
+                "E004",
+                "type binders require a function definition",
+                value.span,
+            ));
+        }
+
+        Ok(StmtKind::GenericFunction {
+            name,
+            binders,
+            ty,
+            value,
+            exported,
+        })
+    }
+
+    pub(self) fn binders(&mut self, unsupported: &str) -> ParseResult<Vec<Binder>> {
         self.need("<")?;
         let mut params = Vec::new();
         loop {
@@ -151,10 +193,7 @@ impl Parser {
             });
             self.newlines();
             if self.at(":") {
-                return Err(Diagnostic::unsupported(
-                    "generic type constraints",
-                    self.token().span,
-                ));
+                return Err(Diagnostic::unsupported(unsupported, self.token().span));
             }
             if !self.take(",") {
                 break;
@@ -170,7 +209,7 @@ impl Parser {
         let name = self.type_name()?;
         self.newlines();
         let params = if self.at("<") {
-            let params = self.binders()?;
+            let params = self.binders("generic type constraints")?;
             self.newlines();
             params
         } else {
@@ -235,6 +274,15 @@ impl Parser {
 
     pub(crate) fn emission(&mut self, label: Option<String>) -> ParseResult<StmtKind> {
         self.newlines();
+        if self.generic_head() {
+            if label.is_some() {
+                return Err(Diagnostic::unsupported(
+                    "labeled generic exports",
+                    self.token().span,
+                ));
+            }
+            return self.generic_function(true);
+        }
         if self.at("<") && self.annotation_binding(self.pos) {
             if label.is_some() {
                 return Err(Diagnostic::unsupported(

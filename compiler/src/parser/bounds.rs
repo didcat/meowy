@@ -11,6 +11,7 @@ pub(crate) fn bounded_tree(expr: &Expr) -> bool {
         match node {
             TreeNode::Stmt(stmt) => match &stmt.kind {
                 StmtKind::Bind { value, .. }
+                | StmtKind::GenericFunction { value, .. }
                 | StmtKind::Emit { value, .. }
                 | StmtKind::Expr(value) => pending.push((TreeNode::Expr(value), depth)),
                 StmtKind::Assign { target, value } => {

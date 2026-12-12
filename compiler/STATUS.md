@@ -249,29 +249,26 @@ checking and arbitrary computed bodies remain open.
 
 ## Generic functions
 
-The parser rejects function binders with B001. The first scope is direct
-functions that move inputs into results, including the single-parameter
+The first scope is direct functions that move inputs into results, including the single-parameter
 shorthand and multi-parameter record constructors. Validate bodies before
 use. Preserve lexical type and value identities, exact widths, runtime
 argument order and the existing borrow and call analysis.
 
-Binder parsing and documentation attachment share the existing alias
-checks. All 44 parser and 19 documentation tests pass. The unconstrained
-and constrained function syntax gates have separate regressions.
+The AST distinguishes function binders from written results. Discovery
+walks result annotations, parameter types and bodies. All 45 parser and
+34 module tests and Clippy pass. Four callable fixtures still have their
+exact B001 blockers in both profiles.
 
 ## Next steps
 
-1. Share binder parsing and retain generic function declarations in the
-   AST, import walk and documentation model. Verify compact and spaced
-   forms, result annotations, spans and existing capability boundaries.
-2. Check symbolic signatures and body obligations at declaration. Verify
+1. Check symbolic signatures and body obligations at declaration. Verify
    E203, E210 for unconstrained calls, E214 for missing public results and
    invalid unused bodies.
-3. Specialize explicit calls through the existing function checker. Verify
+2. Specialize explicit calls through the existing function checker. Verify
    stable identity, definition scope, counts and error ordering.
-4. Infer complete substitutions from typed arguments before defaulting
+3. Infer complete substitutions from typed arguments before defaulting
    literals. Verify structural aliases and ambiguous or conflicting E212.
-5. Exercise native and required source cases, regenerate coverage and
+4. Exercise native and required source cases, regenerate coverage and
    run the complete repository gate.
 
 ## Validation

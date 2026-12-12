@@ -158,8 +158,66 @@ pub(crate) fn interpolation_has_absolute_spans_and_nested_strings() {
 }
 
 #[test]
+pub(crate) fn generic_function_declarations_distinguish_binders_from_explicit_results() {
+    for (source, names, result) in [
+        ("f<:T>:(x<T>){->x}", &["T"][..], None),
+        ("f<:K,:V>:(x<K>,y<V>){->y}", &["K", "V"][..], None),
+        (
+            "f <:T> <T><null> : (x <T>) { -> x }",
+            &["T"][..],
+            Some("<T><null>"),
+        ),
+        (
+            "->f<:K,:V><Row<K,V>>:(k<K>,v<V>){->k}",
+            &["K", "V"][..],
+            Some("<Row<K,V>>"),
+        ),
+        (
+            "f<\n:T,\n:U><U>:(x<T>,y<U>){->y}",
+            &["T", "U"][..],
+            Some("<U>"),
+        ),
+    ] {
+        let block = parse_documented_at(source, 42).unwrap().block;
+        let StmtKind::GenericFunction {
+            name,
+            binders,
+            ty,
+            value,
+            exported,
+        } = &block.stmts[0].kind
+        else {
+            panic!()
+        };
+        assert_eq!(name, "f");
+        assert_eq!(*exported, source.starts_with("->"));
+        assert_eq!(binders.len(), names.len());
+        for (param, expected) in binders.iter().zip(names) {
+            assert_eq!(param.name, *expected);
+            assert_eq!(
+                &source[param.span.start - 42..param.span.end - 42],
+                *expected
+            );
+        }
+        assert_eq!(
+            ty.as_ref()
+                .map(|ty| &source[ty.span.start - 42..ty.span.end - 42]),
+            result
+        );
+        assert!(matches!(value.kind, ExprKind::Function { .. }));
+    }
+    for source in ["f<:T>:7", "f<:T,U>:(x<T>){->x}", "f<:T,>:(x<T>){->x}"] {
+        assert_eq!(parse(source).unwrap_err()[0].code, "E004");
+    }
+    assert!(matches!(value("f<int32>(7)").kind, ExprKind::Call { .. }));
+}
+
+#[test]
 pub(crate) fn rejects_unavailable_generics_and_malformed_delimiters() {
-    assert_eq!(parse("f<:T>:(x<T>){->x}").unwrap_err()[0].code, "B001");
+    assert_eq!(
+        crate::compile("f<:T>:(x<T>){->x}").unwrap_err()[0].code,
+        "B001"
+    );
     assert_eq!(crate::compile("f<int32>(1)").unwrap_err()[0].code, "B001");
     assert_eq!(parse("bytes.filled<4>(0)").unwrap_err()[0].code, "B001");
     assert_eq!(parse("x:(1]").unwrap_err()[0].code, "E002");

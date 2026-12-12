@@ -37,7 +37,9 @@ impl<'a> Scan<'a> {
                 }
             }
             Node::Stmt(stmt) => match &stmt.kind {
-                StmtKind::Bind { ty, value, .. } | StmtKind::Emit { ty, value, .. } => {
+                StmtKind::Bind { ty, value, .. }
+                | StmtKind::Emit { ty, value, .. }
+                | StmtKind::GenericFunction { ty, value, .. } => {
                     if let Some(ty) = ty {
                         self.push(Node::Type(ty))?;
                     }

@@ -41,6 +41,13 @@ pub enum StmtKind {
         ty: TypeExpr,
         exported: bool,
     },
+    GenericFunction {
+        name: String,
+        binders: Vec<Binder>,
+        ty: Option<TypeExpr>,
+        value: Expr,
+        exported: bool,
+    },
     Assign {
         target: Expr,
         value: Expr,
