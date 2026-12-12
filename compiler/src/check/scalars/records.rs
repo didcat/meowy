@@ -23,6 +23,27 @@ pub(crate) fn inline_right_primaries_supply_left_literal_widths() {
 }
 
 #[test]
+pub(crate) fn inline_bit_calls_resolve_widths_without_using_shift_counts() {
+    for body in [
+        "r:1+{->b.shr(n,k)};check<uint8>:r",
+        "r:1+'rhs{move:b.shl;'rhs->n.(move,k)};check<uint8>:r",
+        "r:1+{m:@\"bits\";mask:m.and;->mask(3,n)};check<uint8>:r",
+        "r:1+{->@\"bits\".not(n)};check<uint8>:r",
+        "r:1+{->b.shl(1,k)};check<int32>:r",
+        "r:1+{n<int16>:3;->b.shl(n,k)};check<int16>:r",
+        "f<int16>:(a<uint8>,k<usize>){->2};g:b.shl;r:1+{g:f;->g(n,k)};check<int16>:r",
+    ] {
+        accepts(&format!(r#"b:@"bits";n<uint8>:3;k<usize>:1;{body}"#));
+    }
+    rejects(r#"b:@"bits";n<uint8>:3;r:256+{->b.shr(n,1)}"#, "E216");
+    rejects(r#"b:@"bits";n<uint8>:3;r:256+{->b.shr(n)}"#, "E212");
+    rejects(
+        r#"b:@"bits";n<uint8>:3;r:256+{b:{->shr:1};->b.shr(n,1)}"#,
+        "B001",
+    );
+}
+
+#[test]
 pub(crate) fn inline_right_primary_hints_preserve_default_and_explicit_types() {
     accepts("result:20+{->7;->tag:false};check<int32>:result");
     accepts("n<int8>:4;result:20+{n:7;->n;->tag:false};check<int32>:result");

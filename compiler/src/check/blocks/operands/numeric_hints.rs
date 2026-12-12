@@ -1,7 +1,16 @@
 use crate::ast::{self, ExprKind, StmtKind, TypeKind};
 use crate::check::{Checker, Spec, Value};
+use crate::foundation::{BitOp, Item, Module};
 use crate::hir::Type;
 use std::collections::BTreeMap;
+
+#[derive(Clone)]
+enum Hint {
+    Data(Type),
+    Module(Module),
+    Bit(BitOp),
+    Function(Type),
+}
 
 impl Checker {
     pub(in crate::check) fn inline_numeric_operand_context(
@@ -66,9 +75,9 @@ impl Checker {
                     let hint = if matches!(value.kind, ExprKind::Function { .. }) {
                         None
                     } else if let Some(ty) = ty {
-                        self.inline_type_hint(ty, &types)
+                        self.inline_type_hint(ty, &types).map(Hint::Data)
                     } else {
-                        self.inline_value_hint(value, &values, &types)
+                        self.inline_hint(value, &values, &types)
                     };
                     values.insert(name.as_str(), hint);
                 }
@@ -89,7 +98,7 @@ impl Checker {
         &self,
         stmt: &ast::Stmt,
         target: Option<&str>,
-        values: &BTreeMap<&str, Option<Type>>,
+        values: &BTreeMap<&str, Option<Hint>>,
         types: &BTreeMap<&str, Option<Type>>,
         primary: &mut Option<Type>,
     ) -> Option<bool> {
@@ -147,11 +156,24 @@ impl Checker {
     pub(self) fn inline_value_hint(
         &self,
         expr: &ast::Expr,
-        values: &BTreeMap<&str, Option<Type>>,
+        values: &BTreeMap<&str, Option<Hint>>,
         types: &BTreeMap<&str, Option<Type>>,
     ) -> Option<Type> {
+        match self.inline_hint(expr, values, types)? {
+            Hint::Data(ty) => Some(ty),
+            _ => None,
+        }
+    }
+
+    pub(self) fn inline_hint(
+        &self,
+        expr: &ast::Expr,
+        values: &BTreeMap<&str, Option<Hint>>,
+        types: &BTreeMap<&str, Option<Type>>,
+    ) -> Option<Hint> {
         let expr = ungroup(expr);
-        match &expr.kind {
+        let ty = match &expr.kind {
+            ExprKind::Import(name) => return Module::resolve(name).map(Hint::Module),
             ExprKind::Ascribe {
                 ty,
                 predicate: false,
@@ -168,10 +190,16 @@ impl Checker {
                     .map(|ty| Self::primary_type(&ty))
             }
             ExprKind::Field { value, name } => {
-                let ty = self.inline_value_hint(value, values, types)?;
-                let ty = match ty {
-                    Type::Reference(ty) => *ty,
-                    ty => ty,
+                let ty = match self.inline_hint(value, values, types)? {
+                    Hint::Module(module) => {
+                        return match module.item(name)? {
+                            Item::Bits(op) => Some(Hint::Bit(op)),
+                            _ => None,
+                        };
+                    }
+                    Hint::Data(Type::Reference(ty)) => *ty,
+                    Hint::Data(ty) => ty,
+                    _ => return None,
                 };
                 let Type::Record { fields, .. } = ty else {
                     return None;
@@ -181,16 +209,31 @@ impl Checker {
                     .find(|field| &field.name == name)
                     .map(|field| field.ty)
             }
-            ExprKind::Call { callee, .. } => {
-                let name = ungroup(callee).spelling()?;
-                if values.contains_key(name) {
+            ExprKind::Call { callee, args } | ExprKind::Dispatch { callee, args, .. } => {
+                let op = match self.inline_hint(callee, values, types)? {
+                    Hint::Bit(op) => op,
+                    Hint::Function(ty) => return Some(Hint::Data(ty)),
+                    _ => return None,
+                };
+                let receiver = match &expr.kind {
+                    ExprKind::Dispatch { value, .. } => Some(value.as_ref()),
+                    _ => None,
+                };
+                if args.len() + usize::from(receiver.is_some()) != op.arity() {
                     return None;
                 }
 
-                match self.value(name, callee.span).ok()? {
-                    Value::Function { result, .. } => result,
-                    _ => None,
-                }
+                let inputs = if Self::is_shift(op.operator()) {
+                    1
+                } else {
+                    op.arity()
+                };
+                receiver
+                    .into_iter()
+                    .chain(args)
+                    .take(inputs)
+                    .find_map(|arg| self.inline_value_hint(arg, values, types))
+                    .map(|ty| Self::primary_type(&ty))
             }
             _ => {
                 let name = expr.spelling()?;
@@ -198,9 +241,15 @@ impl Checker {
                     return hint.clone();
                 }
 
-                self.value(name, expr.span).ok()?.data_type()
+                match self.value(name, expr.span).ok()? {
+                    Value::Module(module) => return Some(Hint::Module(module)),
+                    Value::Foundation(Item::Bits(op)) => return Some(Hint::Bit(op)),
+                    Value::Function { result, .. } => return result.map(Hint::Function),
+                    value => value.data_type(),
+                }
             }
-        }
+        };
+        ty.map(Hint::Data)
     }
 }
 

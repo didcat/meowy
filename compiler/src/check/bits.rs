@@ -26,7 +26,7 @@ impl Checker {
             return Ok(None);
         };
         let args: Vec<_> = receiver.into_iter().chain(args.iter()).collect();
-        let count = if op == BitOp::Not { 1 } else { 2 };
+        let count = op.arity();
         if args.len() != count {
             return Err(Self::error(
                 "E212",

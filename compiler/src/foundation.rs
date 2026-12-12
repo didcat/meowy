@@ -21,6 +21,10 @@ pub(crate) enum BitOp {
 }
 
 impl BitOp {
+    pub(crate) fn arity(self) -> usize {
+        if self == Self::Not { 1 } else { 2 }
+    }
+
     pub(crate) fn name(self) -> &'static str {
         match self {
             Self::And => "bits.and",

@@ -229,13 +229,15 @@ pass, including original E108 sites, eligibility, proof marks and exact work.
 Required block operands and comparisons now use independent count hints.
 All 196 computed type tests, six shift call tests and Clippy pass. A skipped
 shift guard charges only the short-circuit operator and the left boolean.
-An inline primary such as `-> bits.shr(n, k)` lacks a width hint for a
-neighboring untyped literal.
+The inline hint retains lexical bit function identities and ignores the
+count when choosing a width. All 12 scalar record tests, 14 bit tests and
+Clippy pass, including local aliases and shadowed names.
 
 ## Next steps
 
-1. Qualify width inference from resolved inline bit calls and verify shadowing.
-2. Add native source cases for values, static errors and runtime failure,
+1. Verify mapped P007 sites, cleanup propagation and operand order with
+   native tests. Check the effect reports for projected shift operands.
+2. Add source cases for values, static errors and runtime failure,
    update the compiler documentation and run the complete gate.
 
 ## Validation
