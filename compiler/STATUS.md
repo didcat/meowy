@@ -129,51 +129,40 @@ failure evidence leaves the result unavailable.
 
 ## Projected checked integer addition
 
-The checked `+` transfer must use the saved integer primary for each projected
-operand. Inline blocks and eligible immutable records supply the primary in
-either position. Projection, operation and checked normal completion require
-their own evidence. The existing transfer supplies finite sums, clipped
-intervals and bottom for independent all-overflow inputs. The host tools match
-the LLVM 23.1.7 bootstrap pin.
+Projected integer `+` uses the primary saved at each operand's projection
+stage. Inline blocks and eligible immutable records supply the primary in
+either position. Finite pairs contribute representable sums and interval
+inputs give a clipped sum hull. Independent all-overflow inputs leave the
+projection and operation states intact and make the normal successor bottom.
+Missing or proof-dependent overflow evidence leaves the result unavailable.
 
-The projection-only fixtures now omit the addition observation explicitly.
-New exclusion fixtures cover float and ineligible record operands.
-All 665 scalar fact tests and formatting passed before enabling the transfer.
-
-Projected addition now uses the saved primary helper and the direct checked
-sum transfer. All 669 scalar fact tests, formatting and Clippy passed. The
-previous compiler also reports E207 when a left literal defaults to `int32`
-beside an inline right `int8` primary. The interval fixture uses a typed offset.
-
-All 674 scalar fact tests, formatting and Clippy passed. Boundary tests cover
-independent stages, rejection of ordinary completion, incomplete primary
-evidence and atomic bottom publication.
-
-The projected addition fixture matched stdout and P002 in debug and release.
-Focused direct addition and projected bitwise cases, the coverage catalog and
-local documentation links passed.
+The checker still defaults an untyped left literal to `int32` beside an
+inline `int8` primary on the right and reports E207. The interval fixture
+uses a typed offset.
 
 ## Next steps
 
-1. Run `make test` across the projected addition series and record the observed
-   results in the handoffs and roadmap.
+1. Qualify projected checked integer subtraction in `effects/binaries.rs` and
+   `facts/state/snapshots/expressions/binaries.rs`. Verify saved primaries in
+   operand order, clipped difference hulls, signed and unsigned all-overflow
+   completion, and P002 conformance in debug and release.
 
 ## Validation
 
-All 665 scalar fact tests, formatting and Clippy passed. Remainder tests cover
-saved operands, interval fallback, signed minimum, zero divisors, incomplete
-histories and atomic publication. The required remainder cases matched stdout,
-runtime P002 and static E107 in both profiles.
+All 674 scalar fact tests, formatting and Clippy passed. Projected addition
+tests cover both operand positions, independent stages, clipped sums, incomplete
+histories and atomic overflow publication. The required native case matched
+stdout and P002 in debug and release.
 
 The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,058 library tests and 925 native tests. The catalog validates 564
-fixtures and 37 reference records. In debug and release, 543 required cases
+It passed 4,067 library tests and 925 native tests. The catalog validates 565
+fixtures and 37 reference records. In debug and release, 544 required cases
 passed with 21 pinned gaps and zero failures. The integer guard proof queries
 are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
-unary scalar analysis, binary bitwise analysis and direct checked `+`, `-`,
-`*`, `/` and `%` await human review.
+unary scalar analysis, binary bitwise analysis, direct checked integer
+arithmetic and projected checked `+` await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
