@@ -1,4 +1,4 @@
-use super::super::super::capture::tests::{capture, capture_with};
+use super::super::super::capture::tests::{capture, capture_with, capture_without_binary};
 use super::*;
 
 #[test]
@@ -27,7 +27,7 @@ pub(crate) fn record_values_preserve_primary_origins_without_whole_scalar_facts(
 #[test]
 pub(crate) fn record_values_keep_unknown_tails_controls_and_unsupported_layouts_unavailable() {
     for source in ["r:{->7;->tag:false;1*3}", "r:{->7;->tag:1*3}"] {
-        let (_, _, _, snapshots) = capture(source);
+        let (_, _, _, snapshots) = capture_without_binary(source, "*");
         assert_eq!(snapshots.records.len(), 1);
         assert!(snapshots.records.values().next().unwrap().1.value.is_none());
     }

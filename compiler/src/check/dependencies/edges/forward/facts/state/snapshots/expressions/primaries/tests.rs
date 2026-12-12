@@ -1,4 +1,4 @@
-use super::super::super::capture::tests::{capture, capture_with};
+use super::super::super::capture::tests::{capture, capture_with, capture_without_binary};
 use super::*;
 
 #[test]
@@ -136,7 +136,7 @@ pub(crate) fn primary_values_keep_projection_only_and_unknown_tail_boundaries() 
         assert!(!snapshots.rows.contains_key(&Port::Operation(point)));
     }
     for source in ["-{->7;->tag:false;1*3}", "-{->7;->tag:1*3}"] {
-        let (_, _, _, snapshots) = capture(source);
+        let (_, _, _, snapshots) = capture_without_binary(source, "*");
         assert_eq!(snapshots.projections.len(), 1);
         assert!(
             snapshots

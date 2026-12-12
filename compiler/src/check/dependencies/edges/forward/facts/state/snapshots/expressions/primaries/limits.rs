@@ -3,11 +3,11 @@ use super::*;
 
 #[test]
 pub(crate) fn primary_publication_reserves_exact_work_and_payload_without_partial_changes() {
-    for source in [
-        "-(({->7;->tag:false}))",
-        "!({->true;->tag:7})",
-        "-{->7;->tag:false;1*3}",
-        "r:{->7;->tag:false};copy:r;v<int32>:copy",
+    for (source, available) in [
+        ("-(({->7;->tag:false}))", true),
+        ("!({->true;->tag:7})", true),
+        (r#"-{->7;->tag:false;@"debug".print("tail")}"#, false),
+        ("r:{->7;->tag:false};copy:r;v<int32>:copy", true),
     ] {
         setup(source, |checker, snapshots, port, primary, obs| {
             let start = checker.flow.work;
@@ -16,6 +16,8 @@ pub(crate) fn primary_publication_reserves_exact_work_and_payload_without_partia
                 .unwrap();
             let cost = checker.flow.work - start;
             let fact = snapshots.projections.remove(&port).unwrap();
+            assert_eq!(fact.value.is_some(), available, "{source}");
+
             for (room, extra, pass) in [
                 (fact.weight() - 1, 0, false),
                 (fact.weight(), 1, false),

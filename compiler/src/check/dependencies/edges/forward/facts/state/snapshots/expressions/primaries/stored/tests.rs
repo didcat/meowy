@@ -1,4 +1,4 @@
-use super::super::super::super::capture::tests::{capture, capture_with};
+use super::super::super::super::capture::tests::{capture, capture_with, omit_binary};
 use super::*;
 
 #[test]
@@ -56,6 +56,7 @@ pub(crate) fn stored_primary_values_keep_unknown_current_control_and_state_unava
         "r:{->7;->tag:false};|true|1;v<int32>:r",
     ] {
         let (_, _, _, snapshots) = capture_with(source, |obs| {
+            omit_binary(obs, "*");
             for guard in obs.guards.values_mut() {
                 guard.control = None;
             }

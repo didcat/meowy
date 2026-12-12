@@ -1,4 +1,4 @@
-use super::super::super::super::capture::tests::{capture, capture_with};
+use super::super::super::super::capture::tests::{capture, capture_with, omit_binary};
 use super::*;
 
 #[test]
@@ -67,6 +67,7 @@ pub(crate) fn record_reads_preserve_exact_parameter_domains_groups_and_ascribed_
 pub(crate) fn record_reads_keep_unknown_current_history_and_unsupported_sources_opaque() {
     for source in ["r:{->7;->tag:false};1*3;r", "r:{->7;->tag:false};|true|1;r"] {
         let (checker, program, _, snapshots) = capture_with(source, |obs| {
+            omit_binary(obs, "*");
             for guard in obs.guards.values_mut() {
                 guard.control = None;
             }

@@ -1,4 +1,4 @@
-use super::super::capture::tests::{capture, capture_with};
+use super::super::capture::tests::{capture, capture_with, omit_binary};
 use super::*;
 use crate::check::dependencies::edges::forward::effects::Effect;
 
@@ -84,6 +84,8 @@ pub(crate) fn record_storage_does_not_recover_absent_record_facts_or_unknown_sta
         let (_, program, reports, snapshots) = capture_with(source, |obs| {
             if missing {
                 obs.records.clear();
+            } else {
+                omit_binary(obs, "*");
             }
         });
         for (&point, (_, effect)) in &reports.effects {

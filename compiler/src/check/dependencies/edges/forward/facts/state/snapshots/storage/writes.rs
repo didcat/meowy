@@ -1,4 +1,4 @@
-use super::super::capture::tests::capture;
+use super::super::capture::tests::{capture, capture_without_binary};
 use super::*;
 use crate::check::dependencies::OperationKind;
 
@@ -118,7 +118,8 @@ pub(crate) fn scalar_write_capture_replaces_joined_values_across_conditional_wri
 #[test]
 pub(crate) fn scalar_write_capture_cannot_restore_state_after_unqualified_effects() {
     for middle in ["5*6", "r:={->n:=1};r.n=2"] {
-        let (checker, _, _, snapshots) = capture(&format!("x:=1;x;{middle};x=2;x"));
+        let (checker, _, _, snapshots) =
+            capture_without_binary(&format!("x:=1;x;{middle};x=2;x"), "*");
         let write = checker
             .operations
             .iter()

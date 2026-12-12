@@ -1,4 +1,4 @@
-use super::super::super::capture::tests::capture;
+use super::super::super::capture::tests::{capture, capture_without_binary};
 use super::*;
 
 #[test]
@@ -34,8 +34,10 @@ pub(crate) fn scalar_expression_reads_use_declared_parameter_values_and_original
             snapshots.after(Port::Normal(point))
         );
     }
-    let (checker, _, _, snapshots) =
-        capture("5*6;x:=1;x;x=2;x;stable:3;stable;f<never>:(n<never>){->n}");
+    let (checker, _, _, snapshots) = capture_without_binary(
+        "5*6;x:=1;x;x=2;x;stable:3;stable;f<never>:(n<never>){->n}",
+        "*",
+    );
     for (&point, read) in &checker.local_reads {
         if read.normal {
             assert!(snapshots.expressions[&point].value.is_none());
