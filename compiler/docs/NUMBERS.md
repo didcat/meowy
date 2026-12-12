@@ -89,8 +89,10 @@ result : 20 + {
 ```
 
 An explicit operand type or a bound numeric name keeps its declared width.
-A primary whose type depends on control flow still uses the ordinary operand
-context. [Required source case](../../docs/conformance/sources/inline_right_literal_width.mwy)
+Conditional emissions also supply a width when their known numeric types
+agree. Primaries with unknown or conflicting types use the ordinary operand
+context. [Direct case](../../docs/conformance/sources/inline_right_literal_width.mwy) ·
+[Conditional case](../../docs/conformance/sources/inline_right_conditional_literal_width.mwy)
 
 ## Boolean escape
 

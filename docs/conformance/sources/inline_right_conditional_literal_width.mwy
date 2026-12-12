@@ -1,0 +1,16 @@
+debug : @"debug"
+
+add_offset <int8> : (flag <boolean>) {
+    n <int8> := 5
+    result : 20 + {
+        | flag | -> n
+        | !flag | -> n + 1
+        -> tag : false
+        n = 9
+        debug.print(n)
+    }
+    -> result
+}
+
+debug.print(add_offset(true))
+debug.print(add_offset(false))

@@ -1,0 +1,6 @@
+add_offset : (n <int8>, flag <boolean>) {
+    result : 20 + {
+        | flag | -> n
+        -> tag : false
+    }
+}

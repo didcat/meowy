@@ -186,15 +186,14 @@ The hint collects agreeing numeric types through matcher arms in the same
 block. Unknown or conflicting widths use the ordinary operand context. The
 checker still validates slot initialization and explicit widths.
 
-All 4,093 library tests, formatting and Clippy passed on LLVM 23.1.7. Source
-conformance and the full gate remain pending.
+All 4,093 library tests, formatting and Clippy passed on LLVM 23.1.7. The
+six inline-right width conformance cases passed in debug and release. They
+cover both branches of a conditional `int8` block, E204 for an incomplete
+primary and E207 for conflicting widths. The full gate remains pending.
 
 ## Next steps
 
-1. Add required conformance for both branches, E204 for incomplete primaries
-   and E207 for conflicting widths. Verify debug and release and commit the
-   coverage.
-2. Run `make test` and update the handoffs with the final validation results.
+1. Run `make test` and update the handoffs with the final validation results.
 
 ## Validation
 

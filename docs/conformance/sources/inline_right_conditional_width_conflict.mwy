@@ -1,0 +1,6 @@
+add_offset : (n <int8>, wide <int16>, flag <boolean>) {
+    result : 20 + {
+        | flag | -> n
+        | !flag | -> wide
+    }
+}
