@@ -321,8 +321,9 @@ checks pass. The unchanged 639-case catalog passed with 627 required,
 
 ## Next steps
 
-1. Add source cases for aliases, packages, facade re-exports, lock
-   errors and manifest validation in both profiles.
+1. Add source cases for package facades, lock requirements and
+   manifest validation. The three alias cases pass in both profiles
+   for shared initialization, escaping suffixes and entry isolation.
 2. Document verified package workflows, refresh coverage and run
    the full gate before lock reader and store integration.
 

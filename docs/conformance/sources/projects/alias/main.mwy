@@ -1,0 +1,4 @@
+a : @"first/nested/../data.mwy"
+b : @"second/./data.mwy"
+c : @"./lib/data.mwy"
+@"debug".print(a.n + b.n + c.n)

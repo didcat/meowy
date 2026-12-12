@@ -911,6 +911,48 @@
       ]
     },
     {
+      "id": "project_alias_main",
+      "phase": "run",
+      "source": "sources/projects/alias/main.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "data\n12\n"
+      },
+      "reference": "../reference/modules-and-ffi.md#local-path-aliases",
+      "companions": [
+        "sources/projects/alias/mod.mwy",
+        "sources/projects/alias/lib/data.mwy"
+      ]
+    },
+    {
+      "id": "project_alias_escape",
+      "phase": "check",
+      "source": "sources/projects/alias/escape.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E501"
+      },
+      "reference": "../reference/modules-and-ffi.md#local-path-aliases",
+      "companions": [
+        "sources/projects/alias/mod.mwy",
+        "sources/projects/alias/lib/data.mwy"
+      ]
+    },
+    {
+      "id": "project_alias_entry",
+      "phase": "check",
+      "source": "sources/projects/alias/entry.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E506"
+      },
+      "reference": "../reference/modules-and-ffi.md#build-settings",
+      "companions": [
+        "sources/projects/alias/mod.mwy",
+        "sources/projects/alias/lib/data.mwy"
+      ]
+    },
+    {
       "id": "module_private_value",
       "phase": "check",
       "source": "sources/modules/module_private_value/main.mwy",

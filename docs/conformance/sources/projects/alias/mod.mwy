@@ -1,0 +1,8 @@
+-> import : {
+    -> aliases : {
+        -> first : "./lib"
+        -> second : "lib"
+        -> app : "."
+    }
+}
+-> export : { -> data : @"second/data.mwy" }
