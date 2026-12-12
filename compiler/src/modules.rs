@@ -1,6 +1,7 @@
 mod discover;
 mod input;
 mod load;
+mod resolve;
 
 pub(crate) use input::{manifest, read};
 

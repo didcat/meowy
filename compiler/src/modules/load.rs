@@ -70,8 +70,13 @@ impl<'a> Loader<'a> {
             base,
             parsed,
         });
-        let imports = super::discover::imports(&self.graph.files[id].parsed.block)
-            .map_err(|error| self.graph.files[id].failure(error))?;
+        let block = &self.graph.files[id].parsed.block;
+        let imports = if self.project.is_some() {
+            super::discover::project_imports(block)
+        } else {
+            super::discover::imports(block)
+        }
+        .map_err(|error| self.graph.files[id].failure(error))?;
         self.active.push(id);
         for (name, span) in imports {
             if self.edges >= MAX_EDGES {
@@ -129,6 +134,10 @@ impl<'a> Loader<'a> {
     pub(crate) fn resolve(&self, id: usize, name: &str, span: Span) -> Result<PathBuf, Failure> {
         let file = &self.graph.files[id];
         let base = file.path.parent().unwrap_or(Path::new("."));
+        if let Some(project) = self.project {
+            return super::resolve::project(project, base, name, span)
+                .map_err(|error| file.failure(error));
+        }
         let error = |message: String| {
             file.failure(Diagnostic::new(
                 "E501",

@@ -323,13 +323,19 @@ Normalized imports survive evaluation. All eight native project tests,
 19 manifest tests, two filesystem tests and Clippy pass. Both profiles
 reject missing remote selections with E503 before application checking
 without writing a lock. Existing locks still stop at B001.
+Aliases normalize exact .mwy paths, check symlink confinement and
+reject foreign packages. External sources share the declaring context.
+All 37 module tests, 45 native tests matching `project`, 21 file
+tests and Clippy pass. Three alias tests cover diagnostics, identity
+and order. A direct probe reads `p.api.n`, but `p.api.f(2)` still
+reports B001 because runtime fields lose module namespaces.
 
 ## Next steps
 
-1. Resolve path aliases with confinement before and after symlink
-   expansion. Exercise missing paths, name errors and canonical reuse.
-2. Retain forwarded module identities for nested members and types.
-   Test qualified names and visibility independently of package loading.
+1. Retain forwarded module identities for nested calls in `check`
+   while preserving ordinary runtime field values and privacy.
+2. Resolve nested exported types through forwarded modules. Test
+   qualified names and visibility independently of package loading.
 3. Resolve local package contexts with canonical identity, source
    order, confinement and cycle tests. Check package facades and
    dependency-owned configuration.

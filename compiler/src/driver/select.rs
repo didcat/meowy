@@ -155,13 +155,7 @@ pub(super) fn configure(opts: &mut Options, input: &Manifest) -> Result<Option<P
             request.span,
         ));
     }
-    if let Some((name, dir)) = input
-        .imports
-        .aliases
-        .iter()
-        .chain(&input.imports.locals)
-        .next()
-    {
+    if let Some((name, dir)) = input.imports.locals.first_key_value() {
         return Err(Diagnostic::unsupported(
             format!("local import {name} from {}", dir.path),
             dir.span,

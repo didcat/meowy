@@ -173,6 +173,19 @@ impl<'a> Scan<'a> {
 }
 
 pub(crate) fn imports(block: &Block) -> Result<Vec<(String, Span)>, Diagnostic> {
+    select(block, |name| {
+        name.starts_with("./") || name.starts_with("../")
+    })
+}
+
+pub(crate) fn project_imports(block: &Block) -> Result<Vec<(String, Span)>, Diagnostic> {
+    select(block, |name| !crate::foundation::Module::known(name))
+}
+
+pub(super) fn select(
+    block: &Block,
+    include: impl Fn(&str) -> bool,
+) -> Result<Vec<(String, Span)>, Diagnostic> {
     let mut scan = Scan {
         pending: Vec::new(),
         work: 0,
@@ -185,7 +198,7 @@ pub(crate) fn imports(block: &Block) -> Result<Vec<(String, Span)>, Diagnostic> 
             kind: ExprKind::Import(name),
             span,
         }) = &node
-            && (name.starts_with("./") || name.starts_with("../"))
+            && include(name)
         {
             if imports.len() >= super::MAX_EDGES {
                 return Err(Diagnostic::unsupported(
