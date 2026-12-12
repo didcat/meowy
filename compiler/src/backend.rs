@@ -63,10 +63,18 @@ pub fn emit_ir(program: &Program) -> Result<String, String> {
 }
 
 pub fn emit_ir_with_sources(program: &Program, sources: &[Source]) -> Result<String, String> {
+    emit_application(program, sources, None)
+}
+
+pub(crate) fn emit_application(
+    program: &Program,
+    sources: &[Source],
+    entry: Option<crate::hir::LocalId>,
+) -> Result<String, String> {
     sites::validate(sources)?;
     let mut generator = Generator::new(program);
     generator.sources = sources;
-    generator.generate()
+    generator.generate(entry)
 }
 
 pub(crate) fn ir_type(ty: &Type) -> String {
@@ -149,7 +157,7 @@ impl<'a> Generator<'a> {
         }
     }
 
-    pub(crate) fn generate(mut self) -> Result<String, String> {
+    pub(crate) fn generate(mut self, entry: Option<crate::hir::LocalId>) -> Result<String, String> {
         if self.program.locals.iter().any(Type::has_drop)
             || self
                 .program
@@ -193,13 +201,38 @@ impl<'a> Generator<'a> {
             ));
         }
         self.begin();
-        self.block(&self.program.body)?;
+        let mut result = self.block(&self.program.body)?;
+        let mut ty = match entry {
+            Some(id) => self.program.locals.get(id).ok_or("missing entry storage")?,
+            None => &self.program.body.ty,
+        };
+        let status = matches!(
+            ty.primary(),
+            Type::Int {
+                bits: 32,
+                signed: true
+            }
+        );
         if !self.ended {
+            if status {
+                if let Some(id) = entry {
+                    if !self.locals.contains(&id) {
+                        return Err("uninitialized entry storage".into());
+                    }
+                    result = self.value(format!("load {}, ptr %local{id}", ir_type(ty)));
+                }
+                while let Type::Record { primary, .. } = ty {
+                    result = self.value(format!("extractvalue {} {result}, 0", ir_type(ty)));
+                    ty = primary;
+                }
+                self.line(format!("store i32 {result}, ptr %status"));
+            }
             self.line("ret i1 true".into());
         }
         self.failure_exit();
-        self.finish("define internal i1 @meowy_entry(ptr %panic)".into());
-        self.entry();
+        let out = if status { ", ptr %status" } else { "" };
+        self.finish(format!("define internal i1 @meowy_entry(ptr %panic{out})"));
+        self.entry(status);
         let runtime = [
             "declare ptr @meowy_string_heap_v0()",
             "declare void @meowy_write_v1(i32, ptr, i64)",

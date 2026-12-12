@@ -439,10 +439,7 @@ impl Checker {
     }
 
     pub(crate) fn primary_type(ty: &Type) -> Type {
-        match ty {
-            Type::Record { primary, .. } => Self::primary_type(primary),
-            ty => ty.clone(),
-        }
+        ty.primary().clone()
     }
 
     pub(crate) fn projected(value: hir::Expr) -> (bool, hir::Expr) {

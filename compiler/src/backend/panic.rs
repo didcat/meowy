@@ -20,14 +20,28 @@ impl<'a> Generator<'a> {
         self.ended = true;
     }
 
-    pub(crate) fn entry(&mut self) {
+    pub(crate) fn entry(&mut self, status: bool) {
         self.begin();
         let panic = self.panic_slot();
         self.line(format!(
             "call void @meowy_panic_begin_v0(ptr {panic}, i32 0)"
         ));
-        let success = self.value(format!("call i1 @meowy_entry(ptr {panic})"));
-        let code = self.value(format!("select i1 {success}, i32 0, i32 1"));
+        let (success, result) = if status {
+            let slot = self.slot(&Type::Int {
+                bits: 32,
+                signed: true,
+            });
+            self.line(format!("store i32 0, ptr {slot}"));
+            let success = self.value(format!("call i1 @meowy_entry(ptr {panic}, ptr {slot})"));
+            let value = self.value(format!("load i32, ptr {slot}"));
+            (success, value)
+        } else {
+            (
+                self.value(format!("call i1 @meowy_entry(ptr {panic})")),
+                "0".into(),
+            )
+        };
+        let code = self.value(format!("select i1 {success}, i32 {result}, i32 1"));
         self.line(format!("ret i32 {code}"));
         self.finish("define i32 @main()".into());
     }

@@ -68,6 +68,13 @@ pub enum Type {
 }
 
 impl Type {
+    pub(crate) fn primary(&self) -> &Self {
+        match self {
+            Self::Record { primary, .. } => primary.primary(),
+            _ => self,
+        }
+    }
+
     pub(crate) fn has_mutable_fields(&self) -> bool {
         match self {
             Self::Record { primary, fields } => {

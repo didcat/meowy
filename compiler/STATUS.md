@@ -284,11 +284,16 @@ parser, required budgets, source spans, canonical imports and safe
 output replacement. Check-only commands must never run initialization.
 Remote selection, lock verification and deployment policy remain
 separate requirements of the same roadmap milestone.
+Single-file int32 primaries now reach the process status through a
+separate output slot on normal completion. The five panic outcome
+tests, seven native CLI tests and Clippy pass, including negative
+status, truncation, mixed records and later panics in both profiles.
 
 ## Next steps
 
-1. Validate entry result types and return int32 status on success.
-   Test single-file and imported entries, mixed records and panic paths.
+1. Validate entry result types in the CLI and identify the checked
+   entry storage in a multi-file graph. Verify E506, imported results,
+   unchanged dependency initialization and panic behavior.
 2. Evaluate restricted manifest records and immutable values. Check
    schema names, types, supported build policy and disallowed effects.
 3. Discover the nearest manifest, apply CLI overrides and choose the

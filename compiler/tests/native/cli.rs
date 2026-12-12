@@ -84,6 +84,35 @@ pub fn output_is_an_elf_and_remains_intact_when_rebuild_fails() {
 }
 
 #[test]
+pub(crate) fn application_status_uses_the_saved_primary_only_on_normal_completion() {
+    for (source, code, out) in [
+        ("->0", 0, ""),
+        ("->37", 37, ""),
+        ("->-1", 255, ""),
+        ("->257", 1, ""),
+        ("->name:7", 0, ""),
+        ("->tag:true;->9", 9, ""),
+        (r#"d:@"debug";n:=23;->n;n=42;d.print(n)"#, 23, "42\n"),
+        (r#"f<int32>:(x<int32>){->x+7};->f(2)"#, 9, ""),
+    ] {
+        let case = Case::new(source);
+        for profile in ["debug", "release"] {
+            let result = case.command("run", &["--profile", profile]);
+            assert_eq!(result.status.code(), Some(code), "{source}: {result:?}");
+            assert_eq!(result.stdout, out.as_bytes());
+            assert!(result.stderr.is_empty(), "{result:?}");
+        }
+    }
+    let case = Case::new(r#"d:@"debug";->87;d.print("before");d.panic("failed")"#);
+    for profile in ["debug", "release"] {
+        let result = case.command("run", &["--profile", profile]);
+        assert_eq!(result.status.code(), Some(1));
+        assert_eq!(result.stdout, b"before\n");
+        assert!(result.stderr.starts_with(b"panic[P006]: failed"));
+    }
+}
+
+#[test]
 pub fn protected_inputs_and_usage_errors_are_rejected() {
     let case = Case::new("x:1");
     assert_eq!(
