@@ -1035,6 +1035,32 @@
       ]
     },
     {
+      "id": "project_jobs_main",
+      "phase": "check",
+      "source": "sources/projects/jobs/main.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E505"
+      },
+      "reference": "../reference/optimization.md#select-build-policy-in-modmwy",
+      "companions": [
+        "sources/projects/jobs/mod.mwy"
+      ]
+    },
+    {
+      "id": "project_icf_main",
+      "phase": "check",
+      "source": "sources/projects/icf/main.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E505"
+      },
+      "reference": "../reference/optimization.md#select-build-policy-in-modmwy",
+      "companions": [
+        "sources/projects/icf/mod.mwy"
+      ]
+    },
+    {
       "id": "module_private_value",
       "phase": "check",
       "source": "sources/modules/module_private_value/main.mwy",

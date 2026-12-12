@@ -321,9 +321,9 @@ checks pass. The unchanged 639-case catalog passed with 627 required,
 
 ## Next steps
 
-1. Cover build settings and remote requests. Nine project cases
-   pass in both profiles, including a missing test schema version
-   and conflicting editor feature switches.
+1. Cover invalid remote selectors and transitive lock requests.
+   Eleven project cases pass in both profiles, including invalid
+   job counts and unsafe identical-code folding options.
 2. Document verified package workflows, refresh coverage and run
    the full gate before lock reader and store integration.
 
