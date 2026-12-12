@@ -1,0 +1,7 @@
+-> import : {
+    -> missing : {
+        -> fetch : "https://example.com/geometry.git"
+        -> tag : "v1"
+    }
+}
+-> export : { -> value : 4 }

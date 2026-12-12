@@ -321,9 +321,9 @@ checks pass. The unchanged 639-case catalog passed with 627 required,
 
 ## Next steps
 
-1. Cover invalid remote selectors and transitive lock requests.
-   Eleven project cases pass in both profiles, including invalid
-   job counts and unsafe identical-code folding options.
+1. Map package and runner evidence. All 13 project cases pass in
+   debug and release, including bad Git selectors and unlocked
+   transitive requirements. The 652-case inventory validates.
 2. Document verified package workflows, refresh coverage and run
    the full gate before lock reader and store integration.
 

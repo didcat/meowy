@@ -1061,6 +1061,33 @@
       ]
     },
     {
+      "id": "project_ref_main",
+      "phase": "check",
+      "source": "sources/projects/ref/main.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E505"
+      },
+      "reference": "../reference/packages-and-builds.md#sources-revisions-and-identities",
+      "companions": [
+        "sources/projects/ref/mod.mwy"
+      ]
+    },
+    {
+      "id": "project_unlocked_main",
+      "phase": "check",
+      "source": "sources/projects/unlocked/main.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E503"
+      },
+      "reference": "../reference/packages-and-builds.md#one-lock-authority",
+      "companions": [
+        "sources/projects/unlocked/mod.mwy",
+        "sources/projects/unlocked/helper/mod.mwy"
+      ]
+    },
+    {
       "id": "module_private_value",
       "phase": "check",
       "source": "sources/modules/module_private_value/main.mwy",

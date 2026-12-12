@@ -1,0 +1,6 @@
+-> import : {
+    -> geometry : {
+        -> fetch : "https://example.com/geometry.git"
+        -> ref : "main~2"
+    }
+}
