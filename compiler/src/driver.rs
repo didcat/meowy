@@ -96,7 +96,9 @@ pub fn run(args: Vec<OsString>) -> i32 {
     }
     if args.len() == 1 && args[0] == "--version" {
         println!(
-            "meowy 0.0.0-bootstrap (Rust 1.98.1; LLVM {}; {TARGET}; host toolchain)",
+            "meowy {}-bootstrap (Rust {}, LLVM {}, {TARGET}, host toolchain)",
+            env!("CARGO_PKG_VERSION"),
+            env!("MEOWY_RUST_VERSION"),
             env!("MEOWY_LLVM_VERSION")
         );
         return 0;

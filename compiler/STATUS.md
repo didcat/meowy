@@ -324,15 +324,20 @@ Clippy pass, including the schema example and mutated locks. Lock use
 still needs distribution and content checks. Relative origins and
 aliases match exact canonical selectors. Seven project and six
 artifact tests, 15 native tests and Clippy pass. Stale origins and
-changed selectors are E503 without lock writes.
+changed selectors are E503 without lock writes. The version command
+reports the compiler selected by Cargo. Ten native CLI tests, Clippy
+and documentation links pass. An empty runtime PATH still reports
+Rust 1.100.1 and LLVM 23.1.7, matching this build.
 
 ## Next steps
 
-1. Report the build compiler in `--version`. The Rust compatibility
-   floor is 1.98.1, the rustup file says 1.99.0 and the host uses
-   1.100.1. Check the CLI against the build environment.
-2. Validate distribution descriptor records and inventory digests,
-   checking exact release and byte identity on the host.
+1. Read schema 1 distribution records and validate inventory paths,
+   byte sizes, digests and exact release identity. Reject mismatched
+   locks with E507 before checking any dependent source.
+2. Resolve the selected toolchain from the executable, provide
+   bootstrap identity without changing versions and assemble and
+   verify a local offline bundle. Keep host tests distinct from the
+   Linux 5.4 and glibc 2.31 qualification.
 3. Verify the selected distribution and exact local Git object store.
    Check the whole tree, reject escaping paths and resolve transitive
    requests under the root lock before loading application code.

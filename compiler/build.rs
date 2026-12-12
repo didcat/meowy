@@ -162,6 +162,10 @@ pub(crate) fn main() {
         }
     }
     println!("cargo:rustc-link-lib=stdc++");
+    let compiler = env::var("RUSTC").expect("Cargo sets RUSTC");
+    let rust = output(&compiler, &["--version"]);
+    let version = rust.split_whitespace().nth(1).expect("rustc version");
+    println!("cargo:rustc-env=MEOWY_RUST_VERSION={version}");
     println!("cargo:rustc-env=MEOWY_CLANG={CLANG}");
     println!("cargo:rustc-env=MEOWY_LLD={LLD}");
     println!("cargo:rustc-env=MEOWY_LLVM_VERSION={VERSION}");

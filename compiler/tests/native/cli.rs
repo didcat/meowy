@@ -262,3 +262,26 @@ pub fn invalid_utf8_is_a_source_error() {
     assert!(stderr.contains("\"code\":\"E001\""));
     assert!(stderr.contains("\"start\":2"));
 }
+
+#[test]
+pub(crate) fn version_reports_build_inputs_without_probing_the_runtime_path() {
+    let result = Command::new(env!("CARGO_BIN_EXE_meowy"))
+        .arg("--version")
+        .env("PATH", "")
+        .env("RUSTC", "unavailable")
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success() && result.stderr.is_empty(),
+        "{result:?}"
+    );
+    let text = String::from_utf8(result.stdout).unwrap();
+    for expected in [
+        concat!("meowy ", env!("CARGO_PKG_VERSION"), "-bootstrap"),
+        concat!("Rust ", env!("MEOWY_RUST_VERSION")),
+        concat!("LLVM ", env!("MEOWY_LLVM_VERSION")),
+        meowy::driver::TARGET,
+    ] {
+        assert!(text.contains(expected), "{text}");
+    }
+}
