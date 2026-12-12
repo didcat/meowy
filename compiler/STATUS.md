@@ -283,10 +283,14 @@ Effects propagate through direct call edges. Three seeded graph tests,
 19 function tests and Clippy pass, including direct, aliased and
 reborrowed parameter writes. Unresolved writes stay B001. Source
 constraints do not yet register requirements.
+`core.Pure` resolves lexically, including through aliases. All 36
+generic tests, five name tests and Clippy pass. Both profiles reject
+plain data and pointer proofs with E210, shadowed roots with E202 and
+retain the three pinned callback blockers.
 
 ## Next steps
 
-1. Resolve callable and purity requirements lexically. Check symbolic
+1. Resolve exact callable signatures and access modes. Check symbolic
    callback invocations before specialization and report E210 for
    missing capabilities.
 2. Specialize known callback arguments without losing item identity or

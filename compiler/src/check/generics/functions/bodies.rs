@@ -170,7 +170,7 @@ impl Body<'_> {
             .rev()
             .find_map(|scope| scope.get_mut(name))
         {
-            if binding.moved && !binding.ty.satisfies(Capability::Copy, self.bounds) {
+            if binding.moved && !binding.ty.satisfies(&Capability::Copy, self.bounds) {
                 return Err(Checker::error(
                     "E210",
                     format!("repeated use of `{name}` requires memory.Copy"),

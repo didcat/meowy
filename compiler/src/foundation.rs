@@ -11,11 +11,12 @@ pub(crate) enum Module {
     Tasks,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Capability {
     Copy,
     Send,
     Sync,
+    Pure,
 }
 
 impl Capability {
@@ -24,15 +25,17 @@ impl Capability {
             (Module::Memory, "Copy") => Some(Self::Copy),
             (Module::Tasks, "Send") => Some(Self::Send),
             (Module::Tasks, "Sync") => Some(Self::Sync),
+            (Module::Core, "Pure") => Some(Self::Pure),
             _ => None,
         }
     }
 
-    pub(crate) fn name(self) -> &'static str {
+    pub(crate) fn name(&self) -> &'static str {
         match self {
             Self::Copy => "memory.Copy",
             Self::Send => "tasks.Send",
             Self::Sync => "tasks.Sync",
+            Self::Pure => "core.Pure",
         }
     }
 }

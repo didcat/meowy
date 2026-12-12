@@ -57,16 +57,37 @@ impl<'a> Parameters<'a> {
     }
 }
 
+impl Checker {
+    pub(in crate::check::generics) fn require_pointer(
+        param: &Binder,
+        bounds: &[Capability],
+        span: Span,
+    ) -> Result<()> {
+        if bounds.contains(&Capability::Pure) {
+            return Err(Checker::error(
+                "E210",
+                format!(
+                    "a function pointer does not preserve core.Pure for `{}`",
+                    param.name
+                ),
+                span,
+            ));
+        }
+        Ok(())
+    }
+}
+
 impl Pattern {
     pub(in crate::check::generics) fn satisfies(
         &self,
-        cap: Capability,
+        cap: &Capability,
         bounds: &[Vec<Capability>],
     ) -> bool {
-        use Capability::{Copy, Send, Sync};
+        use Capability::{Copy, Pure, Send, Sync};
         match self {
-            Self::Param(index) => bounds[*index].contains(&cap),
-            Self::Scalar(ty) if cap == Copy => ty.is_copy(),
+            Self::Param(index) => bounds[*index].contains(cap),
+            _ if *cap == Pure => false,
+            Self::Scalar(ty) if *cap == Copy => ty.is_copy(),
             Self::Scalar(ty) => matches!(
                 ty,
                 Type::Null
@@ -84,8 +105,9 @@ impl Pattern {
             Self::Reference(inner, exclusive) => match (cap, exclusive) {
                 (Copy, _) => !exclusive,
                 (Sync, true) => false,
-                (Send, true) => inner.satisfies(Send, bounds),
-                (Sync | Send, false) => inner.satisfies(Sync, bounds),
+                (Send, true) => inner.satisfies(&Send, bounds),
+                (Sync | Send, false) => inner.satisfies(&Sync, bounds),
+                (Pure, _) => false,
             },
             Self::List(item, _) => item.satisfies(cap, bounds),
             Self::Union(items) => items.iter().all(|item| item.satisfies(cap, bounds)),
@@ -107,7 +129,7 @@ impl Pattern {
             .map(|scope| scope.bounds.as_slice())
             .unwrap_or_default();
         for cap in constraints {
-            if !self.satisfies(*cap, bounds) {
+            if !self.satisfies(cap, bounds) {
                 let actual = self.describe(outer.map(|scope| scope.params).unwrap_or_default());
                 return Err(Checker::error(
                     "E210",
@@ -204,8 +226,28 @@ mod tests {
     pub(crate) fn shared_views_require_sync_for_both_transfer_modes() {
         let exclusive = Pattern::Reference(Box::new(Pattern::Scalar(Type::Bool)), true);
         let shared = Pattern::Reference(Box::new(exclusive), false);
-        assert!(shared.satisfies(Capability::Copy, &[]));
-        assert!(!shared.satisfies(Capability::Send, &[]));
-        assert!(!shared.satisfies(Capability::Sync, &[]));
+        assert!(shared.satisfies(&Capability::Copy, &[]));
+        assert!(!shared.satisfies(&Capability::Send, &[]));
+        assert!(!shared.satisfies(&Capability::Sync, &[]));
+    }
+
+    #[test]
+    pub(crate) fn purity_is_a_resolved_capability_that_plain_data_and_pointers_lack() {
+        let prelude = r#"c:@"core";alias:c;<Effect>:<alias.Pure>;<Fn>:<(int32)->int32>;"#;
+        accepts(&format!(
+            "{prelude}<Only<:X:Effect>>:<int32>;<Also<:Y:c.Pure>>:<Only<Y>>"
+        ));
+        for (body, code) in [
+            ("<Only<:X:Effect>>:<int32>;<Y>:<Only<int32>>", "E210"),
+            ("<Only<:X:Effect>>:<int32>;<Y>:<Only<Fn>>", "E210"),
+            ("<Only<:X:Effect>>:<int32>;<Y>:<Only<{x<int32>}>>", "E210"),
+            ("f<:X:Effect>:(x<X>){->x};v:f(1)", "E210"),
+            ("f<:X:Effect><int32>:(x<int32>){->x};v:f<Fn>(1)", "E210"),
+            ("<Erase<:X>>:<int32>;<Y>:<Erase<Effect>>", "E212"),
+            ("{c:1;<Fake>:<c.Pure>}", "E202"),
+            ("{<Effect>:<int8>;<Only<:X:Effect>>:<X>}", "E210"),
+        ] {
+            rejects(&format!("{prelude}{body}"), code);
+        }
     }
 }

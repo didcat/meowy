@@ -131,21 +131,21 @@ impl Checker {
         if let Some((module, member)) = name.split_once('.') {
             match self.value(module, span)? {
                 Value::FileModule { id, .. } => return self.module_type(id, member, span),
-                Value::Module(Module::Core) => {
-                    if member == "Type" {
-                        return Ok(Spec::Meta);
-                    }
-                    return Self::primitive(member).map(Spec::Data).ok_or_else(|| {
-                        if ["int128", "uint128", "Type", "error", "any"].contains(&member) {
-                            Diagnostic::unsupported(format!("type `core.{member}`"), span)
-                        } else {
-                            Self::error("E202", format!("unknown core type `{member}`"), span)
-                        }
-                    });
-                }
                 Value::Module(module) => {
                     if let Some(capability) = Capability::resolve(module, member) {
                         return Ok(Spec::Capability(capability));
+                    }
+                    if module == Module::Core {
+                        if member == "Type" {
+                            return Ok(Spec::Meta);
+                        }
+                        return Self::primitive(member).map(Spec::Data).ok_or_else(|| {
+                            if ["int128", "uint128", "error", "any"].contains(&member) {
+                                Diagnostic::unsupported(format!("type `core.{member}`"), span)
+                            } else {
+                                Self::error("E202", format!("unknown core type `{member}`"), span)
+                            }
+                        });
                     }
                     if let Some(ty) = Descriptor::resolve(module, member) {
                         return Ok(Spec::Descriptor(ty));
@@ -577,7 +577,7 @@ mod tests {
             ("Also", Capability::Copy),
         ] {
             let spec = checker.named_spec(name, tree.span).unwrap();
-            assert!(matches!(spec, Spec::Capability(found) if found == expected));
+            assert!(matches!(&spec, Spec::Capability(found) if *found == expected));
             assert_eq!(
                 super::super::documentation::spec_name(&spec),
                 expected.name()

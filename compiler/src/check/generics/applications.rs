@@ -30,12 +30,12 @@ impl Checker {
         for ((param, arg), bounds) in alias.params.iter().zip(args).zip(&alias.bounds) {
             let spec = self.source_spec(arg, charge)?;
             Self::charge_spec(&spec, &mut self.flow, arg.span)?;
-            if !bounds.is_empty() {
+            if !bounds.is_empty() || matches!(spec, Spec::Capability(_)) {
                 match &spec {
                     Spec::Data(ty) => {
                         Pattern::concrete(ty).require(param, bounds, None, arg.span)?
                     }
-                    Spec::Function { .. } => (),
+                    Spec::Function { .. } => Self::require_pointer(param, bounds, arg.span)?,
                     _ => {
                         return Err(Self::error(
                             "E212",

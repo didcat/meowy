@@ -3,7 +3,7 @@ use super::{Body, Capability, Checker, Diagnostic, Expr, ExprKind, Pattern, Resu
 impl Body<'_> {
     pub(super) fn read_projection(&mut self, expr: &Expr) -> Result<Pattern> {
         let (ty, borrowed) = self.projection(expr)?;
-        if ty.satisfies(Capability::Copy, self.bounds) {
+        if ty.satisfies(&Capability::Copy, self.bounds) {
             return Ok(ty);
         }
         if borrowed {
