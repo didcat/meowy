@@ -11,6 +11,7 @@ pub(crate) enum Kind {
     Binding,
     Function,
     Type,
+    Binder,
     Parameter,
     Field,
     Emission,
@@ -125,6 +126,7 @@ impl Model {
                 if let Some((kind, span)) = prior
                     && *kind != TokenKind::Newline
                     && !matches!(source.slice(*span), ";" | "{" | "(" | ",")
+                    && !(model.entries[id].kind == Kind::Binder && source.slice(*span) == "<")
                 {
                     return Err(Diagnostic::new(
                         "E801",
@@ -243,6 +245,30 @@ impl Model {
                     Kind::Forward
                 };
                 let id = self.add(name, kind, stmt.span, stage, parent, public, None)?;
+                if let StmtKind::TypeAlias { params, .. } = &stmt.kind {
+                    for param in params {
+                        let index = parsed
+                            .marks
+                            .partition_point(|(_, mark)| mark.end <= param.span.start);
+                        let (_, colon) = parsed.marks[..index]
+                            .iter()
+                            .rev()
+                            .find(|(kind, _)| *kind != TokenKind::Newline)
+                            .ok_or_else(|| Self::budget(param.span))?;
+                        if source.slice(*colon) != ":" {
+                            return Err(Self::budget(param.span));
+                        }
+                        self.add(
+                            &param.name,
+                            Kind::Binder,
+                            Span::new(colon.start, param.span.end),
+                            stage,
+                            Some(id),
+                            public,
+                            None,
+                        )?;
+                    }
+                }
                 self.walk_type(source, parsed, ty, id, stage, depth + 1)?;
             }
             StmtKind::Emit {
@@ -490,7 +516,9 @@ impl Model {
     }
     pub(crate) fn require_public(&self) -> Result<()> {
         if let Some(entry) = self.entries.iter().find(|entry| {
-            entry.public && entry.kind != Kind::Parameter && entry.text.trim().is_empty()
+            entry.public
+                && !matches!(entry.kind, Kind::Parameter | Kind::Binder)
+                && entry.text.trim().is_empty()
         }) {
             return Err(Diagnostic::new(
                 "E803",

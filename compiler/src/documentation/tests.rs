@@ -13,6 +13,44 @@ pub(crate) fn documentation_attaches_and_derives_checked_signatures() {
 }
 
 #[test]
+pub(crate) fn alias_documentation_resolves_binders_only_inside_the_declaration() {
+    let source = "<K>:<boolean>;#| Map [[<K>]] to [[<V>]]. |#<Entry<#| Key. |#:K,#| Payload for [[<K>]]. |#:V>>:<{#| See [[<Entry>]] and [[<V>]]. |#value<V>}>;#| Entry [[<Entry>]] with [[<K>]]. |#x:1";
+    let (_, model) = checked(source, true).unwrap();
+    let model = model.unwrap();
+    let entries = &model.entries;
+    let key = entries
+        .iter()
+        .position(|entry| entry.name == "K" && entry.kind == Kind::Binder)
+        .unwrap();
+    let value = key + 1;
+    let alias = entries[key].parent.unwrap();
+    assert_eq!(entries[key].text.trim(), "Key.");
+    assert_eq!(entries[key].span.start, source.find(":K").unwrap());
+    assert_eq!(entries[value].name, "V");
+    assert_eq!(entries[value].parent, Some(alias));
+    assert_eq!(entries[alias].links[0].resolved, Some(key));
+    assert_eq!(entries[alias].links[1].resolved, Some(value));
+    assert_eq!(entries[value].links[0].resolved, Some(key));
+    assert_eq!(entries[value + 1].links[0].resolved, Some(alias));
+    assert_eq!(entries[value + 1].links[1].resolved, Some(value));
+    assert_eq!(entries.last().unwrap().links[1].resolved, Some(1));
+    assert!(entries.iter().all(|entry| entry.checked));
+}
+
+#[test]
+pub(crate) fn generic_documentation_rejects_leaks_and_keeps_binders_optional() {
+    for (source, code) in [
+        ("<A<:T>>:<T>;#| See [[<T>]]. |#v:1", "E802"),
+        ("#| Bad [[T]]. |#<A<:T>>:<T>", "E802"),
+        ("<A<#| First. |# #| Second. |#:T>>:<T>", "E801"),
+    ] {
+        assert_eq!(checked(source, true).unwrap_err()[0].code, code, "{source}");
+    }
+    let (_, model) = checked("#| A type [[<T>]]. |#<A<:T>>:<T>", true).unwrap();
+    model.unwrap().require_public().unwrap();
+}
+
+#[test]
 pub(crate) fn documentation_diagnoses_orphan_duplicate_trailing_and_module_placement() {
     for source in [
         "#| orphan |#->1",

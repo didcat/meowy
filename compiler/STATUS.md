@@ -257,10 +257,15 @@ definition scope. All 203 computed type tests pass, including nested
 substitution, shadowing, arity and skipped calls. Function generics and
 constraints remain separate.
 
+Both profiles execute imported generic records and re-exports, accept
+links to generic names and reject access to private types. All 19
+documentation tests and Clippy pass. Binder links resolve only within
+their declaration.
+
 ## Next steps
 
-1. Verify exported applications and declaration-site documentation.
-   Preserve binder links and symbolic field types across different uses.
+1. Render symbolic alias and field signatures across different uses. Add
+   native tests for exported applications and module startup.
 2. Add reference-linked source cases and documentation. Regenerate coverage
    and run `make test` across the complete series.
 

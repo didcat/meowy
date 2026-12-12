@@ -1,5 +1,5 @@
 use super::{Checker, Constant, Result, Spec, Value};
-use crate::ast::{Expr, ExprKind, Span, TypeExpr, TypeKind};
+use crate::ast::{Expr, ExprKind, Span};
 use crate::diagnostic::Diagnostic;
 use crate::documentation::{Kind, Model};
 use crate::hir::Type;
@@ -20,6 +20,7 @@ impl Checker {
             let entry = &model.entries[id];
             let signature = match entry.kind {
                 Kind::Module => "module".into(),
+                Kind::Binder => "core.Type".into(),
                 Kind::Field => entry
                     .type_at
                     .and_then(|at| model.types.get(&at))
@@ -67,15 +68,15 @@ impl Checker {
             let links = model.entries[id].links.clone();
             for (index, link) in links.iter().enumerate() {
                 model.spend(link.target.len() + model.entries.len() + self.scopes.len())?;
-                let target =
-                    self.doc_resolve(&model, &link.target, link.span)
-                        .map_err(|error| {
-                            if error.code == "B001" {
-                                error
-                            } else {
-                                Diagnostic::new("E802", error.message, link.span)
-                            }
-                        })?;
+                let target = self
+                    .doc_resolve(&model, id, &link.target, link.span)
+                    .map_err(|error| {
+                        if error.code == "B001" {
+                            error
+                        } else {
+                            Diagnostic::new("E802", error.message, link.span)
+                        }
+                    })?;
                 if model.entries[id].public
                     && target.is_some_and(|target| !model.entries[target].public)
                 {
@@ -146,6 +147,7 @@ impl Checker {
     pub(crate) fn doc_resolve(
         &mut self,
         model: &Model,
+        id: usize,
         target: &str,
         span: Span,
     ) -> Result<Option<usize>> {
@@ -153,10 +155,13 @@ impl Checker {
             .strip_prefix('<')
             .and_then(|name| name.strip_suffix('>'))
         {
-            self.spec(&TypeExpr {
-                kind: TypeKind::Name(name.into()),
-                span,
-            })?;
+            let stage = model.entries[id].stage;
+            if let Some(binder) = model.entries.iter().position(|entry| {
+                entry.kind == Kind::Binder && entry.stage == stage && entry.name == name
+            }) {
+                return Ok(Some(binder));
+            }
+            self.named_spec(name, span)?;
             return Ok(self
                 .scopes
                 .iter()
