@@ -214,10 +214,8 @@ pub(crate) fn generic_function_declarations_distinguish_binders_from_explicit_re
 
 #[test]
 pub(crate) fn rejects_unavailable_generics_and_malformed_delimiters() {
-    assert_eq!(
-        crate::compile("f<:T>:(x<T>){->x}").unwrap_err()[0].code,
-        "B001"
-    );
+    let program = crate::compile("f<:T>:(x<T>){->x}").unwrap();
+    assert!(program.functions.is_empty() && program.body.stmts.is_empty());
     assert_eq!(crate::compile("f<int32>(1)").unwrap_err()[0].code, "B001");
     assert_eq!(parse("bytes.filled<4>(0)").unwrap_err()[0].code, "B001");
     assert_eq!(parse("x:(1]").unwrap_err()[0].code, "E002");

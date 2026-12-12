@@ -1,7 +1,10 @@
 use super::{Checker, Result, Spec};
-use crate::ast::{Binder, ExprKind, Param, Span, Stmt, StmtKind, TypeExpr};
+use crate::ast::{Binder, Block, ExprKind, Param, Span, Stmt, StmtKind, TypeExpr};
+use crate::check::{Value, dependencies::BindingIdentity};
 use crate::diagnostic::Diagnostic;
+use crate::hir::Type;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 mod bodies;
 mod patterns;
@@ -12,14 +15,79 @@ pub(super) struct Signature {
     pub(super) result: Option<Pattern>,
 }
 
+pub(crate) struct Function {
+    pub(in crate::check) point: crate::hir::PointId,
+    pub(self) name: String,
+    pub(self) binders: Vec<Binder>,
+    pub(self) params: Vec<Param>,
+    pub(self) body: Block,
+    pub(self) signature: Signature,
+}
+
+impl Function {
+    pub(in crate::check) fn description(&self) -> String {
+        let binders = self
+            .binders
+            .iter()
+            .map(|binder| format!(":{}", binder.name))
+            .collect::<Vec<_>>();
+        let params = self
+            .signature
+            .params
+            .iter()
+            .map(|ty| ty.describe(&self.binders))
+            .collect::<Vec<_>>();
+        let result = self
+            .signature
+            .result
+            .as_ref()
+            .expect("checked generic result");
+        format!(
+            "<{}>({})->{}",
+            binders.join(","),
+            params.join(","),
+            result.describe(&self.binders)
+        )
+    }
+}
+
+impl Pattern {
+    pub(self) fn describe(&self, binders: &[Binder]) -> String {
+        match self {
+            Self::Param(index) => binders[*index].name.clone(),
+            Self::Scalar(ty) => crate::documentation::model::type_name(ty),
+            Self::Reference(inner, exclusive) => {
+                let mode = if *exclusive { "&!" } else { "&" };
+                format!("{mode}{}", inner.describe(binders))
+            }
+            Self::List(inner, count) => format!("{}[{count}]", inner.describe(binders)),
+            Self::Union(members) => members
+                .iter()
+                .map(|ty| format!("<{}>", ty.describe(binders)))
+                .collect(),
+            Self::Record { primary, fields } => {
+                let mut parts = Vec::new();
+                if !matches!(primary.as_ref(), Self::Scalar(Type::Null)) {
+                    parts.push(format!("-><{}>", primary.describe(binders)));
+                }
+                for (name, (field, mutable)) in fields {
+                    let mode = if *mutable { ":=" } else { "" };
+                    parts.push(format!("{name}<{}>{mode}", field.describe(binders)));
+                }
+                format!("{{{}}}", parts.join(";"))
+            }
+        }
+    }
+}
+
 impl Checker {
     pub(in crate::check) fn declare_generic(&mut self, stmt: &Stmt) -> Result<()> {
         let StmtKind::GenericFunction {
+            name,
             binders,
             ty,
             value,
             exported,
-            ..
         } = &stmt.kind
         else {
             unreachable!("generic function declaration")
@@ -31,10 +99,46 @@ impl Checker {
                 value.span,
             ));
         };
+        if *exported {
+            if self.owner != 0
+                || self
+                    .frames
+                    .last()
+                    .is_none_or(|frame| frame.id != self.module.block)
+            {
+                return Err(Diagnostic::unsupported(
+                    "non-top-level generic function exports",
+                    stmt.span,
+                ));
+            }
+            self.check_function_export(name, false, stmt.span)?;
+        }
         let header = Span::new(stmt.span.start, body.span.start);
         let signature = self.generic_signature(binders, ty.as_ref(), params, *exported, header)?;
-        self.generic_body(&signature, binders, params, body)?;
-        Err(Diagnostic::unsupported("generic type binders", header))
+        let point = self.point.expect("generic declaration");
+        let mut function = Function {
+            point,
+            name: name.clone(),
+            binders: binders.clone(),
+            params: params.clone(),
+            body: body.clone(),
+            signature,
+        };
+        let inferred = self.generic_body(
+            &function.signature,
+            &function.binders,
+            &function.params,
+            &function.body,
+        )?;
+        function.signature.result.get_or_insert(inferred);
+        let function = Arc::new(function);
+        self.declare(&function.name, Value::Generic(function.clone()), stmt.span)?;
+        if *exported {
+            self.module
+                .values
+                .insert(name.clone(), Value::Generic(function));
+        }
+        self.identity_binding_endpoint(point, BindingIdentity::Generic(point), stmt.span)
     }
 
     pub(self) fn generic_signature(
@@ -93,7 +197,59 @@ impl Checker {
 mod tests {
     use super::*;
     use crate::check::tests::rejects;
-    use crate::hir::Type;
+
+    #[test]
+    pub(crate) fn generic_declarations_share_identity_but_create_no_runtime_function() {
+        let source = "->identity<:T>:(x<T>){->x};same:identity;second<:K,:V>:(k<K>,v<V>){->v}";
+        let program = crate::compile(source).unwrap();
+        assert!(
+            program.functions.is_empty()
+                && program.locals.is_empty()
+                && program.body.stmts.is_empty()
+        );
+
+        let mut checker = Checker::new();
+        let mut tree = crate::parser::parse(source).unwrap();
+        tree.stmts.pop();
+        checker.block(&tree, None, None).unwrap();
+        let Value::Generic(export) = &checker.module.values["identity"] else {
+            panic!()
+        };
+        assert_eq!(export.description(), "<:T>(T)->T");
+        assert!(checker.points[export.point].complete);
+        assert!(checker.invocations.is_empty() && checker.functions.is_empty());
+        assert!(
+            checker
+                .endpoints
+                .contains_key(&crate::check::SequenceSource::Stmt(export.point))
+        );
+        let mut checker = Checker::new();
+        let tree = crate::parser::parse("f<:T>:(x<T>){->x};alias:f").unwrap();
+        checker.block_start(&tree, None, None, false).unwrap();
+        for stmt in &tree.stmts {
+            checker.stmt(stmt).unwrap();
+        }
+        let Value::Generic(first) = checker.value("f", tree.span).unwrap() else {
+            panic!()
+        };
+        let Value::Generic(second) = checker.value("alias", tree.span).unwrap() else {
+            panic!()
+        };
+        assert!(Arc::ptr_eq(&first, &second));
+    }
+
+    #[test]
+    pub(crate) fn generic_function_declarations_enforce_binding_and_export_rules() {
+        for (source, code) in [
+            ("f<:T>:(x<T>){->x};f:1", "E203"),
+            ("->f<:T>:(x<T>){->x};->f:1", "E205"),
+            ("->f:1;->f<:T>:(x<T>){->x}", "E205"),
+            ("|true|->f<:T>:(x<T>){->x}", "B001"),
+            ("{->f<:T>:(x<T>){->x}}", "B001"),
+        ] {
+            rejects(source, code);
+        }
+    }
 
     #[test]
     pub(crate) fn generic_headers_validate_unused_declarations_and_explicit_results() {

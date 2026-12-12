@@ -8,6 +8,7 @@ use crate::{
 pub(crate) enum BindingIdentity {
     Function(crate::hir::FunctionId),
     Foundation,
+    Generic(PointId),
     Helper,
     Type,
     Static,
@@ -23,6 +24,7 @@ impl BindingIdentity {
         match value {
             Value::Function { id, .. } => Some(Self::Function(*id)),
             Value::Helper(_) => Some(Self::Helper),
+            Value::Generic(function) => Some(Self::Generic(function.point)),
             Value::Type(_) | Value::Foundation(Item::Type(_)) => Some(Self::Type),
             Value::Static { .. } => Some(Self::Static),
             Value::FileModule { id, .. } => Some(Self::FileModule(*id)),
@@ -77,6 +79,13 @@ impl Checker {
                 .functions
                 .get(target)
                 .is_some_and(|item| item.as_ref().is_none_or(|function| function.id == target))
+        {
+            return Err(invalid());
+        }
+        if let BindingIdentity::Generic(target) = identity
+            && !self.points.get(target).is_some_and(|source| {
+                source.kind == PointKind::Stmt && (source.complete || target == id)
+            })
         {
             return Err(invalid());
         }

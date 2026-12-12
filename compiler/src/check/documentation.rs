@@ -124,6 +124,7 @@ impl Checker {
                 )
             }
             Value::Pending(_) => "proof.Result".into(),
+            Value::Generic(function) => function.description(),
             Value::Helper(helper) => format!(
                 "({})->core.Type",
                 helper

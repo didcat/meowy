@@ -371,6 +371,12 @@ impl Checker {
         })?;
         let args: Vec<_> = receiver.into_iter().chain(args.iter()).collect();
         let (kind, ty) = match value {
+            Value::Generic(_) => {
+                return Err(Diagnostic::unsupported(
+                    "generic function specialization",
+                    span,
+                ));
+            }
             Value::Foundation(item) => {
                 return Err(Diagnostic::unsupported(
                     format!("runtime call to `{}`", item.name()),

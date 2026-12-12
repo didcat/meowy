@@ -8,6 +8,7 @@ mod applications;
 mod functions;
 mod hints;
 
+pub(super) use functions::Function;
 pub(super) use hints::TypeHint;
 
 pub(crate) struct Alias {

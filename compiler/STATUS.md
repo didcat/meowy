@@ -268,16 +268,18 @@ record emissions. All 14 generic tests pass. Both profiles diagnose
 `unconstrained_callable` with E210 before and after promotion. The other
 three callable cases retain their original B001 blockers. Clippy, links
 and the 602-case catalog pass.
+Checked templates have compile-time identities and explicit export
+handling. The original shorthand executed in both profiles before
+promotion. The promoted regression, all 16 generic tests and Clippy pass.
+Explicit and inferred calls still report B001.
 
 ## Next steps
 
-1. Retain validated templates as compile-time identities. Check alias
-   stability, declaration endpoints, documentation and module exports.
-2. Specialize explicit calls through the existing function checker. Verify
+1. Specialize explicit calls through the existing function checker. Verify
    stable identity, definition scope, counts and error ordering.
-3. Infer complete substitutions from typed arguments before defaulting
+2. Infer complete substitutions from typed arguments before defaulting
    literals. Verify structural aliases and ambiguous or conflicting E212.
-4. Exercise native and required source cases, regenerate coverage and
+3. Exercise native and required source cases, regenerate coverage and
    run the complete repository gate.
 
 ## Validation

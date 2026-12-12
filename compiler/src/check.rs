@@ -71,6 +71,7 @@ pub(crate) enum Value {
         ty: Type,
     },
     Foundation(crate::foundation::Item),
+    Generic(std::sync::Arc<generics::Function>),
     Function {
         id: usize,
         params: Vec<Type>,
