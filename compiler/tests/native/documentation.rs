@@ -16,6 +16,41 @@ pub fn doc(case: &Case, action: &str, args: &[&str]) -> Output {
 pub const SOURCE: &str = "#!| An API for [[add]]. |!#\n#||\nAdds [[left]] and [[right]].\n```meowy run\nd:@\"debug\";d.print(5)\n```\n```output\n5\n```\n||#\nadd<int32>:(#| Left. |#left<int32>,#| Right. |#right<int32>){->left+right}";
 
 #[test]
+pub(crate) fn generic_alias_pages_preserve_symbolic_fields_across_instantiations() {
+    let case = Case::new(
+        r#"
+#| A pair of [[<T>]] values. |#
+<Pair<#| Element type. |# :T>> : <{
+    #| First [[<T>]]. |#
+    first <T>
+    #| Optional second item. |#
+    second <T><null>
+}>
+<Rows<:V>> : <Pair<V>[3]>
+<Bytes> : <Pair<uint8>>
+<Flags> : <Pair<boolean>>
+"#,
+    );
+    let path = case.path.join("site");
+    let result = doc(&case, "build", &["--output", path.to_str().unwrap()]);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let page = fs::read_to_string(path.join("index.html")).unwrap();
+    for signature in [
+        "&lt;Pair&lt;:T&gt;&gt; : &lt;{ first &lt;T&gt;; second &lt;T&gt;&lt;null&gt; }&gt;",
+        "&lt;Rows&lt;:V&gt;&gt; : &lt;Pair&lt;V&gt;[3]&gt;",
+        "<code>first&lt;T&gt;</code>",
+        "<code>second &lt;T&gt;&lt;null&gt;</code>",
+        "<code>:T</code>",
+    ] {
+        assert!(page.contains(signature), "{signature}");
+    }
+}
+
+#[test]
 pub fn documentation_commands_check_build_and_run_examples_in_both_profiles() {
     let case = Case::new(SOURCE);
     for profile in ["debug", "release"] {

@@ -11,6 +11,7 @@ pub(crate) enum Kind {
     Binding,
     Function,
     Type,
+    Generic,
     Binder,
     Parameter,
     Field,
@@ -239,10 +240,10 @@ impl Model {
                 self.walk_expr(source, parsed, value, Some(id), stage, depth + 1)?;
             }
             StmtKind::TypeAlias { name, ty, .. } | StmtKind::Forward { name, ty } => {
-                let kind = if matches!(stmt.kind, StmtKind::TypeAlias { .. }) {
-                    Kind::Type
-                } else {
-                    Kind::Forward
+                let kind = match &stmt.kind {
+                    StmtKind::TypeAlias { params, .. } if !params.is_empty() => Kind::Generic,
+                    StmtKind::TypeAlias { .. } => Kind::Type,
+                    _ => Kind::Forward,
                 };
                 let id = self.add(name, kind, stmt.span, stage, parent, public, None)?;
                 if let StmtKind::TypeAlias { params, .. } = &stmt.kind {

@@ -1,4 +1,4 @@
-use super::{Entry, Model};
+use super::{Entry, Kind, Model};
 use pulldown_cmark::{Event, Parser, Tag, TagEnd, html};
 
 pub(crate) const MARKER: &str = "<!-- meowy-doc-site:1 -->\n";
@@ -81,7 +81,16 @@ pub(crate) fn page(model: &Model, name: &str) -> String {
         if id == 0 && entry.doc.is_none() {
             continue;
         }
-        out.push_str(&format!("<section id=\"s{id}\"><h2>{}</h2><p class=\"kind\">{:?}</p><pre class=\"signature\"><code>{}{}</code></pre>{}", escape(&entry.name), entry.kind, escape(&entry.name), if id == 0 { String::new() } else { format!("&lt;{}&gt;", escape(&entry.signature)) }, prose(entry)));
+        let signature = match entry.kind {
+            Kind::Module => entry.name.clone(),
+            Kind::Generic => entry.signature.clone(),
+            Kind::Binder => format!(":{}", entry.name),
+            Kind::Field if entry.signature.starts_with('<') => {
+                format!("{} {}", entry.name, entry.signature)
+            }
+            _ => format!("{}<{}>", entry.name, entry.signature),
+        };
+        out.push_str(&format!("<section id=\"s{id}\"><h2>{}</h2><p class=\"kind\">{:?}</p><pre class=\"signature\"><code>{}</code></pre>{}", escape(&entry.name), entry.kind, escape(&signature), prose(entry)));
         for (index, example) in entry.examples.iter().enumerate() {
             out.push_str(&format!(
                 "<p class=\"evidence\">Example {}: checked; {}</p>",

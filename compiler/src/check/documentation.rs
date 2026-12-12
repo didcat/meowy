@@ -21,6 +21,11 @@ impl Checker {
             let signature = match entry.kind {
                 Kind::Module => "module".into(),
                 Kind::Binder => "core.Type".into(),
+                Kind::Generic => model
+                    .types
+                    .get(&entry.span.start)
+                    .cloned()
+                    .unwrap_or_default(),
                 Kind::Field => entry
                     .type_at
                     .and_then(|at| model.types.get(&at))

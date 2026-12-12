@@ -1,4 +1,5 @@
 mod command;
+mod generics;
 mod markup;
 pub(crate) mod model;
 mod render;

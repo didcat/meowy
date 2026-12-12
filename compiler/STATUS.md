@@ -261,11 +261,14 @@ Both profiles execute imported generic records and re-exports, accept
 links to generic names and reject access to private types. All 19
 documentation tests and Clippy pass. Binder links resolve only within
 their declaration.
+The generated HTML preserves symbolic fields and binder names across
+different applications. The native page test, 19 documentation tests and
+Clippy pass.
 
 ## Next steps
 
-1. Render symbolic alias and field signatures across different uses. Add
-   native tests for exported applications and module startup.
+1. Cover exported applications, module startup and private type failures
+   in the native module suite.
 2. Add reference-linked source cases and documentation. Regenerate coverage
    and run `make test` across the complete series.
 

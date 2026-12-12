@@ -86,6 +86,9 @@ impl Checker {
                         span,
                     ));
                 }
+                if let Some(model) = &mut checker.documentation {
+                    model.record_generic(name, params, ty, span)?;
+                }
                 Ok(Spec::Generic(Arc::new(template)))
             })
         })
