@@ -1,0 +1,12 @@
+debug : @"debug"
+identity <:T> : (value <T>) { -> value }
+copy : identity
+n : copy<uint64>(18446744073709551615)
+debug.print(n)
+debug.print(identity<int8>(-128))
+debug.print(identity<string>("yes"))
+
+name <string><null> : "ok"
+<Maybe> : <string><null>
+debug.print(identity<Maybe>(name))
+debug.print(identity<Maybe>(null))

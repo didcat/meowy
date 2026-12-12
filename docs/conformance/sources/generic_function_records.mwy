@@ -1,0 +1,31 @@
+debug : @"debug"
+<D<:K, :V, :Y, :Z>> : <{
+    key <K>
+    value <V>
+    context <Y>
+    status <Z>
+}>
+
+-> make_d<:K, :V, :Y, :Z><D<K, V, Y, Z>> : (
+    key <K>, value <V>, context <Y>, status <Z>
+) {
+    -> {
+        -> key : key
+        -> value : value
+        -> context : context
+        -> status : status
+    }
+}
+
+explicit : make_d<string, uint32, boolean, string>("next", 4, false, "waiting")
+count <uint32> : 3
+entry : make_d("attempts", count, true, "ready")
+verified <D<string, uint32, boolean, string>> : entry
+debug.print(entry.key)
+debug.print(entry.value)
+debug.print(entry.context)
+debug.print(verified.status)
+debug.print(explicit.key)
+debug.print(explicit.value)
+debug.print(explicit.context)
+debug.print(explicit.status)

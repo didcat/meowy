@@ -1,0 +1,9 @@
+debug : @"debug"
+first <:T> : (x <T>, y <T>) { -> x }
+
+debug.print("before")
+picked : first(debug.panic("stop"), {
+    debug.print("late")
+    -> 7
+})
+debug.print(picked)

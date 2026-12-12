@@ -1258,6 +1258,48 @@
       "reference": "../reference/types.md#records-and-composition"
     },
     {
+      "id": "generic_function_explicit",
+      "phase": "run",
+      "source": "sources/generic_function_explicit.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "18446744073709551615\n-128\nyes\nok\nnull\n"
+      },
+      "reference": "../reference/types.md#generic-functions-and-result-types"
+    },
+    {
+      "id": "generic_function_records",
+      "phase": "run",
+      "source": "sources/generic_function_records.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "attempts\n3\ntrue\nready\nnext\n4\nfalse\nwaiting\n"
+      },
+      "reference": "../reference/types.md#generic-functions-and-result-types"
+    },
+    {
+      "id": "generic_function_retained_order",
+      "phase": "run",
+      "source": "sources/generic_function_retained_order.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "width\n255\nrecord\n3\ntrue\n"
+      },
+      "reference": "../reference/types.md#inference-and-specialization"
+    },
+    {
+      "id": "generic_function_stopped",
+      "phase": "run",
+      "source": "sources/generic_function_stopped.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "before\n",
+        "panic": "P006",
+        "exit": 1
+      },
+      "reference": "../reference/types.md#inference-and-specialization"
+    },
+    {
       "id": "module_type_completion",
       "phase": "run",
       "source": "sources/modules/module_type_completion/main.mwy",

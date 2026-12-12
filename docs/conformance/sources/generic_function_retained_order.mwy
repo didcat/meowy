@@ -1,0 +1,19 @@
+debug : @"debug"
+first <:T> : (x <T>, y <T>) { -> x }
+identity <:T> : (x <T>) { -> x }
+
+picked : first(255, {
+    debug.print("width")
+    small <uint8> : 7
+    -> small
+})
+width <uint8> : picked
+debug.print(width)
+
+pair : identity({
+    debug.print("record")
+    -> left : 1 + 2
+    -> right : true
+})
+debug.print(pair.left)
+debug.print(pair.right)
