@@ -9,6 +9,7 @@ edition = "2024"
 rust-version = "1.98.1"
 build = "build.rs"
 readme = "README.md"
+default-run = "meowy"
 
 [lib]
 name = "meowy"
@@ -17,6 +18,10 @@ path = "src/lib.rs"
 [[bin]]
 name = "meowy"
 path = "src/main.rs"
+
+[[bin]]
+name = "xtask"
+path = "xtask/main.rs"
 
 [dependencies]
 pulldown-cmark = { version = "=0.13.4", default-features = false, features = ["html"] }

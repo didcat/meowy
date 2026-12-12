@@ -357,15 +357,20 @@ native CLI, lock and relocation tests and Clippy pass. A moved
 compiler ran both profiles with empty PATH. Missing descriptors or
 changed payloads report E507. The ELF outputs required GLIBC_2.34.
 The full tool library closure and the minimum host still need tests.
+The Rust `xtask` stages host bootstrap inputs in a digest-named
+directory. Two staging tests and Clippy pass. Reassembly matched all
+32 members and the descriptor. An independent schema and SHA-256
+check passed after relocation. The moved debug bundle ran the locked
+geometry fixture in both profiles with empty PATH. Only libc, libm
+and the system loader resolved externally.
 
 ## Next steps
 
-1. Add a Rust `xtask` for offline bundle assembly. Stage the compiler,
-   runtime, tools and target inputs, set origin-relative library
-   paths and verify the sorted inventory before publishing locally.
-2. Include the available headers, license files, schemas and target
-   data. Test cold relocation, payload tampering and deterministic
-   reconstruction using a Make target. Never publish a release.
+1. Include available headers, license files, schemas, library
+   contracts and target data. Check the staged files for symlinks
+   and verify compilation from the selected sysroot.
+2. Add Make targets and reproducible bundle checks. Test cold
+   relocation, payload tampering and clean reconstruction.
 3. Verify the selected distribution and exact local Git object store.
    Check the whole tree, reject escaping paths and resolve transitive
    requests under the root lock before loading application code.
