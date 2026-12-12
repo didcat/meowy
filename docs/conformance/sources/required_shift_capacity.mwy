@@ -1,0 +1,12 @@
+bits : @"bits"
+debug : @"debug"
+
+<Items> : {
+    high <uint8> : bits.shl(129, 1)
+    size : bits.shr(high, { -> 1 }) + 2
+    | high == 2 | -> <int32[size]>
+}
+
+items <Items> : [7, 8, 9]
+debug.print(items.size())
+debug.print(items[3])

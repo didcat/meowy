@@ -379,6 +379,48 @@
       "reference": "../reference/types.md#numeric-behavior"
     },
     {
+      "id": "integer_shift_results",
+      "phase": "run",
+      "source": "sources/integer_shift_results.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "-2\n-128\n1\n128\n9223372036854775808\n1\n73\n8\n"
+      },
+      "reference": "../reference/stdlib/text-and-data.md#numeric-conversions-and-shifts"
+    },
+    {
+      "id": "integer_shift_count",
+      "phase": "check",
+      "source": "sources/integer_shift_count.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E108"
+      },
+      "reference": "../reference/diagnostic-codes.md#collection-and-numeric-constraints"
+    },
+    {
+      "id": "integer_shift_dynamic",
+      "phase": "run",
+      "source": "sources/integer_shift_dynamic.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "value\ncount\n",
+        "panic": "P007",
+        "exit": 1
+      },
+      "reference": "../reference/diagnostic-codes.md#runtime-panics-and-compiler-faults"
+    },
+    {
+      "id": "required_shift_capacity",
+      "phase": "run",
+      "source": "sources/required_shift_capacity.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "3\n9\n"
+      },
+      "reference": "../reference/compile-time.md#required-evaluation-and-staging"
+    },
+    {
       "id": "borrow_last_use",
       "phase": "run",
       "source": "sources/borrow_last_use.mwy",

@@ -206,41 +206,20 @@ user function operands remain outside ordinary extent evaluation.
 
 ## Integer shifts
 
-Implement [the bit shift contract](../docs/reference/stdlib/text-and-data.md#numeric-conversions-and-shifts)
-for signed and unsigned operands. Preserve the value width, use a separate
-`usize` count, discard high bits on left shift and sign-extend signed right
-shifts. A known excessive count reports E108. A dynamic one must report P007
-with the width, original count and source site in both profiles.
+The [shift functions](../docs/reference/stdlib/text-and-data.md#numeric-conversions-and-shifts)
+preserve value width and check the full `usize` count before truncation.
+Required evaluation, initializer histories and inline hints keep the count
+independent of the shifted value. Effect reports retain a checked edge.
+Shift result domains for proof analysis remain open.
 
-The backend checks the full count before truncation and captures P007 through
-the existing panic outcome. Five backend scalar tests and two runtime site
-tests pass, including all widths, counts of 256 and `usize` maximum and
-escaped source names in debug and release. Formatting and Clippy pass.
-Internal shift plans separate value and count types. Scalar tests cover
-constant folding for all widths, projected values and counts, and E108
-for an invalid constant count even when the value is dynamic.
-Graph capture and effect reports require the correct count and result types
-and a checked completion edge. The shift, binary stage and binary effect
-tests and Clippy pass. All ten bit tests pass after source registration.
-Native probes in both profiles confirm signed and unsigned results, operand
-order and P007 for count 256. Required scalar evaluation and retained
-initializer inputs now include shifts. Twelve bit and 13 initializer tests
-pass, including original E108 sites, eligibility, proof marks and exact work.
-Required block operands and comparisons now use independent count hints.
-All 196 computed type tests, six shift call tests and Clippy pass. A skipped
-shift guard charges only the short-circuit operator and the left boolean.
-The inline hint retains lexical bit function identities and ignores the
-count when choosing a width. All 12 scalar record tests, 14 bit tests and
-Clippy pass, including local aliases and shadowed names. Native source
-probes pass for shift results, E108, P007 and computed capacities in both
-profiles. Projected effect reports, mapped P007, cleanup propagation and
-all four native bit tests pass, including the exact stopped-call P006 span.
+The four required cases pass in both profiles for values, computed
+capacities, E108 and P007. Native tests cover operand order, skipped effects,
+mapped sites and cleanup propagation. Links and catalog validation pass.
 
 ## Next steps
 
-1. Add required source cases for values, computed capacities, E108 and P007.
-   Regenerate coverage and run the cases in both profiles.
-2. Update the compiler documentation and run the complete gate.
+1. Update the compiler and panic outcome documentation, then run the
+   complete gate on the 587-case catalog.
 
 ## Validation
 

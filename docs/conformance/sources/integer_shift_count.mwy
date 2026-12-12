@@ -1,0 +1,4 @@
+bits : @"bits"
+invalid <int8> : (n <int8>) {
+    -> bits.shr(n, 4 + 4)
+}

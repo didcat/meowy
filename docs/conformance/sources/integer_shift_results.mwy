@@ -1,0 +1,27 @@
+debug : @"debug"
+bits : @"bits"
+left : bits.shl
+right : bits.shr
+
+n <int8> : -3
+debug.print(n.(right, 1))
+debug.print(left(n, 7))
+
+unsigned <uint8> : 255
+debug.print(bits.shr(unsigned, 7))
+debug.print(bits.shl(unsigned, 7))
+
+top <uint64> : left(1, 63)
+debug.print(top)
+debug.print(right(top, 63))
+
+k <usize> := 2
+reading : 10 + 'result {
+    halve : bits.shr
+    'result -> unsigned.(halve, k)
+    -> tag : true
+    k = 8
+}
+small <uint8> : reading
+debug.print(small)
+debug.print(k)

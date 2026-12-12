@@ -1,0 +1,15 @@
+debug : @"debug"
+bits : @"bits"
+
+shift <uint8> : (n <uint8>, count <usize>) {
+    -> bits.shl({
+        debug.print("value")
+        -> n
+    }, {
+        debug.print("count")
+        -> count
+    })
+}
+
+debug.print(shift(5, 256))
+debug.print("after")
