@@ -1,6 +1,26 @@
 use super::*;
 
 #[test]
+pub(crate) fn nested_closers_keep_original_task_tokens_on_backtracking() {
+    let mut parser = Parser::new(lexer::lex(">>work()").unwrap());
+    let start = parser.pos;
+    parser.type_close().unwrap();
+    assert_eq!(parser.end(), 1);
+    assert_eq!(parser.token().span, Span::new(1, 2));
+    parser.type_close().unwrap();
+    assert_eq!(parser.end(), 2);
+    assert!(parser.at("work"));
+    parser.pos = start;
+    let expr = parser.expr(0, false).unwrap();
+    assert!(matches!(expr.kind, ExprKind::Unary { op, .. } if op == ">>"));
+    assert_eq!(expr.span, Span::new(0, 8));
+    assert_eq!(parser.marks[0], (TokenKind::Symbol, Span::new(0, 2)));
+    assert_eq!(parser.marks[1], (TokenKind::Name, Span::new(2, 6)));
+    assert!(parser.eof());
+    assert!(parse("x:> >work()").is_err());
+}
+
+#[test]
 pub(crate) fn generic_aliases_preserve_order_visibility_and_parameter_spans() {
     for (head, names) in [
         ("Pair<:T>", vec!["T"]),

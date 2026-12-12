@@ -164,14 +164,10 @@ impl Parser {
                     break;
                 }
             }
-            if !self.take(">>") {
-                self.need(">")?;
-                self.newlines();
-                self.need(">")?;
-            }
-        } else {
-            self.need(">")?;
+            self.type_close()?;
+            self.newlines();
         }
+        self.type_close()?;
         let span = Span::new(start, self.end());
         if name.contains('.') {
             return Err(Diagnostic::new(
@@ -259,7 +255,7 @@ impl Parser {
         for token in &self.tokens[start..] {
             match token.text.as_str() {
                 "<" => depth += 1,
-                ">" | ">>" if token.text.len() <= depth => depth -= token.text.len(),
+                ">" | ">>" if depth > 0 => depth -= 1,
                 "!" if depth == 0 => {}
                 ":" | ":=" if depth == 0 => return true,
                 ";" if depth == 0 => return false,

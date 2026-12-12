@@ -85,26 +85,30 @@ pub(crate) struct Parser {
 impl Parser {
     pub(crate) fn new(tokens: Vec<Token>) -> Self {
         let docs = tokens.iter().filter_map(Token::documentation).collect();
-        let marks = tokens
-            .iter()
-            .filter(|token| {
-                !matches!(
-                    token.kind,
-                    TokenKind::Space | TokenKind::Comment | TokenKind::Doc { .. } | TokenKind::Eof
-                )
-            })
-            .map(|token| (token.kind, token.span))
-            .collect();
+        let mut marks = Vec::new();
+        let mut input = Vec::new();
+        for token in tokens {
+            if matches!(
+                token.kind,
+                TokenKind::Space | TokenKind::Comment | TokenKind::Doc { .. }
+            ) {
+                continue;
+            }
+            if token.kind != TokenKind::Eof {
+                marks.push((token.kind, token.span));
+            }
+            let tail = (token.text == ">>").then(|| Token {
+                kind: TokenKind::Symbol,
+                text: ">".into(),
+                span: crate::ast::Span::new(token.span.start + 1, token.span.end),
+            });
+            input.push(token);
+            if let Some(tail) = tail {
+                input.push(tail);
+            }
+        }
         Self {
-            tokens: tokens
-                .into_iter()
-                .filter(|token| {
-                    !matches!(
-                        token.kind,
-                        TokenKind::Space | TokenKind::Comment | TokenKind::Doc { .. }
-                    )
-                })
-                .collect(),
+            tokens: input,
             pos: 0,
             depth: 0,
             errors: Vec::new(),
@@ -128,7 +132,7 @@ impl Parser {
     pub(crate) fn bump(&mut self) -> Token {
         let token = self.token().clone();
         if !self.eof() {
-            self.pos += 1;
+            self.pos += if token.text == ">>" { 2 } else { 1 };
         }
         token
     }
@@ -140,6 +144,15 @@ impl Parser {
         } else {
             false
         }
+    }
+
+    pub(crate) fn type_close(&mut self) -> ParseResult<()> {
+        if self.at(">>") {
+            self.pos += 1;
+        } else {
+            self.need(">")?;
+        }
+        Ok(())
     }
 
     pub(crate) fn need(&mut self, text: &str) -> ParseResult<Token> {
@@ -205,7 +218,8 @@ impl Parser {
         if self.pos == 0 {
             self.token().span.start
         } else {
-            self.tokens[self.pos - 1].span.end
+            let previous = &self.tokens[self.pos - 1];
+            previous.span.end - usize::from(previous.text == ">>")
         }
     }
 

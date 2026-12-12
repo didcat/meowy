@@ -249,8 +249,10 @@ wrong arity uses E212. Function generics and constraints remain separate.
 
 The alias AST retains ordered binders and source spans for compact, spaced
 and exported declarations. The checker gates generic declarations until
-substitution is available. All 41 parser tests pass, including the existing
-function binder gate and task start prefix.
+substitution is available.
+The parser can consume one closing bracket from a double token and
+rewind without changing the original task token or documentation marks.
+All 42 parser tests and 17 documentation tests pass.
 
 ## Next steps
 

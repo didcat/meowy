@@ -400,11 +400,10 @@ impl Parser {
                 "}" if braces > 0 => braces -= 1,
                 "<" if parens == 0 && brackets == 0 && braces == 0 => angles += 1,
                 ">" | ">>" if parens == 0 && brackets == 0 && braces == 0 => {
-                    let count = token.text.len();
-                    if count > angles {
+                    if angles == 0 {
                         return false;
                     }
-                    angles -= count;
+                    angles -= 1;
                     if angles == 0 {
                         return self
                             .tokens
