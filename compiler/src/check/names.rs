@@ -1,7 +1,7 @@
 use super::{Checker, Constant, Result, Spec, Value};
 use crate::ast::{self, ExprKind, Span, TypeKind};
 use crate::diagnostic::Diagnostic;
-use crate::foundation::{Capability, Descriptor, Item, Module};
+use crate::foundation::{Call, CallMode, Capability, Descriptor, Item, Module};
 use crate::hir::{self, Type};
 use std::collections::BTreeMap;
 
@@ -136,6 +136,13 @@ impl Checker {
                         return Ok(Spec::Capability(capability));
                     }
                     if module == Module::Core {
+                        if CallMode::resolve(module, member).is_some() {
+                            return Err(Self::error(
+                                "E212",
+                                "a callable capability requires one signature",
+                                span,
+                            ));
+                        }
                         if member == "Type" {
                             return Ok(Spec::Meta);
                         }
@@ -171,9 +178,42 @@ impl Checker {
         Err(Self::error("E202", format!("unknown type `{name}`"), span))
     }
 
+    pub(in crate::check) fn call_mode(&self, name: &str, span: Span) -> Option<CallMode> {
+        let (base, member) = name.split_once('.')?;
+        let Value::Module(module) = self.value(base, span).ok()? else {
+            return None;
+        };
+        CallMode::resolve(module, member)
+    }
+
     pub(crate) fn source_spec_inner(&mut self, expr: &ast::TypeExpr, charge: bool) -> Result<Spec> {
         match &expr.kind {
-            TypeKind::Apply { name, args } => self.apply_alias(name, args, expr.span, charge),
+            TypeKind::Apply { name, args } => {
+                let Some(mode) = self.call_mode(name, expr.span) else {
+                    return self.apply_alias(name, args, expr.span, charge);
+                };
+                let [arg] = args.as_slice() else {
+                    return Err(Self::error(
+                        "E212",
+                        format!("{} requires one signature", mode.name()),
+                        expr.span,
+                    ));
+                };
+                let Spec::Function { params, result } = self.source_spec(arg, charge)? else {
+                    return Err(Self::error(
+                        "E212",
+                        format!("{} requires a function signature", mode.name()),
+                        arg.span,
+                    ));
+                };
+                Ok(Spec::Capability(Capability::Call(std::sync::Arc::new(
+                    Call {
+                        mode,
+                        params,
+                        result,
+                    },
+                ))))
+            }
             TypeKind::Name(name) => {
                 let spec = self.named_spec(name, expr.span)?;
                 if let Spec::Generic(alias) = &spec {

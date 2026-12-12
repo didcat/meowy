@@ -87,6 +87,13 @@ impl Work {
 
     pub(crate) fn logical_spec(&mut self, spec: &Spec) -> Result<()> {
         match spec {
+            Spec::Capability(crate::foundation::Capability::Call(call)) => {
+                self.logical.charge(2, 2)?;
+                for ty in call.params.iter().chain(std::iter::once(&call.result)) {
+                    self.logical_type(ty)?;
+                }
+                Ok(())
+            }
             Spec::Meta | Spec::Capability(_) | Spec::Descriptor(_) | Spec::Generic(_) => {
                 self.logical.charge(1, 1)
             }
@@ -203,6 +210,38 @@ impl Checker {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    pub(crate) fn callable_capability_aliases_charge_the_signature_on_every_use() {
+        let source = r#"c:@"core";<F>:<(int32)->int32>;<Call>:<c.Call<F>>;<Direct>:<c.Call<(int32)->int32>>;<Alias>:<Call>"#;
+        let tree = crate::parser::parse(source).unwrap();
+        let mut checker = Checker::new();
+        checker.stmt(&tree.stmts[0]).unwrap();
+        checker.stmt(&tree.stmts[1]).unwrap();
+        for stmt in &tree.stmts[2..] {
+            checker
+                .required_root(stmt.span, |checker| {
+                    checker.stmt(stmt)?;
+                    let budget = &checker.type_work.as_ref().unwrap().logical;
+                    assert_eq!((budget.steps, budget.types), (4, 4));
+                    Ok(())
+                })
+                .unwrap();
+        }
+        let last = crate::parser::parse("<Again>:<Alias>")
+            .unwrap()
+            .stmts
+            .remove(0);
+        let error = checker
+            .required_root(last.span, |checker| {
+                checker.type_work.as_mut().unwrap().logical.types =
+                    crate::check::required::MAX_TYPES - 3;
+                checker.stmt(&last)
+            })
+            .unwrap_err();
+        assert_eq!((error.code, error.span), ("E220", last.span));
+        assert!(checker.named_spec("Again", last.span).is_err());
+    }
 
     #[test]
     pub(crate) fn required_roots_share_work_and_restore_state_after_errors() {

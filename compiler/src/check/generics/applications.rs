@@ -35,7 +35,9 @@ impl Checker {
                     Spec::Data(ty) => {
                         Pattern::concrete(ty).require(param, bounds, None, arg.span)?
                     }
-                    Spec::Function { .. } => Self::require_pointer(param, bounds, arg.span)?,
+                    Spec::Function { params, result } => {
+                        Self::require_pointer(param, bounds, params, result, arg.span)?
+                    }
                     _ => {
                         return Err(Self::error(
                             "E212",

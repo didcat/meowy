@@ -61,6 +61,8 @@ impl Checker {
     pub(in crate::check::generics) fn require_pointer(
         param: &Binder,
         bounds: &[Capability],
+        params: &[Type],
+        result: &Type,
         span: Span,
     ) -> Result<()> {
         if bounds.contains(&Capability::Pure) {
@@ -73,6 +75,21 @@ impl Checker {
                 span,
             ));
         }
+        for bound in bounds {
+            if let Capability::Call(call) = bound
+                && !call.matches(params, result)
+            {
+                return Err(Self::error(
+                    "E210",
+                    format!(
+                        "function pointer for `{}` does not match the exact {} signature",
+                        param.name,
+                        call.mode.name()
+                    ),
+                    span,
+                ));
+            }
+        }
         Ok(())
     }
 }
@@ -83,10 +100,13 @@ impl Pattern {
         cap: &Capability,
         bounds: &[Vec<Capability>],
     ) -> bool {
-        use Capability::{Copy, Pure, Send, Sync};
+        use Capability::{Call, Copy, Pure, Send, Sync};
         match self {
-            Self::Param(index) => bounds[*index].contains(cap),
-            _ if *cap == Pure => false,
+            Self::Param(index) => bounds[*index].iter().any(|bound| match (bound, cap) {
+                (Call(actual), Call(required)) => actual.implies(required),
+                _ => bound == cap,
+            }),
+            _ if matches!(cap, Pure | Call(_)) => false,
             Self::Scalar(ty) if *cap == Copy => ty.is_copy(),
             Self::Scalar(ty) => matches!(
                 ty,
@@ -107,7 +127,7 @@ impl Pattern {
                 (Sync, true) => false,
                 (Send, true) => inner.satisfies(&Send, bounds),
                 (Sync | Send, false) => inner.satisfies(&Sync, bounds),
-                (Pure, _) => false,
+                (Pure | Call(_), _) => false,
             },
             Self::List(item, _) => item.satisfies(cap, bounds),
             Self::Union(items) => items.iter().all(|item| item.satisfies(cap, bounds)),
@@ -152,6 +172,38 @@ mod tests {
     use crate::check::tests::{accepts, rejects};
 
     const PRELUDE: &str = r#"m:@"memory";t:@"tasks";<Dup<:T:m.Copy>>:<T>;<Move<:T:t.Send>>:<T>;<Share<:T:t.Sync>>:<T>;"#;
+
+    #[test]
+    pub(crate) fn callable_types_resolve_through_the_correct_module_and_signature_identity() {
+        let prelude = r#"c:@"core";a:c;<Unary>:<(int32)->int32>;<Read>:<a.Call<Unary>>;<Edit>:<c.CallMut<Unary>>;<Once>:<c.CallOnce<Unary>>;"#;
+        for body in [
+            "<A<:F:Read>>:<int32>;<N>:<A<(int32)->int32>>",
+            "<A<:F:Edit>>:<int32>;<B<:G:Read>>:<A<G>>",
+            "<A<:F:Once>>:<int32>;<B<:G:Edit>>:<A<G>>",
+            "<A<:F:Once>>:<int32>;<B<:G:Read>>:<A<G>>",
+            "<A<:F:Read>>:<int32>;{a:1;<N>:<A<Unary>>}",
+        ] {
+            accepts(&format!("{prelude}{body}"));
+        }
+        for (body, code) in [
+            ("<A>:<c.Call>", "E212"),
+            ("<A>:<a.Call<int32>>", "E212"),
+            ("<A>:<c.Call<Unary,Unary>>", "E212"),
+            ("{c:1;<A>:<c.Call<Unary>>}", "E202"),
+            ("<A<:F:Read>>:<int32>;<N>:<A<int32>>", "E210"),
+            ("<A<:F:Read>>:<int32>;<N>:<A<(int8)->int32>>", "E210"),
+            ("<A<:F:Read>>:<int32>;<N>:<A<(int32)->int16>>", "E210"),
+            ("<A<:F:Read>>:<int32>;<N>:<A<()->int32>>", "E210"),
+            ("<A<:F:Read>>:<int32>;<B<:G:Edit>>:<A<G>>", "E210"),
+            ("<A<:F:Edit>>:<int32>;<B<:G:Once>>:<A<G>>", "E210"),
+            (
+                "<Other>:<c.Call<()->int32>>;<A<:F:Once>>:<int32>;<B<:G:Other>>:<A<G>>",
+                "E210",
+            ),
+        ] {
+            rejects(&format!("{prelude}{body}"), code);
+        }
+    }
 
     #[test]
     pub(crate) fn concrete_alias_bounds_include_every_constituent_and_erased_input() {

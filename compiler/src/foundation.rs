@@ -1,4 +1,5 @@
-use crate::hir::FoundationType;
+use crate::hir::{FoundationType, Type};
+use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Module {
@@ -11,12 +12,60 @@ pub(crate) enum Module {
     Tasks,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum CallMode {
+    Shared,
+    Exclusive,
+    Once,
+}
+
+impl CallMode {
+    pub(crate) fn resolve(module: Module, member: &str) -> Option<Self> {
+        match (module, member) {
+            (Module::Core, "Call") => Some(Self::Shared),
+            (Module::Core, "CallMut") => Some(Self::Exclusive),
+            (Module::Core, "CallOnce") => Some(Self::Once),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn allows(self, required: Self) -> bool {
+        self == Self::Shared || self == required || required == Self::Once
+    }
+
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Self::Shared => "core.Call",
+            Self::Exclusive => "core.CallMut",
+            Self::Once => "core.CallOnce",
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Call {
+    pub(crate) mode: CallMode,
+    pub(crate) params: Vec<Type>,
+    pub(crate) result: Type,
+}
+
+impl Call {
+    pub(crate) fn matches(&self, params: &[Type], result: &Type) -> bool {
+        self.params == params && self.result == *result
+    }
+
+    pub(crate) fn implies(&self, required: &Self) -> bool {
+        self.mode.allows(required.mode) && self.matches(&required.params, &required.result)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Capability {
     Copy,
     Send,
     Sync,
     Pure,
+    Call(Arc<Call>),
 }
 
 impl Capability {
@@ -36,6 +85,7 @@ impl Capability {
             Self::Send => "tasks.Send",
             Self::Sync => "tasks.Sync",
             Self::Pure => "core.Pure",
+            Self::Call(call) => call.mode.name(),
         }
     }
 }

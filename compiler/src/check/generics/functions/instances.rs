@@ -21,9 +21,11 @@ impl Checker {
         let spec = self.source_spec(arg, true)?;
         match &spec {
             Spec::Data(ty) => function.check_argument(index, ty, arg.span)?,
-            Spec::Function { .. } => Self::require_pointer(
+            Spec::Function { params, result } => Self::require_pointer(
                 &function.binders[index],
                 &function.signature.bounds[index],
+                params,
+                result,
                 arg.span,
             )?,
             Spec::Capability(_) => {

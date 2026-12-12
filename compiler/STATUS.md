@@ -287,10 +287,15 @@ constraints do not yet register requirements.
 generic tests, five name tests and Clippy pass. Both profiles reject
 plain data and pointer proofs with E210, shadowed roots with E202 and
 retain the three pinned callback blockers.
+Call modes and their concrete signatures have type identities. All 37
+generic, five name and 204 type-value tests and Clippy pass. Both
+profiles check aliased callable bounds, E210 for incompatible pointer
+signatures and E212 for bad arity or kind. Direct application syntax in
+binder lists and callable body checks remain gated.
 
 ## Next steps
 
-1. Resolve exact callable signatures and access modes. Check symbolic
+1. Resolve callable applications in binder lists. Check symbolic
    callback invocations before specialization and report E210 for
    missing capabilities.
 2. Specialize known callback arguments without losing item identity or
