@@ -8,6 +8,7 @@ pub(crate) enum Module {
     Strings,
     Proof,
     Bits,
+    Tasks,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -102,6 +103,7 @@ impl Module {
             "strings" => Some(Self::Strings),
             "proof" => Some(Self::Proof),
             "bits" => Some(Self::Bits),
+            "tasks" => Some(Self::Tasks),
             _ => None,
         }
     }
@@ -114,13 +116,14 @@ impl Module {
             Self::Strings => "strings",
             Self::Proof => "proof",
             Self::Bits => "bits",
+            Self::Tasks => "tasks",
         }
     }
 
     pub(crate) fn partial(self) -> bool {
         matches!(
             self,
-            Self::Memory | Self::Strings | Self::Proof | Self::Bits
+            Self::Memory | Self::Strings | Self::Proof | Self::Bits | Self::Tasks
         )
     }
 

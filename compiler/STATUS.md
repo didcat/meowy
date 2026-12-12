@@ -268,6 +268,9 @@ The parser retains bound order and individual byte spans. Import
 discovery visits nested signatures. All 47 parser tests, 35 module
 tests and Clippy pass. Both profiles report E004 for `&&` and the
 three pinned callback cases retain their exact B001 blockers.
+Task-module imports and aliases have compile-time identities and no
+runtime storage. All 38 identity tests, 35 module tests and Clippy pass.
+Task operations such as `checkpoint` still report B001.
 
 ## Next steps
 

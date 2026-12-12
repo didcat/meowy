@@ -38,6 +38,7 @@ impl BindingIdentity {
                 | Module::Memory
                 | Module::Strings
                 | Module::Proof
+                | Module::Tasks
                 | Module::Bits,
             )
             | Value::Print

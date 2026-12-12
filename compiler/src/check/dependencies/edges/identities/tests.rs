@@ -9,6 +9,29 @@ pub(super) fn checked(source: &str) -> (Checker, crate::hir::Block) {
 }
 
 #[test]
+pub(crate) fn task_module_aliases_only_publish_immutable_identity_endpoints() {
+    let source = r#"t:@"tasks";alias:t;{t:1;copy:alias}"#;
+    let (checker, body) = checked(source);
+    let items = &checker.sequences[&SequenceSource::Block(body.id)].items;
+    for item in &items[..2] {
+        let id = item.unwrap();
+        assert_eq!(
+            checker.endpoints[&SequenceSource::Stmt(id)],
+            [Edge::new(Port::Entry(id), Port::Normal(id), Route::Next)]
+        );
+    }
+    let program = crate::compile(r#"t:@"tasks";alias:t"#).unwrap();
+    assert!(program.locals.is_empty() && program.functions.is_empty());
+    assert!(program.body.stmts.is_empty());
+    assert!(checker.invocations.is_empty());
+    let error = crate::compile(r#"t:@"tasks";alias:t;alias.checkpoint()"#)
+        .unwrap_err()
+        .remove(0);
+    assert_eq!(error.code, "B001");
+    assert!(error.message.contains("tasks.checkpoint"));
+}
+
+#[test]
 pub(crate) fn identity_endpoints_cross_resolved_foundation_and_function_aliases() {
     let source = "d:@\"debug\";console:d;say:console.print;die:d.panic;b:@\"bits\";flip:b.not;p:@\"proof\";query:p.can_copy;s:@\"strings\";copy:s.copy;f<int32>:(){->1};alias:(f);again:alias;x:2";
     crate::compile(source).unwrap();
