@@ -1,0 +1,2 @@
+-> export : { -> api : @"data/ops.mwy" }
+-> import : { -> aliases : { -> data : "./src" } }

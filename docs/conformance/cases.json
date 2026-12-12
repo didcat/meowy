@@ -953,6 +953,36 @@
       ]
     },
     {
+      "id": "project_path_main",
+      "phase": "run",
+      "source": "sources/projects/path/main.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "geometry\n7\n"
+      },
+      "reference": "../reference/packages-and-builds.md#sources-revisions-and-identities",
+      "companions": [
+        "sources/projects/path/mod.mwy",
+        "sources/projects/path/geometry/mod.mwy",
+        "sources/projects/path/geometry/src/ops.mwy"
+      ]
+    },
+    {
+      "id": "project_path_private",
+      "phase": "check",
+      "source": "sources/projects/path/private.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E501"
+      },
+      "reference": "../reference/modules-and-ffi.md#dependency-resolution",
+      "companions": [
+        "sources/projects/path/mod.mwy",
+        "sources/projects/path/geometry/mod.mwy",
+        "sources/projects/path/geometry/src/ops.mwy"
+      ]
+    },
+    {
       "id": "module_private_value",
       "phase": "check",
       "source": "sources/modules/module_private_value/main.mwy",

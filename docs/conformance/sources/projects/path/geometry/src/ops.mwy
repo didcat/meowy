@@ -1,0 +1,3 @@
+@"debug".print("geometry")
+-> <Count> : <int32>
+-> add <Count> : (n <Count>) { -> n + 2 }

@@ -1,0 +1,3 @@
+g : @"geometry"
+x <g.api.Count> : 5
+@"debug".print(g.api.add(x))
