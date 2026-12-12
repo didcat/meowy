@@ -5,7 +5,8 @@ use super::{digest, digest_text, member, record};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -113,15 +114,47 @@ impl Member {
     }
 }
 
-pub(crate) fn current() -> Result<Distribution, String> {
-    let exe = std::env::current_exe().map_err(|err| err.to_string())?;
-    if let Some(distribution) = installed(&exe)? {
-        return Ok(distribution);
-    }
-    development::host(&exe)
+pub(crate) struct Installation {
+    pub(crate) root: PathBuf,
+    pub(crate) descriptor: Descriptor,
+    pub(crate) identity: Distribution,
 }
 
+impl Installation {
+    pub(crate) fn member(&self, name: &str) -> Result<&Member, String> {
+        let files = &self.descriptor.inventory;
+        files
+            .binary_search_by(|file| file.path.as_str().cmp(name))
+            .map(|index| &files[index])
+            .map_err(|_| format!("missing distribution input {name}"))
+    }
+}
+
+pub(crate) fn current() -> Result<Distribution, String> {
+    if let Some(install) = running()? {
+        return Ok(install.identity.clone());
+    }
+    development::host(&std::env::current_exe().map_err(|err| err.to_string())?)
+}
+
+pub(crate) fn running() -> Result<Option<&'static Installation>, String> {
+    static INSTALL: OnceLock<Result<Option<Installation>, String>> = OnceLock::new();
+    INSTALL
+        .get_or_init(|| {
+            let exe = std::env::current_exe().map_err(|err| err.to_string())?;
+            inspect(&exe)
+        })
+        .as_ref()
+        .map(Option::as_ref)
+        .map_err(Clone::clone)
+}
+
+#[cfg(test)]
 pub(crate) fn installed(exe: &Path) -> Result<Option<Distribution>, String> {
+    Ok(inspect(exe)?.map(|value| value.identity))
+}
+
+pub(super) fn inspect(exe: &Path) -> Result<Option<Installation>, String> {
     let Some(root) = exe.parent().and_then(Path::parent) else {
         return Ok(None);
     };
@@ -130,7 +163,16 @@ pub(crate) fn installed(exe: &Path) -> Result<Option<Distribution>, String> {
     }
     let path = root.join("distribution.json");
     let meta = match fs::symlink_metadata(&path) {
-        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => {
+            if root
+                .join("lib/meowy/runtime.a")
+                .try_exists()
+                .map_err(|err| err.to_string())?
+            {
+                return Err("missing distribution.json next to the installed runtime".into());
+            }
+            return Ok(None);
+        }
         Err(err) => return Err(err.to_string()),
         Ok(meta) => meta,
     };
@@ -140,9 +182,14 @@ pub(crate) fn installed(exe: &Path) -> Result<Option<Distribution>, String> {
     let bytes = fs::read(&path).map_err(|err| err.to_string())?;
     let descriptor = Descriptor::parse(&bytes)?;
     descriptor.verify(root)?;
-    Ok(Some(Distribution {
-        version: descriptor.release,
+    let identity = Distribution {
+        version: descriptor.release.clone(),
         digest: digest(&bytes),
+    };
+    Ok(Some(Installation {
+        root: root.to_owned(),
+        descriptor,
+        identity,
     }))
 }
 

@@ -351,15 +351,21 @@ Eleven artifact, one snapshot and 11 native tests and Clippy pass,
 including exact byte limits and short files. The existing host
 command moved to `driver/link.rs` with the same flags and tool
 paths. All 31 selected native tests and Clippy pass.
+The installed driver verifies the descriptor and selects explicit
+CRT objects, libraries, runtime and LLD. Eleven artifact and twelve
+native CLI, lock and relocation tests and Clippy pass. A moved
+compiler ran both profiles with empty PATH. Missing descriptors or
+changed payloads report E507. The ELF outputs required GLIBC_2.34.
+The full tool library closure and the minimum host still need tests.
 
 ## Next steps
 
-1. Select the verified installation at startup, reject missing
-   components and link through explicit bundled paths. Check a
-   relocated executable with empty PATH and changed inputs.
-2. Resolve bundle tools and a closed sysroot relative to the
-   installed compiler. Assemble a local bootstrap offline. Exercise
-   relocation, changed inputs and deterministic reconstruction.
+1. Add a Rust `xtask` for offline bundle assembly. Stage the compiler,
+   runtime, tools and target inputs, set origin-relative library
+   paths and verify the sorted inventory before publishing locally.
+2. Include the available headers, license files, schemas and target
+   data. Test cold relocation, payload tampering and deterministic
+   reconstruction using a Make target. Never publish a release.
 3. Verify the selected distribution and exact local Git object store.
    Check the whole tree, reject escaping paths and resolve transitive
    requests under the root lock before loading application code.

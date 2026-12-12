@@ -257,6 +257,14 @@ pub(crate) fn options(args: Vec<OsString>) -> Result<Options, String> {
 }
 
 pub(crate) fn execute(mut options: Options) -> i32 {
+    if let Err(message) = link::check() {
+        report(
+            &options,
+            "",
+            &Diagnostic::new("E507", message, Span::default()),
+        );
+        return 1;
+    }
     let (entry, project) = match select::entry(&mut options) {
         Ok(selection) => selection,
         Err(code) => return code,
@@ -331,6 +339,10 @@ pub(crate) fn execute(mut options: Options) -> i32 {
             .join(entry.file_stem().unwrap_or_default())
     });
     for path in std::iter::once(&output).chain(opts.ir.iter()) {
+        if let Err(err) = link::protect(path) {
+            eprintln!("meowy: {err}");
+            return 2;
+        }
         for (file, _) in graph.inputs(manifests) {
             if let Err(err) = protect(path, file) {
                 eprintln!("meowy: {err}");
@@ -500,11 +512,11 @@ pub(crate) fn build(ir: &str, output: &Path, opts: &Options) -> Result<(), Strin
     let binary = scratch.path.join("program");
     crate::backend::emit_object(ir, &object, opts.release.unwrap_or_default())
         .map_err(|err| format!("LLVM object emission failed: {err}"))?;
-    let mut command = link::host(&object, &runtime, &binary)?;
+    let mut command = link::command(&object, &runtime, &binary)?;
     let result = command.output().map_err(|err| {
         format!(
-            "cannot run pinned linker driver {}: {err}",
-            env!("MEOWY_CLANG")
+            "cannot run pinned linker {}: {err}",
+            Path::new(command.get_program()).display()
         )
     })?;
     if !result.status.success() {
