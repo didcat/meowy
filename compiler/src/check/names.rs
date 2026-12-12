@@ -545,6 +545,13 @@ mod tests {
     }
 
     #[test]
+    pub(crate) fn metatype_results_need_no_runtime_storage_or_function() {
+        let program = crate::compile("c:@\"core\";f<c.Type>:(){-><int32>}").unwrap();
+        assert!(program.functions.is_empty());
+        assert!(program.locals.is_empty() && program.body.stmts.is_empty());
+    }
+
+    #[test]
     pub(crate) fn metatype_storage_and_function_boundaries_remain_closed() {
         for (source, code) in [
             ("c:@\"core\";x<c.Type>:4", "E207"),
@@ -552,7 +559,6 @@ mod tests {
             ("c:@\"core\";<R>:<c.Type[1]>", "E211"),
             ("c:@\"core\";<R>:<&c.Type>", "E211"),
             ("c:@\"core\";<R>:<c.Type><null>", "E211"),
-            ("c:@\"core\";f<c.Type>:(){-><int32>}", "B001"),
             ("c:@\"core\";f<int32>:(t<c.Type>){->4}", "B001"),
             ("c:@\"core\";<F>:<(c.Type)->int32>", "B001"),
             ("c:@\"core\";value:c.Type", "B001"),

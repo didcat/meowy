@@ -102,11 +102,15 @@ pub(crate) fn type_subtraction_retains_repeated_input_work_and_resets_roots() {
 }
 
 #[test]
-pub(crate) fn type_subtraction_keeps_runtime_results_and_helpers_gated() {
+pub(crate) fn type_subtraction_accepts_a_zero_argument_constructor() {
+    Case::new("make<Type>:(){-><int32><null>};kind<Type>:make()!<null>").runs(b"");
+}
+
+#[test]
+pub(crate) fn type_subtraction_keeps_runtime_results_gated() {
     for source in [
         "kind<Type>:<int32><null>;value:kind!<null>",
         "value:({-><int32><null>})!<null>",
-        "make<Type>:(){-><int32><null>};kind<Type>:make()!<null>",
     ] {
         let output = Case::new(source).command("check", &["--json"]);
         let error = String::from_utf8_lossy(&output.stderr);

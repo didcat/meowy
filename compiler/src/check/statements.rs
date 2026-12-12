@@ -76,8 +76,9 @@ impl Checker {
                             stmt.span,
                         ));
                     }
-                    if !params.is_empty()
-                        && let Some(annotation) = ty
+                    if let Some(annotation) = ty
+                        && let [primary] = body.stmts.as_slice()
+                        && matches!(primary.kind, StmtKind::Emit { .. })
                         && self.meta_annotation(annotation)?
                     {
                         let helper = self.type_helper(annotation, params, body, stmt.span)?;

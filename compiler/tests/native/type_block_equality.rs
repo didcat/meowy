@@ -120,11 +120,15 @@ pub(crate) fn block_type_equality_retains_input_costs_and_independent_roots() {
 }
 
 #[test]
-pub(crate) fn block_type_equality_keeps_runtime_types_and_helpers_unavailable() {
+pub(crate) fn type_block_equality_accepts_a_zero_argument_constructor() {
+    Case::new("make<Type>:(){-><int32>};<T>:{flag:({->make()})==<int32>;-><int32>}").runs(b"");
+}
+
+#[test]
+pub(crate) fn block_type_equality_keeps_runtime_types_unavailable() {
     for source in [
         "flag:({-><int32>})==({-><int32>})",
         "kind<Type>:<int32>;flag:kind==({-><int32>})",
-        "make<Type>:(){-><int32>};<T>:{flag:({->make()})==<int32>;-><int32>}",
     ] {
         let output = Case::new(source).command("check", &["--json"]);
         let error = String::from_utf8_lossy(&output.stderr);

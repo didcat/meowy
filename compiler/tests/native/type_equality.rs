@@ -7,11 +7,15 @@ pub(crate) fn type_equality_selects_normalized_types_in_both_profiles() {
 }
 
 #[test]
-pub(crate) fn type_equality_leaves_runtime_values_and_type_helpers_gated() {
+pub(crate) fn type_equality_accepts_a_zero_argument_constructor() {
+    Case::new("make<Type>:(){-><int32>};<T>:{flag:make()==<int32>;-><int32>}").runs(b"");
+}
+
+#[test]
+pub(crate) fn type_equality_keeps_runtime_type_values_gated() {
     for source in [
         "flag:<int32> == <int32>",
         "kind<Type>:<int32>;flag:kind==kind",
-        "make<Type>:(){-><int32>};<T>:{flag:make()==<int32>;-><int32>}",
     ] {
         let output = Case::new(source).command("check", &["--json"]);
         assert_eq!(output.status.code(), Some(1), "{source}");

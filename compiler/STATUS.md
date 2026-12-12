@@ -225,20 +225,19 @@ No runtime functions or calls are emitted. Source cases cover E211 for a
 runtime capacity and E212 for wrong arity or integer width. The depth limit
 has seeded internal coverage.
 
-Zero-argument constructors still hit the function signature gate.
-`compile_effect` and `compile_budget` both stop there before their expected
-E219 and E220. General helper purity, restart evaluation and exports remain
-open.
+Five formerly blocked declaration, equality and subtraction programs
+executed successfully in both profiles before test promotion. A direct
+function export still reports B001. Focused declaration, type export and
+native success tests pass, as does Clippy. The signature gate still blocks
+`compile_effect` and `compile_budget` before E219 and E220. General helper
+purity, restart evaluation and exports remain open.
 
 ## Next steps
 
-1. Admit single-primary zero-argument constructors in `check/statements.rs`
-   and `check/helpers.rs`. Verify declaration, subtraction and equality
-   programs in both profiles before promoting obsolete B001 tests.
-2. Diagnose resolved debug calls in type helper bodies without executing
+1. Diagnose resolved debug calls in type helper bodies without executing
    effects. Cover aliases and shadowing. Check `compile_effect` in both
    profiles before removing its pin.
-3. Add source cases, update the computed type guide and coverage, and run
+2. Add source cases, update the computed type guide and coverage, and run
    the full repository gate.
 
 ## Validation

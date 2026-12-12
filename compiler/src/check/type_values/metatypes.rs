@@ -268,6 +268,16 @@ mod statements {
     }
 
     #[test]
+    pub(crate) fn nullary_type_constructors_keep_their_declared_identity() {
+        let program = crate::compile("make<Type>:(){-><int32>}").unwrap();
+        assert!(program.functions.is_empty());
+        assert!(program.locals.is_empty() && program.body.stmts.is_empty());
+        crate::compile("make<Type>:(){-><int32>};kind:make();value<(kind)>:7").unwrap();
+        let error = crate::compile("make<Type>:(){-><int32>};<T>:make(1)").unwrap_err();
+        assert_eq!(error[0].code, "E212");
+    }
+
+    #[test]
     pub(crate) fn ordinary_metatype_bindings_preserve_scope_and_runtime_boundaries() {
         for (source, code) in [
             ("kind<Type>:=<int32>", "B001"),
@@ -280,7 +290,6 @@ mod statements {
             ("kind<Type>:<int32>;d:@\"debug\";d.print(kind)", "B001"),
             ("kind<Type>:<int32>;p:&kind", "B001"),
             ("kind<Type>:<Type>", "B001"),
-            ("make<Type>:(){-><int32>}", "B001"),
         ] {
             let error = crate::compile(source).unwrap_err().remove(0);
             assert_eq!(error.code, code, "{source}: {error:?}");
