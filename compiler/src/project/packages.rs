@@ -46,7 +46,7 @@ impl Packages {
                     expected.version, expected.digest, current.version, current.digest
                 )));
             }
-            builder.expand(0, &file.lock, &mut std::collections::BTreeSet::new())?;
+            builder.expand(0, &file.lock, &mut std::collections::BTreeSet::new(), None)?;
             builder.packages.verify_records(&file.lock)?;
             builder.packages.lock = Some(file);
         }

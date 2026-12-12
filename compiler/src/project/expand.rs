@@ -11,6 +11,7 @@ impl Builder {
         owner: usize,
         policy: &impl Select,
         seen: &mut BTreeSet<usize>,
+        root: Option<&str>,
     ) -> Result<(), Failure> {
         if !seen.insert(owner) {
             return Ok(());
@@ -34,13 +35,14 @@ impl Builder {
                     .map(|(name, remote)| (name.clone(), remote.span)),
             )
             .collect::<Vec<_>>();
-        edges.sort_by_key(|(_, span)| span.start);
+        edges.sort_by_key(|(name, span)| (root.is_none() && policy.last(name), span.start));
         self.stack.push(owner);
         for (name, span) in edges {
+            let branch = root.unwrap_or(&name);
             let target = if let Some(id) = self.packages.edges[owner].get(&name) {
                 *id
             } else {
-                let id = self.attach(owner, &name, policy)?;
+                let id = self.attach(owner, &name, policy, branch)?;
                 self.packages.edges[owner].insert(name.clone(), id);
                 id
             };
@@ -57,7 +59,7 @@ impl Builder {
                     span,
                 )));
             }
-            self.expand(target, policy, seen)?;
+            self.expand(target, policy, seen, Some(branch))?;
         }
         self.stack.pop();
         Ok(())
@@ -68,12 +70,13 @@ impl Builder {
         owner: usize,
         name: &str,
         policy: &impl Select,
+        branch: &str,
     ) -> Result<usize, Failure> {
         let manifest = &self.packages.manifests[owner];
         let remote = &manifest.imports.remotes[name];
         let origin = &self.packages.origins[owner];
         let revision = policy
-            .select(origin, name, remote)
+            .select(branch, origin, name, remote)
             .map_err(|err| manifest.failure(err))?;
         self.edges += 1;
         if self.edges > MAX_EDGES {

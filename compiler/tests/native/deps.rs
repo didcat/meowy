@@ -77,3 +77,112 @@ pub(crate) fn resolve_peels_annotated_tags_and_preserves_pins_without_consulting
     assert!(pruned["requests"].as_array().unwrap().is_empty());
     assert!(!case.path.join("build").exists());
 }
+
+pub(crate) fn branch(case: &Case, source: &str, body: &str) -> String {
+    let pkg = package(case, source, &[("mod.mwy", body)]);
+    let id = pkg["revision"].as_str().unwrap();
+    select(case, source, "heads/main", id);
+    id.to_owned()
+}
+
+pub(crate) fn request(source: &str, name: &str) -> String {
+    format!("->{name}:{{->fetch:\"{source}\";->ref:\"main\"}}")
+}
+
+#[test]
+pub(crate) fn named_updates_preserve_shared_requests_and_advance_exclusive_requests() {
+    let case = Case::new(
+        r#"l:@"left";r:@"right";d:@"debug";d.print(l.own.n);d.print(l.common.child.n);d.print(r.common.child.n)"#,
+    );
+    let common = "https://example.com/common.git";
+    let leaf = "https://example.com/leaf.git";
+    let root = case.path.join("mod.mwy");
+    let other = case.path.join("other/mod.mwy");
+    fs::create_dir(case.path.join("other")).unwrap();
+    let project = format!(
+        "->import:{{{};->right:{{->path:\"other\"}}}};->build:{{->entry:\"main.mwy\"}}",
+        request(SOURCE, "left")
+    );
+    fs::write(&root, &project).unwrap();
+
+    let parent = format!(
+        "->import:{{{}}};->export:{{->common:@\"common\"}}",
+        request(common, "common")
+    );
+    fs::write(&other, &parent).unwrap();
+    let left = format!(
+        "->import:{{{};{}}};->export:{{->common:@\"common\";->own:@\"own\"}}",
+        request(common, "common"),
+        request(leaf, "own")
+    );
+    branch(&case, SOURCE, &left);
+    branch(
+        &case,
+        common,
+        &format!(
+            "->import:{{{}}};->export:{{->child:@\"child\"}}",
+            request(leaf, "child")
+        ),
+    );
+    let old = branch(&case, leaf, "->export:{->n:1}");
+    resolve(&case);
+    let new = branch(&case, leaf, "->export:{->n:2}");
+    branch(&case, SOURCE, &format!("{left}\n# moved #"));
+    for alias in ["right", "unknown"] {
+        rejected(&case, &["deps", "update", alias], "E505");
+    }
+    fs::write(&other, parent.replace("main", "other")).unwrap();
+    let error = rejected(&case, &["deps", "update", "left"], "E503");
+    assert!(error.contains("right"), "{error}");
+    fs::write(&other, &parent).unwrap();
+    let result = run(&case, &["deps", "update", "left"]);
+    assert!(result.status.success(), "{result:?}");
+    let bytes = fs::read_to_string(case.path.join("mod.lock")).unwrap();
+    assert!(bytes.contains(&old) && bytes.contains(&new));
+    let ran = run(&case, &["run"]);
+    assert!(ran.status.success(), "{ran:?}");
+    assert_eq!(ran.stdout, b"2\n1\n1\n");
+
+    let all = run(&case, &["deps", "update"]);
+    assert!(all.status.success(), "{all:?}");
+    let ran = run(&case, &["run"]);
+    assert_eq!(ran.stdout, b"2\n2\n2\n");
+    assert!(
+        !fs::read_to_string(case.path.join("mod.lock"))
+            .unwrap()
+            .contains(&old)
+    );
+    assert_eq!(fs::read_to_string(root).unwrap(), project);
+    assert_eq!(fs::read_to_string(other).unwrap(), parent);
+}
+
+#[test]
+pub(crate) fn only_an_update_of_all_dependencies_adopts_a_different_distribution() {
+    let case = Case::new("unresolved");
+    let root = case.path.join("mod.mwy");
+    fs::write(&root, format!("->import:{{{}}}", request(SOURCE, "item"))).unwrap();
+    branch(&case, SOURCE, "->export:{->n:1}");
+    let path = case.path.join("mod.lock");
+    let initial = resolve(&case);
+    let mut changed = initial.clone();
+    changed["distribution"]["version"] = "previous".into();
+    fs::write(&path, serde_json::to_vec(&changed).unwrap()).unwrap();
+    rejected(&case, &["deps", "resolve"], "E507");
+    rejected(&case, &["deps", "update", "item"], "E507");
+    let output = super::Command::new(env!("CARGO_BIN_EXE_meowy"))
+        .current_dir(&case.path)
+        .env("XDG_CACHE_HOME", case.path.join("cache"))
+        .args(["deps", "update", "--offline"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(
+        text.contains("previous")
+            && text.contains(initial["distribution"]["digest"].as_str().unwrap())
+    );
+    assert_eq!(
+        serde_json::from_slice::<Value>(&fs::read(path).unwrap()).unwrap(),
+        initial
+    );
+}

@@ -358,7 +358,11 @@ rechecks manifests and stages replacements under a directory lock.
 Seventeen project and 17 native tests and Clippy pass. Fresh output
 matched an independent lock calculation, and both profiles ran.
 The native fixture covers annotated tag peeling, exact branch lookup,
-retained pins, conflicts and pruning.
+retained pins, conflicts and pruning. Only a full update adopts the
+running distribution. Fifteen dependency and package tests and Clippy
+pass. A named update advanced the exclusive request and retained the
+shared one. Both advanced on full update. Conflicts named the other
+root and preserved the prior lock.
 
 ## Bootstrap distribution
 
@@ -382,12 +386,10 @@ remain open.
 
 ## Next steps
 
-1. Implement full and per-alias offline updates. Resolve unselected
-   roots first so shared requests keep their prior pins. Verify
-   exclusive changes, protected conflicts and distribution adoption.
-2. Exercise missing content, stale snapshots, concurrent writers
-   and unchanged locks on failure. Verify remote facades before
-   replacing the lock and report actual revision and digest changes.
+1. Validate dependency facade imports and input snapshots before
+   writing a lock. Test missing imports, cycles and changed files.
+2. Exercise stale locks, symlinks, competing writers, no-op
+   resolution, malformed commands and digest-change output.
 3. Verify dependency commands in the bundle with empty PATH, map
    coverage and rerun both gates. HTTPS transport remains open.
 

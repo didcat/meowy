@@ -16,6 +16,7 @@ pub const HELP: &str = "meowy 0.0.0 bootstrap compiler
 Usage: meowy <check|build|run> [FILE] [OPTIONS]
        meowy doc <check|build> FILE [OPTIONS]
        meowy deps resolve [--offline]
+       meowy deps update [ALIAS] [--offline]
        meowy help [COMMAND]
        meowy --version
 
@@ -26,6 +27,7 @@ Commands:
   doc check             Check attachments, links and complete example source
   doc build             Build a local API site (--output DIR required)
   deps resolve          Verify cached inputs and fill missing root lock requests
+  deps update           Re-select all or one root dependency from cached Git refs
 
 Options:
   --profile debug|release   Select optimization (both check arithmetic)
@@ -61,12 +63,14 @@ pub(crate) enum Action {
     DocCheck,
     DocBuild,
     Resolve,
+    Update,
 }
 
 #[derive(Debug)]
 pub(crate) struct Options {
     pub(crate) action: Action,
     pub(crate) entry: PathBuf,
+    pub(crate) alias: Option<String>,
     pub(crate) output: Option<PathBuf>,
     pub(crate) ir: Option<PathBuf>,
     pub(crate) release: Option<bool>,
@@ -143,7 +147,8 @@ pub(crate) fn options(args: Vec<OsString>) -> Result<Options, String> {
         Some("run") => Action::Run,
         Some("deps") => match args.next().and_then(|s| s.into_string().ok()).as_deref() {
             Some("resolve") => Action::Resolve,
-            _ => return Err("deps requires resolve".into()),
+            Some("update") => Action::Update,
+            _ => return Err("deps requires resolve or update".into()),
         },
         Some("doc") => match args.next().and_then(|s| s.into_string().ok()).as_deref() {
             Some("check") => Action::DocCheck,
@@ -156,6 +161,7 @@ pub(crate) fn options(args: Vec<OsString>) -> Result<Options, String> {
     let mut opts = Options {
         action,
         entry: PathBuf::new(),
+        alias: None,
         output: None,
         ir: None,
         release: None,
@@ -239,6 +245,12 @@ pub(crate) fn options(args: Vec<OsString>) -> Result<Options, String> {
             Some("--quiet") => opts.quiet = true,
             Some("--json") => opts.json = true,
             Some(name) if name.starts_with('-') => return Err(format!("unknown option '{name}'")),
+            Some(name) if action == Action::Update => {
+                if name.is_empty() || opts.alias.is_some() {
+                    return Err("deps update takes at most one nonempty alias".into());
+                }
+                opts.alias = Some(name.into());
+            }
             _ => {
                 if !opts.entry.as_os_str().is_empty() {
                     return Err("expected one entry file; program arguments must follow --".into());
@@ -250,13 +262,13 @@ pub(crate) fn options(args: Vec<OsString>) -> Result<Options, String> {
             }
         }
     }
-    if action == Action::Resolve
+    if matches!(action, Action::Resolve | Action::Update)
         && (!opts.entry.as_os_str().is_empty()
             || opts.standalone
             || opts.release.is_some()
             || opts.target.is_some())
     {
-        return Err("deps resolve does not accept an entry or build overrides".into());
+        return Err("deps does not accept an entry or build overrides".into());
     }
     if opts.entry.as_os_str().is_empty() {
         if opts.standalone || matches!(action, Action::DocCheck | Action::DocBuild) {
@@ -280,7 +292,7 @@ pub(crate) fn execute(mut options: Options) -> i32 {
         );
         return 1;
     }
-    if options.action == Action::Resolve {
+    if matches!(options.action, Action::Resolve | Action::Update) {
         return dependencies(&options);
     }
     let (entry, project) = match select::entry(&mut options) {
@@ -660,7 +672,14 @@ pub(crate) fn dependencies(opts: &Options) -> i32 {
         eprintln!("meowy: deps requires a project with mod.mwy");
         return 2;
     };
-    match crate::project::resolve(path) {
+    let change = match opts.action {
+        Action::Update => opts
+            .alias
+            .as_deref()
+            .map_or(crate::project::Change::All, crate::project::Change::Named),
+        _ => crate::project::Change::Resolve,
+    };
+    match crate::project::resolve(path, change) {
         Ok(changes) => {
             if !opts.quiet {
                 for change in changes {

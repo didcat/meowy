@@ -5,7 +5,7 @@ mod packages;
 mod records;
 mod remote;
 mod selection;
-pub(crate) use deps::resolve;
+pub(crate) use deps::{Change, resolve};
 pub(crate) use packages::Packages;
 
 use crate::check::Result;

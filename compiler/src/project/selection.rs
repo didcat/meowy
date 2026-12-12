@@ -49,11 +49,27 @@ impl Revision {
 }
 
 pub(super) trait Select {
-    fn select(&self, origin: &str, name: &str, remote: &Remote) -> Result<Revision, Diagnostic>;
+    fn last(&self, _: &str) -> bool {
+        false
+    }
+
+    fn select(
+        &self,
+        root: &str,
+        origin: &str,
+        name: &str,
+        remote: &Remote,
+    ) -> Result<Revision, Diagnostic>;
 }
 
 impl Select for Lock {
-    fn select(&self, origin: &str, name: &str, remote: &Remote) -> Result<Revision, Diagnostic> {
+    fn select(
+        &self,
+        _: &str,
+        origin: &str,
+        name: &str,
+        remote: &Remote,
+    ) -> Result<Revision, Diagnostic> {
         let request = remote.required(origin, name, Some(self))?;
         let package = self
             .package(&request.package)

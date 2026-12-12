@@ -12,16 +12,54 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Change<'a> {
+    Resolve,
+    All,
+    Named(&'a str),
+}
+
 pub(super) struct Resolve<'a> {
+    pub(super) change: Change<'a>,
     pub(super) previous: Option<&'a Lock>,
 }
 
 impl Select for Resolve<'_> {
-    fn select(&self, origin: &str, name: &str, remote: &Remote) -> Result<Revision, Diagnostic> {
-        if let Some(old) = self.previous
-            && old.request(origin, name).is_some()
-        {
-            return old.select(origin, name, remote);
+    fn last(&self, name: &str) -> bool {
+        self.change == Change::Named(name)
+    }
+
+    fn select(
+        &self,
+        root: &str,
+        origin: &str,
+        name: &str,
+        remote: &Remote,
+    ) -> Result<Revision, Diagnostic> {
+        match self.change {
+            Change::Resolve => {
+                if let Some(old) = self.previous
+                    && old.request(origin, name).is_some()
+                {
+                    return old.select(root, origin, name, remote);
+                }
+            }
+            Change::Named(selected) if selected != root => {
+                let Some(old) = self.previous else {
+                    return Err(Diagnostic::new(
+                        "E503",
+                        format!("no lock to retain {root}, resolve dependencies first"),
+                        remote.span,
+                    ));
+                };
+                return old.select(root, origin, name, remote).map_err(|mut err| {
+                    err.message.push_str(&format!(
+                        ". Also update root alias {root:?} or update all dependencies"
+                    ));
+                    err
+                });
+            }
+            _ => {}
         }
         let commit = super::git::selector(remote)?;
         let mut revision = Revision {
@@ -36,8 +74,23 @@ impl Select for Resolve<'_> {
     }
 }
 
-pub(crate) fn resolve(path: PathBuf) -> Result<Vec<String>, Failure> {
+pub(crate) fn resolve(path: PathBuf, change: Change<'_>) -> Result<Vec<String>, Failure> {
     let root = Manifest::load(path)?;
+    if let Change::Named(name) = change
+        && !root.imports.remotes.contains_key(name)
+    {
+        let span = root
+            .imports
+            .locals
+            .get(name)
+            .or_else(|| root.imports.aliases.get(name))
+            .map_or(Span::default(), |dir| dir.span);
+        return Err(root.failure(Diagnostic::new(
+            "E505",
+            format!("{name:?} is not a root remote dependency"),
+            span,
+        )));
+    }
     let path = root.root().join("mod.lock");
     let failed = |message: String| failure(&path, "B002", message);
     let guard = fs::File::open(root.root()).map_err(|err| failed(err.to_string()))?;
@@ -47,7 +100,8 @@ pub(crate) fn resolve(path: PathBuf) -> Result<Vec<String>, Failure> {
     let original = Lock::load(&path)?;
     let previous = original.as_ref().map(|file| &file.lock);
     let current = artifact::distribution::current().map_err(|err| failure(&path, "E507", err))?;
-    if let Some(lock) = previous
+    if change != Change::All
+        && let Some(lock) = previous
         && lock.distribution != current
     {
         return Err(failure(
@@ -64,7 +118,7 @@ pub(crate) fn resolve(path: PathBuf) -> Result<Vec<String>, Failure> {
     }
     let mut builder = Builder::default();
     builder.visit(root)?;
-    builder.expand(0, &Resolve { previous }, &mut BTreeSet::new())?;
+    builder.expand(0, &Resolve { previous, change }, &mut BTreeSet::new(), None)?;
     let next = builder.packages.records(current)?;
     let mut bytes = serde_json::to_vec_pretty(&next).map_err(|err| failed(err.to_string()))?;
     bytes.push(b'\n');
@@ -130,6 +184,12 @@ pub(super) fn write(
 pub(super) fn differences(before: Option<&Lock>, next: &Lock) -> Vec<String> {
     let mut changes = Vec::new();
     if before.is_none_or(|old| old.distribution != next.distribution) {
+        if let Some(old) = before {
+            changes.push(format!(
+                "previous distribution {} {}",
+                old.distribution.version, old.distribution.digest
+            ));
+        }
         changes.push(format!(
             "distribution {} {}",
             next.distribution.version, next.distribution.digest
