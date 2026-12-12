@@ -32,10 +32,29 @@ impl Manifest {
                 )],
             });
         }
-        let mut input = Self::load(path)?;
+        let mut input = Self::load(path).map_err(|mut failure| {
+            if let Ok(member) = failure.path.strip_prefix(&repo.root.path) {
+                failure.path = PathBuf::from(&repo.package.id).join(member);
+            }
+            failure
+        })?;
         input.repo = Some(repo);
         input.check_paths().map_err(|error| input.failure(error))?;
         Ok(input)
+    }
+
+    pub(crate) fn label(&self, path: &Path) -> PathBuf {
+        if let Some(repo) = &self.repo {
+            if let Ok(member) = path.strip_prefix(self.root())
+                && let Some(package) = self.remote_package()
+            {
+                return PathBuf::from(package.id).join(member);
+            }
+            if let Ok(member) = path.strip_prefix(&repo.root.path) {
+                return PathBuf::from(&repo.package.id).join(member);
+            }
+        }
+        path.to_owned()
     }
 
     pub(crate) fn boundary(&self) -> Option<&Path> {
@@ -116,7 +135,9 @@ mod tests {
             let path = repo.root.path.join("mod.mwy");
             fs::write(&path, source).unwrap();
             let err = Manifest::remote(path.clone(), repo.clone()).err().unwrap();
-            assert_eq!(err.path, path);
+            assert_eq!(err.path, PathBuf::from(&repo.package.id).join("mod.mwy"));
+            assert_eq!(err.source, source);
+            assert_eq!(fs::read_to_string(&path).unwrap(), source);
             assert_eq!(err.errors[0].code, "E505");
             assert!(err.errors[0].message.contains("escapes"));
         }

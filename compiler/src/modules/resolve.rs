@@ -18,11 +18,11 @@ pub(super) fn project(
             Some(dir) => format!(
                 "alias {prefix:?} maps to {:?} at {}:{}..{}, suffix {suffix:?}",
                 dir.path,
-                input.path.display(),
+                input.label(&input.path).display(),
                 dir.span.start,
                 dir.span.end
             ),
-            None => format!("from {}", base.display()),
+            None => format!("from {}", input.label(base).display()),
         };
         Diagnostic::new(
             code,

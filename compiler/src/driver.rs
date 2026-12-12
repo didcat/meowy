@@ -308,7 +308,7 @@ pub(crate) fn execute(mut options: Options) -> i32 {
         Err(errors) => {
             for error in errors {
                 let file = graph.file(error.span);
-                report_at(opts, &file.path, &file.source, &file.local(&error));
+                report_at(opts, &file.label, &file.source, &file.local(&error));
             }
             return 1;
         }
@@ -363,7 +363,7 @@ pub(crate) fn execute(mut options: Options) -> i32 {
             .files
             .iter()
             .map(|file| crate::backend::Source {
-                path: file.path.to_string_lossy().into_owned(),
+                path: file.label.to_string_lossy().into_owned(),
                 span: Span::new(file.base, file.base + file.source.len()),
             })
             .collect::<Vec<_>>()

@@ -54,11 +54,12 @@ impl<'a> Loader<'a> {
     }
 
     pub(super) fn visit(&mut self, location: Location, source: String) -> Result<(), Failure> {
+        let label = self.label(&location);
         let Location { package, path } = location;
         let base = self.bytes;
         if source.len() > MAX_SOURCE || self.bytes + source.len() + 1 > MAX_BYTES {
             return Err(Failure {
-                path,
+                path: label,
                 source,
                 errors: vec![Diagnostic::unsupported(
                     "file-module source budget exhausted",
@@ -84,7 +85,7 @@ impl<'a> Loader<'a> {
                     error.span.end = error.span.end.saturating_sub(base);
                 }
                 Failure {
-                    path: path.clone(),
+                    path: label.clone(),
                     source: source.clone(),
                     errors,
                 }
@@ -99,6 +100,7 @@ impl<'a> Loader<'a> {
         );
         self.graph.files.push(File {
             package,
+            label,
             path,
             source,
             base,
@@ -127,7 +129,7 @@ impl<'a> Loader<'a> {
                     "E506",
                     format!(
                         "import {name:?} selects the application entry {}",
-                        target.path.display()
+                        self.label(&target).display()
                     ),
                     span,
                 )));
@@ -137,9 +139,9 @@ impl<'a> Loader<'a> {
                     let mut chain = self
                         .active
                         .iter()
-                        .map(|id| self.graph.files[*id].path.display().to_string())
+                        .map(|id| self.graph.files[*id].label.display().to_string())
                         .collect::<Vec<_>>();
-                    chain.push(target.path.display().to_string());
+                    chain.push(self.label(&target).display().to_string());
                     return Err(self.graph.files[id].failure(Diagnostic::new(
                         "E502",
                         format!("import cycle through {name:?}: {}", chain.join(" -> ")),
@@ -164,6 +166,13 @@ impl<'a> Loader<'a> {
         self.active.pop();
         self.graph.order.push(id);
         Ok(())
+    }
+
+    pub(super) fn label(&self, target: &Location) -> PathBuf {
+        self.packages.map_or_else(
+            || target.path.clone(),
+            |packages| packages.manifests[target.package].label(&target.path),
+        )
     }
 
     pub(super) fn is_entry(&self, target: &Location) -> bool {
@@ -193,7 +202,7 @@ impl<'a> Loader<'a> {
                         "E501",
                         format!(
                             "package {name:?} at {} has no export facade",
-                            manifest.path.display()
+                            manifest.label(&manifest.path).display()
                         ),
                         span,
                     )));
@@ -251,7 +260,7 @@ impl<'a> Loader<'a> {
         super::read(path).map_err(|mut error| {
             if error.code == "E001" {
                 return Failure {
-                    path: path.to_owned(),
+                    path: self.label(target),
                     source: String::new(),
                     errors: vec![error],
                 };

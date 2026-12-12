@@ -340,6 +340,9 @@ pass. The Git fixture uses an isolated store, verifies E504 including
 an unimported file and dependency lock, and executes in both profiles.
 All four Git integration tests and Clippy pass, including shared and
 distinct revisions, subpackage lock origins, cycles and path escapes.
+Git diagnostics and panic sites retain package IDs and member paths.
+All 54 selected unit tests, 43 native tests and Clippy pass, including
+byte-identical parser, semantic and panic diagnostics in both profiles.
 
 ## Bootstrap distribution
 
@@ -363,15 +366,16 @@ remain open.
 
 ## Next steps
 
-1. Replace temporary checkout paths with package member identities
-   in diagnostics and runtime site labels. Compare repeated runs.
-2. Implement local store selector lookup and package lock encoding.
-   Test branch normalization, annotated tag peeling and unavailable
-   metadata without contacting a remote.
-3. Resolve and update root locks atomically. Exercise selector
-   changes, shared update boundaries, offline metadata, unavailable
-   inputs and unchanged lock bytes on failure.
-4. Bind required Git tools to the bundle, verify transport and
+1. Separate selection policy from graph traversal. Keep locked
+   builds read-only. Test branch normalization, annotated tag peeling
+   and missing selector metadata in an isolated store.
+2. Implement offline `deps resolve` from the declared graph, preserving
+   locked selections, pruning unused records and atomically writing
+   only verified replacements. Test failures and deterministic bytes.
+3. Implement full and per-alias updates. Resolve unselected roots
+   first so shared requests retain their prior selections. Test
+   distribution changes, conflicts and independent subtrees.
+4. Bind required Git tools to the bundle, verify HTTPS transport and
    offline projects, refresh evidence and rerun both gates.
 
 ## Validation

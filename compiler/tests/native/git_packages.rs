@@ -310,3 +310,40 @@ pub(crate) fn selected_package_cycles_and_escaping_paths_are_diagnostics() {
         assert!(reject(&case, code).contains("escap"));
     }
 }
+
+#[test]
+pub(crate) fn git_diagnostics_and_panic_sites_use_durable_member_paths() {
+    let case = Case::new(r#"g:@"geometry";g.api.fail()"#);
+    for (source, code) in [
+        ("->n:missing", "E201"),
+        ("->n:)", "E002"),
+        (r#"->fail<null>:(){@"debug".panic("stop")}"#, "P006"),
+    ] {
+        let pkg = package(
+            &case,
+            SOURCE,
+            &[
+                ("mod.mwy", r#"->export:{->api:@"./api.mwy"}"#),
+                ("api.mwy", source),
+            ],
+        );
+        let expected = format!("{}/api.mwy", pkg["id"].as_str().unwrap());
+        declare(&case, "geometry", &pkg);
+        install(
+            &case,
+            vec![pkg.clone()],
+            vec![request("local:.", "geometry", &pkg)],
+        );
+        let mut first = None;
+        for profile in ["debug", "release"] {
+            let output = run(&case, &["run", "--profile", profile]);
+            assert_eq!(output.status.code(), Some(1), "{output:?}");
+            let error = String::from_utf8(output.stderr).unwrap();
+            assert!(error.contains(code) && error.contains(&expected), "{error}");
+            assert!(!error.contains(".meowy-"), "{error}");
+            if let Some(previous) = first.replace(error.clone()) {
+                assert_eq!(error, previous);
+            }
+        }
+    }
+}

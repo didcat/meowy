@@ -22,6 +22,7 @@ pub(crate) const MAX_EDGES: usize = 4096;
 
 pub(crate) struct File {
     pub(crate) package: usize,
+    pub(crate) label: PathBuf,
     pub(crate) path: PathBuf,
     pub(crate) source: String,
     pub(crate) base: usize,
@@ -57,7 +58,7 @@ impl File {
 
     pub(crate) fn failure(&self, error: Diagnostic) -> Failure {
         Failure {
-            path: self.path.clone(),
+            path: self.label.clone(),
             source: self.source.clone(),
             errors: vec![self.local(&error)],
         }

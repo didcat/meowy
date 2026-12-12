@@ -52,7 +52,7 @@ impl Manifest {
 
     pub(crate) fn failure(&self, error: Diagnostic) -> Failure {
         Failure {
-            path: self.path.clone(),
+            path: self.label(&self.path),
             source: self.source.clone(),
             errors: vec![error],
         }
