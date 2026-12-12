@@ -247,19 +247,19 @@ computed type tests and Clippy pass. Native probes in both profiles confirm
 `Pair`, the four-parameter `D`, nullable arguments, E203, E207 and E212.
 An expanding record hits E220 at the type node limit.
 
-An unused template with a `Type` field still passes. A locally annotated
+Unused templates now check known type names in data positions. All nine
+generic tests pass, including E211, E223, the 64-level alias chain,
+E220 for expansion and scope restoration. A locally annotated
 generic integer in an inline primary reports E207 beside a literal.
 Applying an alias in a type helper body reports B001. Function generics
 and constraints remain separate.
 
 ## Next steps
 
-1. Validate concrete template parts before use and test expansion limits
-   and failed substitutions in `check/generics`.
-2. Integrate generic applications with type helpers and inline width hints.
+1. Integrate generic applications with type helpers and inline width hints.
    Test lexical captures and skipped evaluation.
-3. Verify exported applications and declaration-site documentation.
-4. Add reference-linked source cases and documentation. Regenerate coverage
+2. Verify exported applications and declaration-site documentation.
+3. Add reference-linked source cases and documentation. Regenerate coverage
    and run `make test` across the complete series.
 
 ## Validation

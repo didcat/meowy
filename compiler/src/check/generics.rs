@@ -61,7 +61,7 @@ impl Checker {
                     types: BTreeMap::new(),
                     depth: 1,
                 };
-                checker.alias_body(&template.body, &names, &mut template.types)?;
+                checker.alias_body(&template.body, &names, &mut template.types, false)?;
                 template.depth = template
                     .types
                     .values()
@@ -88,6 +88,7 @@ impl Checker {
         ty: &TypeExpr,
         params: &BTreeSet<&str>,
         types: &mut BTreeMap<String, Spec>,
+        storage: bool,
     ) -> Result<()> {
         if !self.flow.spend(1) {
             return Err(Diagnostic::unsupported(
@@ -103,6 +104,11 @@ impl Checker {
                 if let Spec::Generic(alias) = &spec {
                     alias.arity(name, 0, ty.span)?;
                 }
+                let spec = if storage {
+                    Spec::Data(self.spec_type(spec, ty.span)?)
+                } else {
+                    spec
+                };
                 Self::charge_spec(&spec, &mut self.flow, ty.span)?;
                 types.insert(name.clone(), spec);
             }
@@ -117,21 +123,21 @@ impl Checker {
                 let alias = self.generic_alias(name, args.len(), ty.span)?;
                 types.insert(name.clone(), Spec::Generic(alias));
                 for arg in args {
-                    self.alias_body(arg, params, types)?;
+                    self.alias_body(arg, params, types, false)?;
                 }
             }
             TypeKind::Union(members) => {
                 for member in members {
-                    self.alias_body(member, params, types)?;
+                    self.alias_body(member, params, types, true)?;
                 }
             }
             TypeKind::Record { primary, fields } => {
                 if let Some(primary) = primary {
-                    self.alias_body(primary, params, types)?;
+                    self.alias_body(primary, params, types, true)?;
                 }
                 let mut names = BTreeSet::new();
                 for (name, field, _) in fields {
-                    self.alias_body(field, params, types)?;
+                    self.alias_body(field, params, types, true)?;
                     if !names.insert(name) {
                         return Err(Self::error(
                             "E206",
@@ -141,12 +147,12 @@ impl Checker {
                     }
                 }
             }
-            TypeKind::Reference { value, .. } => self.alias_body(value, params, types)?,
+            TypeKind::Reference { value, .. } => self.alias_body(value, params, types, true)?,
             TypeKind::List {
                 element,
                 size: Some(size),
             } => {
-                self.alias_body(element, params, types)?;
+                self.alias_body(element, params, types, true)?;
                 if !matches!(size.kind, ExprKind::Int(_)) || self.numeric_name(size).is_some() {
                     return Err(Diagnostic::unsupported(
                         "nonliteral generic alias extents",
@@ -224,6 +230,12 @@ mod tests {
         for (source, code) in [
             ("<A<:T>>:<Missing>", "E202"),
             ("<A<:T>>:<{x<T>;x<int32>}>", "E206"),
+            ("<A<:T>>:<{x<Type>;value<T>}>", "E211"),
+            ("<A<:T>>:<{-><Type>;value<T>}>", "E211"),
+            ("<A<:T>>:<T><Type>", "E211"),
+            ("<A<:T>>:<Type[3]>", "E211"),
+            ("<A<:T>>:<&Type>", "E211"),
+            ("p:@\"proof\";<A<:T>>:<{x<p.Result>;value<T>}>", "E223"),
             ("<A<:T>>:<T>;<A>:<uint8>", "E203"),
             ("<A>:<uint8>;<A<:T>>:<T>", "E203"),
             ("<A<:T>>:<T>;v<A>:7", "E212"),

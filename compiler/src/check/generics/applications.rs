@@ -115,6 +115,44 @@ mod tests {
     }
 
     #[test]
+    pub(crate) fn generic_alias_expansion_limits_preserve_the_outer_root_and_scope() {
+        let source = format!(
+            "{PAIR};<Expanded>:<{}int8{}>",
+            "Pair<".repeat(16),
+            ">".repeat(16),
+        );
+        let tree = crate::parser::parse(&source).unwrap();
+        let StmtKind::TypeAlias { ty, .. } = &tree.stmts[1].kind else {
+            panic!()
+        };
+        let mut checker = Checker::new();
+        checker.stmt(&tree.stmts[0]).unwrap();
+        let depth = checker.scopes.len();
+        let error = checker.stmt(&tree.stmts[1]).unwrap_err();
+        assert_eq!((error.code, error.span), ("E220", ty.span));
+        assert!(error.message.contains("constructed type nodes"));
+        assert!(checker.type_work.is_none());
+        assert_eq!(checker.scopes.len(), depth);
+        assert!(checker.named_spec("Expanded", ty.span).is_err());
+        assert!(checker.named_spec("T", ty.span).is_err());
+        let tail = crate::parser::parse("<Small>:<Pair<uint8>>").unwrap();
+        checker.stmt(&tail.stmts[0]).unwrap();
+        assert!(checker.named_spec("Small", ty.span).is_ok());
+    }
+
+    #[test]
+    pub(crate) fn generic_alias_chains_keep_a_bounded_definition_graph() {
+        let mut source = String::from("<A0<:T>>:<T>");
+        for i in 1..super::super::MAX_DEPTH {
+            source.push_str(&format!(";<A{i}<:T>>:<A{}<T>>", i - 1));
+        }
+        accepts(&source);
+        let last = super::super::MAX_DEPTH - 1;
+        rejects(&format!("{source};<Next<:T>>:<A{last}<T>>"), "B001");
+        accepts(&format!("{source};v<A{last}<uint8>>:7"));
+    }
+
+    #[test]
     pub(crate) fn generic_alias_substitution_shares_type_work_and_restores_caller_scope() {
         let mut checker = Checker::new();
         checker
