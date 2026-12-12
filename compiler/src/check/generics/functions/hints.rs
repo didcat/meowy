@@ -1,9 +1,40 @@
-use super::{Checker, ExprKind, Pattern, Span, Spec, Type, Value};
-use crate::ast::{Expr, TypeKind};
+use super::{Checker, Diagnostic, ExprKind, Pattern, Result, Span, Type, TypeExpr, Value};
+use crate::ast::Expr;
 use crate::check::type_values::Work;
 use crate::hir::Field;
 
 impl Checker {
+    pub(in crate::check) fn extent_hint(&self, expr: &Expr) -> Result<usize> {
+        if let ExprKind::Int(text) = &expr.kind
+            && self.numeric_name(expr).is_none()
+            && let crate::hir::ExprKind::Int(value) =
+                self.integer(text, false, None, expr.span)?.kind
+            && let Ok(capacity) = usize::try_from(value)
+        {
+            return Ok(capacity);
+        }
+        Err(Diagnostic::unsupported(
+            "computed list capacity hint",
+            expr.span,
+        ))
+    }
+
+    pub(self) fn argument_hints(&mut self, args: &[TypeExpr]) -> Option<Vec<Type>> {
+        let docs = self.documentation.take();
+        let saved = self.type_work.replace(Work {
+            ordinary: true,
+            hint: true,
+            ..Work::default()
+        });
+        let types = args
+            .iter()
+            .map(|arg| self.source_type(arg, true).ok())
+            .collect();
+        self.type_work = saved;
+        self.documentation = docs;
+        types
+    }
+
     pub(in crate::check) fn call_hint(
         &mut self,
         callee: &Expr,
@@ -33,17 +64,7 @@ impl Checker {
             if explicit.len() != function.binders.len() {
                 return None;
             }
-            let mut types = Vec::new();
-            for arg in explicit {
-                let TypeKind::Name(name) = &arg.kind else {
-                    return None;
-                };
-                let Spec::Data(ty) = self.named_spec(name, arg.span).ok()? else {
-                    return None;
-                };
-                types.push(ty);
-            }
-            types
+            self.argument_hints(explicit)?
         } else {
             let args = receiver.into_iter().chain(args).collect::<Vec<_>>();
             self.infer_arguments(&function, &args, span, None).ok()?
@@ -117,6 +138,12 @@ mod tests {
     #[test]
     pub(crate) fn generic_result_hints_preserve_type_context_without_driving_inference() {
         for body in [
+            "<Small<:T>>:<T>;x:1+id<Small<uint8>>(2);v<uint8>:x",
+            "<Box<:T>>:<{x<T>}>;x:2+id<Box<int8>>({->x:3}).x;v<int8>:x",
+            "<Box<:T>>:<{x<T>}>;x:2+id<Box<Box<int8>>>({->x:{->x:3}}).x.x;v<int8>:x",
+            "<Rows<:T>>:<T[2]>;2:1;x:1+id<Rows<int8>>([4,3])[1];v<int8>:x",
+            "x:1+id<uint8[2]>([3,4])[1];v<uint8>:x",
+            "x:1+id<{n<int8>}>({->n:2}).n;v<int8>:x",
             "x:1+id<uint8>(7);v<uint8>:x",
             "n<int8>:1;x:2+id(n);v<int8>:x",
             "n<int8>:1;x:2+n.(id);v<int8>:x",
@@ -128,7 +155,55 @@ mod tests {
             accepts(&format!("id<:T>:(x<T>){{->x}};{body}"));
         }
         rejects("id<:T>:(x<T>){->x};v<int8>:id(1)", "E207");
+        rejects(
+            "id<:T>:(x<T>){->x};<Rows<:T>>:<T[2]>;2:1;x:1+id<Rows<int8>>([2,3])[1]",
+            "E212",
+        );
         rejects("id<:T>:(x<T>){->x};v:256+id<uint8>(1)", "E216");
+    }
+
+    #[test]
+    pub(crate) fn structured_argument_hints_leave_outer_work_and_runtime_points_unchanged() {
+        let mut checker = Checker::new();
+        let tree = crate::parser::parse(
+            "<List<:T>>:<T[2]>;id<:T>:(x<T>){->x};id<List<uint8>>([1]);id<int8[1/0]>([]);id<List<({bad:1/0;-><int32>})>>([]);id<Missing>(1)",
+        ).unwrap();
+        for stmt in &tree.stmts[..2] {
+            checker.stmt(stmt).unwrap();
+        }
+        let points = checker.points.len();
+        checker
+            .required_root(tree.span, |checker| {
+                checker.type_work.as_mut().unwrap().logical.types =
+                    crate::check::required::MAX_TYPES;
+                for (index, stmt) in tree.stmts[2..].iter().enumerate() {
+                    let StmtKind::Expr(expr) = &stmt.kind else {
+                        panic!()
+                    };
+                    let hint = checker.hint(expr);
+                    if index == 0 {
+                        assert_eq!(
+                            hint,
+                            Some(Type::List {
+                                element: Box::new(Type::Int {
+                                    bits: 8,
+                                    signed: false
+                                }),
+                                capacity: 2,
+                            })
+                        );
+                    } else {
+                        assert_eq!(hint, None);
+                    }
+                    let work = checker.type_work.as_ref().unwrap();
+                    assert_eq!(work.logical.types, crate::check::required::MAX_TYPES);
+                    assert!(!work.hint && work.logical.failure.is_none());
+                    assert_eq!(checker.points.len(), points);
+                    assert!(checker.invocations.is_empty() && checker.instances.is_empty());
+                }
+                Ok(())
+            })
+            .unwrap();
     }
 
     #[test]

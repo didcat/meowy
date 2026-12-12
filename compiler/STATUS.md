@@ -276,6 +276,9 @@ Generic parameter and field links now use the checked declaration. All
 33 documentation library tests, 13 native tests and Clippy pass. The
 rendered page retains `value<T>` beside integer and boolean calls.
 Both profiles diagnose an attempt to link a body-local name with E802.
+Structural type arguments use isolated lookup with no computed type or
+capacity evaluation. Three hint tests, 203 type-value tests and Clippy
+pass. Both profiles infer the correct width for a nested type argument.
 Twelve required source cases pass in both profiles for explicit calls,
 inferred structural results, ordered effects, P006, E210/E212/E214,
 module initialization, last-use borrows and E802. The 614-case catalog,
@@ -283,9 +286,12 @@ reference inventory and local links validate.
 
 ## Next steps
 
-1. Document direct templates in `docs/COMPUTED_TYPES.md` and
+1. Handle shadowed and known generic calls in `numeric_hints.rs`.
+   Both profiles currently mis-size the left literal in inline blocks.
+   Verify local declarations, dispatch, explicit types and aliases.
+2. Document direct templates in `docs/COMPUTED_TYPES.md` and
    `README.md`. Execute the example in debug and release.
-2. Run the complete repository gate and review the remaining B001 cases.
+3. Run the complete repository gate and review the remaining B001 cases.
 
 ## Validation
 

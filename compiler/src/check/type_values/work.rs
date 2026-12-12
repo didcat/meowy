@@ -7,6 +7,7 @@ use crate::hir::Type;
 #[derive(Default)]
 pub(crate) struct Work {
     pub(crate) ordinary: bool,
+    pub(in crate::check) hint: bool,
     pub(crate) visits: usize,
     pub(crate) depth: usize,
     pub(crate) nodes: usize,

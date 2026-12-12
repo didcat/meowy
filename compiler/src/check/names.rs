@@ -235,6 +235,9 @@ impl Checker {
                 Ok(Spec::Data(ty))
             }
             TypeKind::Computed(value) => {
+                if self.type_work.as_ref().is_some_and(|work| work.hint) {
+                    return Err(Diagnostic::unsupported("computed type hint", expr.span));
+                }
                 if self.pending_type(value)? {
                     return Ok(Spec::Descriptor(Descriptor::Result));
                 }
@@ -261,7 +264,11 @@ impl Checker {
                     return Err(Diagnostic::unsupported("borrowed slice types", expr.span));
                 };
                 let element = self.source_type(element, charge)?;
-                let capacity = self.list_extent(size)?;
+                let capacity = if self.type_work.as_ref().is_some_and(|work| work.hint) {
+                    self.extent_hint(size)?
+                } else {
+                    self.list_extent(size)?
+                };
                 Ok(Spec::Data(self.list_type(element, capacity, expr.span)?))
             }
             TypeKind::Reference { value, mutable } => {
