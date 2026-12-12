@@ -100,47 +100,36 @@ proof-dependent overflow evidence leaves the result unavailable.
 
 ## Direct checked integer multiplication
 
-Qualification requires products from both saved operands, exact representable
-finite products, clipped signed and unsigned interval hulls, and safe handling
-of `uint64` products above `i128::MAX`. The normal successor must be bottom for
-independent all-overflow inputs and conservative for missing or proof-dependent
-evidence.
-
-The LLVM 23.1.7 baseline passed all 14 groups before the multiplication changes.
-The required multiplication fixtures match stdout, P002 and E107 in debug and
-release. The coverage catalog and local documentation links pass.
-
-The domain transfer now filters finite products and clips four-corner interval
-hulls. Products beyond the host intermediate saturate outside every supported
-target width before clipping. All eight arithmetic domain tests and formatting
-passed.
-
-Direct `*` uses the shared checked snapshot path. All 646 scalar fact tests,
-formatting and Clippy passed. The tests cover saved operands, guard-refined hulls,
-checked completion, partial and proof-dependent inputs, and atomic budget
-reservation. Existing missing-history fixtures explicitly omit observations.
+Direct integer `*` uses both saved operands at the checked result edge. Finite
+inputs retain representable products. Interval inputs use the hull of the four
+endpoint products clipped to the declared width, including `uint64` products
+above `i128::MAX`. A live result gets a fresh origin. Independent all-overflow
+inputs keep the operation state and make the normal successor bottom. Missing
+or proof-dependent overflow evidence leaves the result unavailable.
 
 ## Next steps
 
-1. Run `make test` across the completed multiplication series, then update the
-   handoffs and roadmap with the observed results.
+1. Qualify direct checked integer division in `facts/domain/arithmetic.rs` and
+   the checked binary snapshot path. Verify finite quotients, zero divisors,
+   signed minimum divided by `-1`, full declared domains for interval operands
+   and required P002 and E107 in debug and release.
 
 ## Validation
 
-All 635 scalar fact tests, formatting and Clippy passed. Subtraction tests cover
-saved operand order, clipped hulls, checked completion, missing and dependent
-histories and atomic publication. The required subtraction cases matched
+All 646 scalar fact tests, formatting and Clippy passed. Multiplication tests
+cover saved operands, clipped hulls, checked completion, missing and dependent
+histories and atomic publication. The required multiplication cases matched
 stdout, runtime P002 and static E107 in debug and release.
 
-The baseline gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,028 library tests and 925 native tests. The catalog validates 558
-fixtures and 37 reference records. In debug and release, 537 required cases
+The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
+It passed 4,039 library tests and 925 native tests. The catalog validates 560
+fixtures and 37 reference records. In debug and release, 539 required cases
 passed with 21 pinned gaps and zero failures. The integer guard proof queries
 are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
-unary scalar analysis, binary bitwise analysis and direct checked addition and
-subtraction await human review.
+unary scalar analysis, binary bitwise analysis and direct checked addition,
+subtraction and multiplication await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
