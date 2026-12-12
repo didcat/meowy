@@ -1,3 +1,5 @@
+pub(crate) mod validate;
+
 use super::record::{self, Record};
 use crate::ast::Span;
 use crate::diagnostic::Diagnostic;
@@ -100,6 +102,7 @@ impl Lock {
                 lock.version
             ));
         }
+        lock.validate()?;
         Ok(lock)
     }
 }

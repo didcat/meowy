@@ -318,14 +318,18 @@ Schema 1 lock reading uses pinned `serde` and `serde_json`, resolved
 offline. All 4,235 library tests, 14 native project tests and Clippy
 pass, including duplicate keys, wrong JSON shapes, invalid Unicode,
 unknown fields and E503 at mod.lock without writes. Parsed locks
-remain gated pending identity and graph checks.
+are checked for sorted unique identities, canonical selectors and
+digest consistency. Six artifact tests, six native package tests and
+Clippy pass, including the schema example and mutated locks. Lock use
+still needs graph, distribution and content checks.
 
 ## Next steps
 
-1. Validate package IDs, normalized requests, sorted records, digests
-   and graph consistency against the schema example and invalid locks.
-2. Compare root and local package selectors against their recorded
-   requests before any dependency content is selected.
+1. Compute canonical local IDs relative to the root, then compare
+   manifest requests with lock selections. Test conflicts and stale
+   local origins through the CLI.
+2. Validate distribution descriptor records and inventory digests,
+   checking exact release and byte identity on the host.
 3. Verify the selected distribution and exact local Git object store.
    Check the whole tree, reject escaping paths and resolve transitive
    requests under the root lock before loading application code.
