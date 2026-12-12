@@ -387,6 +387,9 @@ Tampering with one startup object prevented execution with E507.
 The verifier now streams file hashes without Python 3.11 helpers.
 The four verifier tests, Python 3.10 grammar check and full bundle
 check pass. Python 3.10 itself is unavailable on this host.
+Lock and bootstrap evidence is mapped to the package, target and
+artifact contracts. The 37-record inventory, 652 catalog definitions
+and 4,725 local links validate.
 
 ## Next steps
 
