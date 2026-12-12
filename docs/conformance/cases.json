@@ -1258,6 +1258,46 @@
       "reference": "../reference/types.md#records-and-composition"
     },
     {
+      "id": "callback_pointer_order",
+      "phase": "run",
+      "source": "sources/callback_pointer_order.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "7\n8\n15\n10\n8\n14\n"
+      },
+      "reference": "../reference/types.md#functions-and-generics"
+    },
+    {
+      "id": "callback_transitive_output",
+      "phase": "check",
+      "source": "sources/callback_transitive_output.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E210"
+      },
+      "reference": "../reference/compile-time.md#purity"
+    },
+    {
+      "id": "callback_pure_recursive",
+      "phase": "run",
+      "source": "sources/callback_pure_recursive.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "1\n"
+      },
+      "reference": "../reference/compile-time.md#purity"
+    },
+    {
+      "id": "callback_shared_mode",
+      "phase": "check",
+      "source": "sources/callback_shared_mode.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E210"
+      },
+      "reference": "../reference/stdlib/core.md#predefined-values"
+    },
+    {
       "id": "generic_function_explicit",
       "phase": "run",
       "source": "sources/generic_function_explicit.mwy",

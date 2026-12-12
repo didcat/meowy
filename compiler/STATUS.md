@@ -300,11 +300,13 @@ share inferred call binding. Both profiles accept known typed pointers
 and by-value item conversions, reject incompatible bounds with E210
 and incompatible arguments with E212. All 45 generic, three purity,
 six capture and eight native generic tests and Clippy pass.
+Four additional pointer and purity cases pass in both profiles.
+The 628-case inventory and local links validate.
 
 ## Next steps
 
-1. Require source cases for snapshot identity, callback order, transitive
-   effects and pointer erasure. Regenerate coverage and exercise both profiles.
+1. Require source cases for snapshot identity, closure coercion and
+   conflicting borrows. Regenerate coverage and exercise both profiles.
 2. Update compiler examples and run the complete repository gate.
 
 ## Validation

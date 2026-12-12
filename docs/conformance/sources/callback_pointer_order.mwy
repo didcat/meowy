@@ -1,0 +1,17 @@
+c : @"core"
+<Unary> : <(int32) -> int32>
+compose <:F : c.Call<Unary>><int32> : (outer <&F>, inner <&F>, n <int32>) {
+    -> outer(inner(n))
+}
+increment <int32> : (x <int32>) { -> x + 1 }
+double <int32> : (x <int32>) { -> x * 2 }
+a <Unary> : increment
+b <Unary> : double
+debug : @"debug"
+debug.print(compose(&a, &b, 3))
+debug.print(compose(&b, &a, 3))
+debug.print(compose(&a, &b, 7))
+debug.print(compose<Unary>(&b, &a, 4))
+run <:F : c.CallOnce<Unary>><int32> : (f <F>) { -> f(7) }
+debug.print(run<Unary>(increment))
+debug.print(run<(int32) -> int32>(double))

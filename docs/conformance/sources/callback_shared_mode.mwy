@@ -1,0 +1,5 @@
+core : @"core"
+<Unary> : <(int32) -> int32>
+run <:F : core.CallMut<Unary>><int32> : (f <&F>, value <int32>) {
+    -> f(value)
+}

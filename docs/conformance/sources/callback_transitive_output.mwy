@@ -1,0 +1,8 @@
+core : @"core"
+debug : @"debug"
+<Unary> : <(int32) -> int32>
+check <:F : core.Call<Unary> & core.Pure><int32> : (f <&F>, x <int32>) { -> f(x) }
+
+write <int32> : (x <int32>) { debug.print(x); -> x }
+relay <int32> : (x <int32>) { -> write(x) }
+check(&relay, 7)
