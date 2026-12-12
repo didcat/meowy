@@ -1,3 +1,6 @@
+pub(crate) mod lock;
+pub(crate) mod record;
+
 use sha2::{Digest, Sha256};
 
 pub(crate) fn digest(bytes: &[u8]) -> String {

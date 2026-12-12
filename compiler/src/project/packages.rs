@@ -4,7 +4,6 @@ use crate::diagnostic::Diagnostic;
 use crate::modules::{Failure, MAX_BYTES, MAX_DEPTH, MAX_EDGES, MAX_FILES};
 use std::collections::BTreeMap;
 use std::fs;
-use std::io;
 use std::path::PathBuf;
 
 #[derive(Default)]
@@ -24,8 +23,7 @@ pub(super) struct Builder {
 
 impl Packages {
     pub(crate) fn load(root: Manifest) -> Result<Self, Failure> {
-        if !matches!(fs::symlink_metadata(root.root().join("mod.lock")), Err(err) if err.kind() == io::ErrorKind::NotFound)
-        {
+        if crate::artifact::lock::Lock::load(&root.root().join("mod.lock"))?.is_some() {
             return Err(root.failure(Diagnostic::unsupported(
                 "project lock verification",
                 Span::default(),

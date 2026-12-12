@@ -314,17 +314,18 @@ list. The first artifact hashing consumer pins SHA-256 through
 changing existing versions. The exact descriptor digest, 38 module
 tests, 50 native tests and Clippy pass, including changed source and
 line-ending detection and retained source after verification.
-Six test counts now name their `usize` result explicitly. This
-preserves type inference with JSON value comparisons in scope.
-All 4,235 library tests pass with the pending lock reader. Native
-lock diagnostics and Clippy are running.
+Schema 1 lock reading uses pinned `serde` and `serde_json`, resolved
+offline. All 4,235 library tests, 14 native project tests and Clippy
+pass, including duplicate keys, wrong JSON shapes, invalid Unicode,
+unknown fields and E503 at mod.lock without writes. Parsed locks
+remain gated pending identity and graph checks.
 
 ## Next steps
 
-1. Read schema 1 lock records with pinned JSON support. Test UTF-8,
-   object shapes, unknown fields, duplicate keys and E503 on disk.
-2. Validate package IDs, normalized requests, sorted records, digests
+1. Validate package IDs, normalized requests, sorted records, digests
    and graph consistency against the schema example and invalid locks.
+2. Compare root and local package selectors against their recorded
+   requests before any dependency content is selected.
 3. Verify the selected distribution and exact local Git object store.
    Check the whole tree, reject escaping paths and resolve transitive
    requests under the root lock before loading application code.

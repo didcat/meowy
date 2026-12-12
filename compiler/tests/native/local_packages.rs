@@ -202,3 +202,32 @@ pub(crate) fn transitive_dependencies_obey_root_authority_before_application_che
     );
     assert!(!tree.path.join("mod.lock").exists());
 }
+
+#[test]
+pub(crate) fn invalid_root_lock_syntax_stops_all_commands_using_the_original_bytes() {
+    let tree = case(
+        "unresolved",
+        &[("mod.mwy", r#"->build:{->entry:"main.mwy"}"#)],
+    );
+    let path = tree.path.join("mod.lock");
+    let example = include_str!("../../../docs/schemas/examples/mod.lock");
+    for bytes in [
+        b"\xffbad".to_vec(),
+        b"null".to_vec(),
+        b"{}".to_vec(),
+        example
+            .replace("\"version\": 1", "\"version\": 8")
+            .into_bytes(),
+        example
+            .replace("\"source\":", "\"source\":\"a\",\"source\":")
+            .into_bytes(),
+    ] {
+        fs::write(&path, &bytes).unwrap();
+        for action in ["check", "build", "run"] {
+            let error = rejects(&tree.path, &[action], "E503", &path);
+            assert!(error.contains("invalid mod.lock"));
+            assert_eq!(fs::read(&path).unwrap(), bytes);
+            assert!(!tree.path.join("build").exists());
+        }
+    }
+}
