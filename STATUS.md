@@ -4,14 +4,14 @@
 
 ## Active work
 
-Projected checked integer remainder is active. Its completion criteria and
-plan are in the [compiler handoff](compiler/STATUS.md#projected-checked-integer-remainder).
+Contextual typing of untyped left numeric literals beside inline right primaries
+is the next compiler slice. [Compiler handoff](compiler/STATUS.md#next-steps)
 
 ## Project handoff
 
 | Area | Current state and outstanding work |
 | --- | --- |
-| Compiler | The bootstrap builds native Linux x86-64 programs. Structural tests cover scalar storage, immutable record primaries, nullable call results, saved dispatch receivers, boolean equality, integer guard refinement, direct checked integer arithmetic and projected checked `+`, `-`, `*` and `/`. Executable proof queries and transitive proof-dependency checks remain open. |
+| Compiler | The bootstrap builds native Linux x86-64 programs. Structural tests cover scalar storage, immutable record primaries, nullable call results, saved dispatch receivers, boolean equality, integer guard refinement and direct and projected checked integer arithmetic. Executable proof queries and transitive proof-dependency checks remain open. |
 | Documentation tools | Checked links, signatures, examples and file graphs are supported. Multi-file documentation commands and indexes remain open. |
 | Editors | Vim and Neovim cover numeric names, explicit ascriptions, dispatch receivers and task-group syntax. Task-group execution is pending. |
 | Standard library | Integer bit functions and the numeric, boolean and null forms of `core.literal` execute. Proof queries and Net/HTTP need further compiler and library work. |
@@ -23,10 +23,10 @@ define the remaining scope.
 
 ## Verification
 
-`make test LOG_DIR=build/verification-projected-checked-division` passed all
-14 groups on LLVM 23.1.7. It passed 4,084 library tests, 925 native tests and 86
+`make test LOG_DIR=build/verification-projected-checked-remainder` passed all
+14 groups on LLVM 23.1.7. It passed 4,089 library tests, 925 native tests and 86
 Python tests.
 The runtime passed 100 regular cases plus subprocess probes in each of debug,
-release and sanitizer builds. In debug and release, 549 required conformance
+release and sanitizer builds. In debug and release, 550 required conformance
 cases passed, 21 pinned gaps remained and zero failed. Two gaps track integer
 guard proof queries.

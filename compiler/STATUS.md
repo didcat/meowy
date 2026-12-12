@@ -170,42 +170,36 @@ Missing or proof-dependent failure evidence leaves the result unavailable.
 
 ## Projected checked integer remainder
 
-Qualification requires saved primaries in operand order. Finite pairs yield
-remainders with the dividend's sign and zero for signed minimum `% -1`.
-An interval operand gives the full declared result domain. Independent finite
-inputs with only zero divisors make the normal successor bottom and retain
-the projection and operation histories. The host tools match the LLVM 23.1.7
-bootstrap pin.
-
-Projected remainder enters the shared checked path. The saved operand,
-signed minimum, interval and zero-divisor tests passed. All 696 scalar fact
-tests, formatting and Clippy passed.
-
-The projected fixture returned zero for signed minimum `% -1` and matched
-stdout and P002 for a zero divisor in debug and release. The focused remainder
-and division regressions, conformance catalog and local links passed.
+Projected integer `%` uses saved primaries in operand order. Finite pairs
+with a nonzero divisor yield remainders. Nonzero results retain the dividend's
+sign, and signed minimum `% -1` yields zero. An interval operand gives the full
+declared result domain. Independent finite inputs with only zero divisors make
+the normal successor bottom and retain the projection and operation histories.
+Missing or proof-dependent failure evidence leaves the result unavailable.
 
 ## Next steps
 
-1. Run `make test` across the projected remainder series and record the
-   observed results in the roadmap and handoffs.
+1. Fix left literal width inference from an inline right numeric primary in
+   `check/scalars.rs` and its operand type hints. Verify that `20` takes the
+   `int8` width in the recorded E207 case. Preserve operand evaluation order
+   and rejection of mismatched explicit widths, and add source conformance.
 
 ## Validation
 
-All 691 scalar fact tests, formatting and Clippy passed. Projected division
-tests cover operand order, representable finite quotients, interval fallback
-and checked completion. The zero-divisor and signed-overflow fixtures matched
-stdout and P002 in debug and release.
+All 696 scalar fact tests, formatting and Clippy passed. Projected remainder
+tests cover operand order, signed minimum, interval fallback and zero-divisor
+completion. The native fixture returned zero for signed minimum `% -1` and
+matched stdout and P002 for a zero divisor in debug and release.
 
 The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,084 library tests and 925 native tests. The catalog validates 570
-fixtures and 37 reference records. In debug and release, 549 required cases
+It passed 4,089 library tests and 925 native tests. The catalog validates 571
+fixtures and 37 reference records. In debug and release, 550 required cases
 passed with 21 pinned gaps and zero failures. The integer guard proof queries
 are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
-unary scalar analysis, binary bitwise analysis, direct checked integer
-arithmetic and projected checked `+`, `-`, `*` and `/` await human review.
+unary scalar analysis, binary bitwise analysis and direct and projected checked
+integer arithmetic await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
