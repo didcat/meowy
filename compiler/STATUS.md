@@ -240,35 +240,26 @@ jumps remain open.
 
 ## Generic type aliases
 
-The parser rejects both the single-parameter `Pair` and four-parameter
-`D` forms with B001 for generic type arguments. The first target is
-unconstrained local structural aliases. Preserve binder spans, capture
-definition-site types, substitute positional arguments in caller order and
-charge the enclosing construction budget. Duplicate binders use E203 and
-wrong arity uses E212. Function generics and constraints remain separate.
+Generic aliases retain ordered binders and lexical free types. Arguments
+resolve in caller order. Substitution checks the body in its definition
+scope and shares the enclosing type budget. Seven generic tests, 201
+computed type tests and Clippy pass. Native probes in both profiles confirm
+`Pair`, the four-parameter `D`, nullable arguments, E203, E207 and E212.
+An expanding record hits E220 at the type node limit.
 
-The alias AST retains ordered binders and source spans for compact, spaced
-and exported declarations. The checker gates generic declarations until
-substitution is available.
-Named applications retain their argument types, including nested angles
-and computed imports. Parser backtracking preserves task tokens and
-documentation marks. All 44 parser, 34 module and 17 documentation tests
-pass. All 3,441 checker tests pass after extracting shared type lookup
-and declaration checks.
-Ordinary and required alias declarations check repeated binders before
-the body. The two E203 tests, 201 computed type tests and eight type
-alias tests pass. Failure leaves no local or exported type.
-Templates retain the checked body and free types in the lexical type
-namespace. All 3,445 checker tests and Clippy pass. Instantiation still
-reports B001.
+An unused template with a `Type` field still passes. A locally annotated
+generic integer in an inline primary reports E207 beside a literal.
+Applying an alias in a type helper body reports B001. Function generics
+and constraints remain separate.
 
 ## Next steps
 
-1. Substitute caller arguments under one construction root. Verify nested
-   applications, lexical scope, exact shapes and expansion limits.
-2. Verify exported applications and declaration-site documentation before
-   qualifying module use.
-3. Add reference-linked source cases and documentation. Regenerate coverage
+1. Validate concrete template parts before use and test expansion limits
+   and failed substitutions in `check/generics`.
+2. Integrate generic applications with type helpers and inline width hints.
+   Test lexical captures and skipped evaluation.
+3. Verify exported applications and declaration-site documentation.
+4. Add reference-linked source cases and documentation. Regenerate coverage
    and run `make test` across the complete series.
 
 ## Validation

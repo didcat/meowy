@@ -98,6 +98,7 @@ impl Checker {
             && matches!(
                 expr.kind,
                 TypeKind::Function { .. }
+                    | TypeKind::Apply { .. }
                     | TypeKind::Record { .. }
                     | TypeKind::Union(_)
                     | TypeKind::List { .. }
@@ -119,6 +120,14 @@ impl Checker {
     }
 
     pub(super) fn named_spec(&mut self, name: &str, span: Span) -> Result<Spec> {
+        if let Some(spec) = self
+            .scopes
+            .iter()
+            .rev()
+            .find_map(|scope| scope.types.get(name))
+        {
+            return Ok(spec.clone());
+        }
         if let Some((module, member)) = name.split_once('.') {
             match self.value(module, span)? {
                 Value::FileModule { id, .. } => return self.module_type(id, member, span),
@@ -153,25 +162,15 @@ impl Checker {
             return Err(Self::error("E202", format!("unknown type `{name}`"), span));
         }
 
-        self.scopes
-            .iter()
-            .rev()
-            .find_map(|scope| scope.types.get(name))
-            .cloned()
-            .ok_or_else(|| {
-                if ["int128", "uint128", "Type", "error", "any"].contains(&name) {
-                    Diagnostic::unsupported(format!("type `{name}`"), span)
-                } else {
-                    Self::error("E202", format!("unknown type `{name}`"), span)
-                }
-            })
+        if ["int128", "uint128", "Type", "error", "any"].contains(&name) {
+            return Err(Diagnostic::unsupported(format!("type `{name}`"), span));
+        }
+        Err(Self::error("E202", format!("unknown type `{name}`"), span))
     }
 
     pub(crate) fn source_spec_inner(&mut self, expr: &ast::TypeExpr, charge: bool) -> Result<Spec> {
         match &expr.kind {
-            TypeKind::Apply { .. } => {
-                Err(Diagnostic::unsupported("generic type arguments", expr.span))
-            }
+            TypeKind::Apply { name, args } => self.apply_alias(name, args, expr.span, charge),
             TypeKind::Name(name) => {
                 let spec = self.named_spec(name, expr.span)?;
                 if let Spec::Generic(alias) = &spec {

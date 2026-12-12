@@ -4,6 +4,8 @@ use crate::diagnostic::Diagnostic;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+mod applications;
+
 pub(crate) struct Alias {
     pub(super) params: Vec<Binder>,
     pub(self) body: TypeExpr,
