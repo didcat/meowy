@@ -95,3 +95,110 @@ pub(crate) fn imported_facades_preserve_source_locations_entry_isolation_and_inp
         assert_eq!(fs::read(input).unwrap(), before);
     }
 }
+
+#[test]
+pub(crate) fn diamond_facades_share_one_module_and_keep_sibling_import_order() {
+    let tree = case(
+        r#"b:@"right";a:@"left";d:@"debug";x<a.shared.Code>:4
+            y<b.shared.Code>:x;d.print(a.shared.inc(y)+b.shared.n)"#,
+        &[
+            (
+                "mod.mwy",
+                r#"->import:{->left:{->path:"a"};->right:{->path:"b"}};->build:{->entry:"main.mwy"}"#,
+            ),
+            (
+                "a/mod.mwy",
+                r#"->import:{->value:{->path:"../value"}};->export:{->shared:@"value";->mark:@"./mark.mwy"}"#,
+            ),
+            (
+                "b/mod.mwy",
+                r#"->import:{->data:{->path:"../a/../value"}};->export:{->shared:@"data";->mark:@"./mark.mwy"}"#,
+            ),
+            ("a/mark.mwy", r#"@"debug".print("a")"#),
+            ("b/mark.mwy", r#"@"debug".print("b")"#),
+            (
+                "value/mod.mwy",
+                r#"->export:{m:@"./thing.mwy";->n:m.n;-><Code>:<m.Code>;->inc<(int32)->int32>:m.inc}"#,
+            ),
+            (
+                "value/thing.mwy",
+                r#"@"debug".print("single");->n:4;-><Code>:<int32>;->inc<int32>:(n<int32>){->n+1}"#,
+            ),
+        ],
+    );
+    for profile in ["debug", "release"] {
+        let output = command(&tree.path, &["run", "--profile", profile]);
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(output.stdout, b"single\nb\na\n9\n");
+    }
+}
+
+#[test]
+pub(crate) fn shared_external_file_has_independent_identity_in_each_package() {
+    let shared = r#"->export:{->api:@"shared/source.mwy"}
+        ->import:{->aliases:{->shared:"../shared";->own:"./src"}}"#;
+    let tree = case(
+        "",
+        &[
+            (
+                "app/mod.mwy",
+                r#"->import:{->left:{->path:"../left"};->right:{->path:"../right"}};->build:{->entry:"main.mwy"}"#,
+            ),
+            (
+                "app/main.mwy",
+                r#"r:@"right";l:@"left";@"debug".print(r.api.n+l.api.n)"#,
+            ),
+            ("left/mod.mwy", shared),
+            ("right/mod.mwy", shared),
+            ("left/src/item.mwy", "->n:10"),
+            ("right/src/item.mwy", "->n:20"),
+            (
+                "shared/source.mwy",
+                r#"m:@"own/item.mwy";@"debug".print(m.n);->n:m.n"#,
+            ),
+        ],
+    );
+    let app = tree.path.join("app");
+    for profile in ["debug", "release"] {
+        let output = command(&app, &["run", "--profile", profile]);
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(output.stdout, b"20\n10\n30\n");
+    }
+}
+
+#[test]
+pub(crate) fn transitive_dependencies_obey_root_authority_before_application_checking() {
+    let tree = case(
+        "unknown",
+        &[
+            ("mod.mwy", ROOT),
+            ("lib/mod.lock", "ignored"),
+            (
+                "lib/mod.mwy",
+                r#"->import:{->remote:{->fetch:"https://example.com/lib.git";->tag:"v1"}}"#,
+            ),
+        ],
+    );
+    let manifest = tree.path.join("lib/mod.mwy");
+    rejects(&tree.path, &["check"], "E503", &manifest);
+    fs::write(
+        &manifest,
+        r#"->import:{->back:{->path:".."}};->export:{->back:@"back"}"#,
+    )
+    .unwrap();
+    let error = rejects(&tree.path, &["check"], "E502", &manifest);
+    assert!(error.contains("back") && error.contains("mod.mwy ->"));
+    fs::write(
+        &manifest,
+        r#"->build:{->native:["not-used.a"]};->export:{->api:@"./missing.mwy"}"#,
+    )
+    .unwrap();
+    fs::write(&tree.source, "->0").unwrap();
+    let checked = command(&tree.path, &["check"]);
+    assert!(checked.status.success(), "{checked:?}");
+    assert_eq!(
+        fs::read_to_string(tree.path.join("lib/mod.lock")).unwrap(),
+        "ignored"
+    );
+    assert!(!tree.path.join("mod.lock").exists());
+}

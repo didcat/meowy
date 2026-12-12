@@ -312,18 +312,19 @@ unit tests, 38 selected native tests and Clippy pass. Both profiles
 support path facades with private aliases and public data, types and
 functions. Dependency entry imports use E506. Only selected packages
 contribute native requirements, still gated pending native support.
+All five local package tests and Clippy pass. Diamonds initialize
+once in source order. Two packages using the same external source
+resolve independent aliases and initialize that source separately.
 
 ## Next steps
 
-1. Add native tests for canonical diamonds, sibling order, external
-   alias contexts and root-only lock authority.
-2. Run a declared adjacent `mod.mwy` companion with offline project
+1. Run a declared adjacent `mod.mwy` companion with offline project
    policy in the conformance harness. Preserve standalone isolation
    for every other fixture. Test staging, paths and invocation.
-3. Add source cases for aliases, packages, facade re-exports, lock
+2. Add source cases for aliases, packages, facade re-exports, lock
    errors and manifest validation in both profiles.
-4. Test CLI workflows in both profiles, document the supported scope,
-   refresh coverage and run the repository gate.
+3. Document verified package workflows, refresh coverage and run
+   the full gate before lock reader and store integration.
 
 ## Validation
 
