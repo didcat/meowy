@@ -273,6 +273,15 @@ pub(crate) fn execute(mut options: Options) -> i32 {
             return 1;
         }
     };
+    let manifests = project
+        .as_ref()
+        .map_or(&[][..], |project| project.manifests.as_slice());
+    if let Err(failure) = graph.verify(manifests) {
+        for error in &failure.errors {
+            report_at(opts, &failure.path, &failure.source, error);
+        }
+        return 1;
+    }
     let program = match graph.compile() {
         Ok(program) => program,
         Err(errors) => {
@@ -309,12 +318,7 @@ pub(crate) fn execute(mut options: Options) -> i32 {
             .join(entry.file_stem().unwrap_or_default())
     });
     for path in std::iter::once(&output).chain(opts.ir.iter()) {
-        let sources = graph.files.iter().map(|file| &file.path);
-        for file in sources.chain(graph.additional.keys()).chain(
-            project
-                .iter()
-                .flat_map(|project| project.manifests.iter().map(|manifest| &manifest.path)),
-        ) {
+        for (file, _) in graph.inputs(manifests) {
             if let Err(err) = protect(path, file) {
                 eprintln!("meowy: {err}");
                 return 2;

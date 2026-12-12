@@ -308,13 +308,19 @@ artifacts remain gated. The runner uses offline project mode only for
 an adjacent manifest declared in the fixture. Thirteen project cases
 cover accepted execution and invalid imports and settings.
 
+Exact-byte source and manifest checks now share the protected input
+list. The first artifact hashing consumer pins SHA-256 through
+`sha2` 0.10.9. Cargo resolved the new dependencies offline without
+changing existing versions. The exact descriptor digest, 38 module
+tests, 50 native tests and Clippy pass, including changed source and
+line-ending detection and retained source after verification.
+
 ## Next steps
 
-1. Verify source and manifest snapshots using exact-byte SHA-256.
-   Test changes during discovery and retained bytes after checking.
-2. Read schema 1 locks strictly, then validate package IDs, normalized
-   requests, sorted records, digests and graph consistency. Pin only
-   the SHA-256 and JSON dependencies needed by these checks.
+1. Read schema 1 lock records with pinned JSON support. Test UTF-8,
+   object shapes, unknown fields, duplicate keys and E503 on disk.
+2. Validate package IDs, normalized requests, sorted records, digests
+   and graph consistency against the schema example and invalid locks.
 3. Verify the selected distribution and exact local Git object store.
    Check the whole tree, reject escaping paths and resolve transitive
    requests under the root lock before loading application code.

@@ -1,3 +1,4 @@
+pub(crate) mod artifact;
 pub mod ast;
 pub mod backend;
 pub(crate) mod borrow;

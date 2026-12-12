@@ -20,6 +20,7 @@ path = "src/main.rs"
 
 [dependencies]
 pulldown-cmark = { version = "=0.13.4", default-features = false, features = ["html"] }
+sha2 = "=0.10.9"
 
 [profile.release]
 lto = "thin"

@@ -3,6 +3,7 @@ mod facade;
 mod input;
 mod load;
 mod resolve;
+mod snapshot;
 
 pub(crate) use input::{manifest, read};
 
@@ -102,6 +103,7 @@ impl Graph {
         if manifest.get("export").is_some() {
             let facade =
                 load::Loader::new(entry, Some(packages)).load(&manifest.path, &manifest.source)?;
+            facade.verify(&packages.manifests)?;
             graph.check_facade(facade)?;
         }
         Ok(graph)
