@@ -2,6 +2,7 @@ use crate::ast::{self, ExprKind, Span};
 use crate::check::{Checker, Constant, Frame, Result, Value};
 use crate::diagnostic::Diagnostic;
 use crate::flow::FALSE;
+use crate::foundation::Item;
 use crate::hir::{self, Type};
 
 pub(crate) const MAX_CAPACITY: usize = 65_536;
@@ -25,6 +26,24 @@ impl Checker {
             ExprKind::Group(value) | ExprKind::Unary { value, .. } => self.extent_form(value)?,
             ExprKind::Binary { left, right, .. } => {
                 self.extent_form(left)? && self.extent_form(right)?
+            }
+            ExprKind::Call { callee, args } | ExprKind::Dispatch { callee, args, .. }
+                if matches!(
+                    self.hint_symbol(callee),
+                    Some(Value::Foundation(Item::Bits(_)))
+                ) =>
+            {
+                if let ExprKind::Dispatch { value, .. } = &expr.kind
+                    && !self.extent_form(value)?
+                {
+                    return Ok(false);
+                }
+                for arg in args {
+                    if !self.extent_form(arg)? {
+                        return Ok(false);
+                    }
+                }
+                true
             }
             _ => false,
         })

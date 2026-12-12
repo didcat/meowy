@@ -199,22 +199,21 @@ width hint when the parent has no direct primary.
 
 ## Bit operations in list capacities
 
-`list.rs` rejects ordinary bit calls before constant evaluation. The
-`required_bits_extent` fixture is pinned at B001. Use resolved intrinsic
-identity and ordinary extent inputs, preserving widths, evaluation order,
-work limits and the restrictions on user calls and block arguments.
+The extent form check recognizes resolved bit functions and checks receivers
+and arguments against the ordinary input rules. The unchanged
+`required_bits_extent` fixture passed in both profiles before and after
+promotion. All eight bit tests and 18 tests matching `extent` pass, including
+exact budgets and rejection of effectful inputs. The catalog validates
+580 cases with 20 remaining exceptions.
 
 ## Next steps
 
-1. Extend `extent_form` and exercise direct and aliased calls, dispatch,
-   diagnostics and budget boundaries. Verify the unchanged fixture in both
-   profiles before removing its B001 exception and regenerating coverage.
-2. Add independent source coverage for composition and rejection paths,
+1. Add independent source coverage for composition and rejection paths,
    update `docs/COMPUTED_TYPES.md` and run the repository gate.
 
 ## Validation
 
-The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
+The prior gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
 It passed 4,096 library tests, 925 native tests and 86 Python tests. The
 catalog validates 580 fixtures and 37 reference records. In debug and release,
 559 required cases passed with 21 pinned gaps and zero failures. The integer
