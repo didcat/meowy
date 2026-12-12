@@ -43,15 +43,20 @@ impl Packages {
                     expected.version, expected.digest, current.version, current.digest
                 )));
             }
-            if packages
-                .manifests
-                .iter()
-                .any(|input| !input.imports.remotes.is_empty())
-            {
-                return Err(packages.root_manifest().failure(Diagnostic::unsupported(
-                    "locked Git content verification",
-                    Span::default(),
-                )));
+            for (id, input) in packages.manifests.iter().enumerate() {
+                for (name, remote) in &input.imports.remotes {
+                    let request = file
+                        .lock
+                        .request(&packages.origins[id], name)
+                        .expect("validated local request");
+                    let package = file
+                        .lock
+                        .packages
+                        .binary_search_by(|p| p.id.cmp(&request.package))
+                        .expect("validated remote package");
+                    super::git::check(&file.lock.packages[package], remote.span)
+                        .map_err(|error| input.failure(error))?;
+                }
             }
             packages.lock = Some(file);
         }

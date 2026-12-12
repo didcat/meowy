@@ -315,6 +315,13 @@ origins. Each request uses the declaring package's canonical ID and
 alias. The running distribution version and digest must match.
 Ordinary builds retain the original lock without writing it.
 
+A private bare Git reader uses raw objects, a separate configuration,
+no replacement objects or lazy transport and a 256 MiB read budget.
+Nine project and eight native tests and Clippy passed with isolated
+repositories. Three object tests and Clippy also pass after
+distinguishing malformed protocol output (B002) from absent objects
+(E501). Verified commits still need whole-tree checks.
+
 ## Bootstrap distribution
 
 [Offline assembly](../tools/README.md#offline-bootstrap-bundle) uses a
@@ -337,9 +344,9 @@ remain open.
 
 ## Next steps
 
-1. Read exact Git objects in isolation. Check regular-file modes,
-   UTF-8, raw blob bytes, missing objects, gitlinks and symlinks.
-   Verify the whole-tree digest with independent test vectors.
+1. Traverse raw Git trees. Check file modes, UTF-8, gitlinks,
+   symlinks and duplicate paths. Compare SHA-256 against independent
+   vectors and report E504 for a mismatched lock digest.
 2. Load remote packages from verified snapshots. Keep relative
    imports, aliases and path subpackages inside their repository.
    Check transitive root selections, sharing and distinct revisions.

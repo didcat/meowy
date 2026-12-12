@@ -1,3 +1,4 @@
+mod git;
 mod packages;
 mod selection;
 pub(crate) use packages::Packages;
