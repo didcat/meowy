@@ -66,6 +66,32 @@ pub(crate) fn inline_generic_hints_follow_only_the_selected_primary_argument() {
 }
 
 #[test]
+pub(crate) fn inline_generic_calls_follow_declaration_scope_and_the_result_binder() {
+    for source in [
+        "f<uint8>:(){->7};x:1+{f<:T>:(v<T>){->v};->f(2)};y<int32>:x",
+        "f<uint8>:(){->7};x:1+{f<:T>:(v<T>){->v};n<uint16>:2;->f(n)};y<uint16>:x",
+        "f<:T>:(v<T>){->v};x:1+{->f<uint8>(2)};y<uint8>:x",
+        "f<:T>:(v<T>){->v};n<uint8>:7;x:1+{->f(n)};y<uint8>:x",
+        "f<:T>:(v<T>){->v};n<uint8>:7;x:1+{g:f;->n.(g)};y<uint8>:x",
+        "<N>:<uint16>;f<:T><N>:(x<T>,y<N>){->y};r:1+{<N>:<int8>;->f(false,2)};v<uint16>:r",
+        "pick<:K,:V><V>:(x<K>,y<V>){->y};x:1+{<A<:T>>:<T>;->pick<boolean,A<uint8>>(true,4)};u<uint8>:x",
+        "first<:T>:(a<T>,b<T>){->a};x:1+{n<uint8>:2;->first(3,n)};v<uint8>:x",
+        "second<:A,:B><B>:(a<A>,b<B>){->b};p<int16>:1;q<float32>:1.0;x:2.0+{->p.(second,q)};v<float32>:x",
+    ] {
+        accepts(source);
+    }
+    for (body, code) in [
+        ("x:256+{->id<uint8>(2)}", "E216"),
+        ("x:256+{->id<uint8,int16>(2)}", "E212"),
+        ("x:256+{->id<uint8>(2,3)}", "E212"),
+        ("x:256+{->id<Missing>(2)}", "E202"),
+        ("x:256+{->id<({bad:1/0;-><uint8>})>(2)}", "E107"),
+    ] {
+        rejects(&format!("id<:T>:(v<T>){{->v}};{body}"), code);
+    }
+}
+
+#[test]
 pub(crate) fn inline_right_primary_hints_preserve_default_and_explicit_types() {
     accepts("result:20+{->7;->tag:false};check<int32>:result");
     accepts("n<int8>:4;result:20+{n:7;->n;->tag:false};check<int32>:result");

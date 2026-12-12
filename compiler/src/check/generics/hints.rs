@@ -1,4 +1,5 @@
 use super::{Binder, Spec, TypeExpr, TypeKind};
+use crate::ast::Param;
 use crate::hir::Type;
 
 #[derive(Clone)]
@@ -11,6 +12,74 @@ pub(in crate::check) struct TypeHint {
 enum Source {
     Argument(usize),
     Known(Type),
+}
+
+#[derive(Clone)]
+pub(in crate::check) struct CallHint {
+    result: TypeHint,
+    params: usize,
+    inputs: Vec<usize>,
+}
+
+impl CallHint {
+    pub(in crate::check) fn new(
+        binders: &[Binder],
+        params: &[Param],
+        ty: Option<&TypeExpr>,
+        lookup: impl Fn(&str) -> Option<TypeHint>,
+    ) -> Option<Self> {
+        let result = match ty {
+            Some(ty) => TypeHint::resolve(binders, ty, lookup)?,
+            None if binders.len() == 1 => TypeHint {
+                arity: 1,
+                source: Source::Argument(0),
+            },
+            None => return None,
+        };
+        let mut inputs = Vec::new();
+        if let Source::Argument(index) = result.source {
+            for (position, param) in params.iter().enumerate() {
+                if let TypeKind::Name(name) = &param.ty.kind
+                    && *name == binders[index].name
+                {
+                    inputs.push(position);
+                }
+            }
+        }
+        Some(Self {
+            result,
+            params: params.len(),
+            inputs,
+        })
+    }
+
+    pub(in crate::check) fn primary(
+        &self,
+        args: usize,
+        types: Option<&[TypeExpr]>,
+        explicit: impl Fn(&TypeExpr) -> Option<Type>,
+        inferred: impl Fn(usize) -> Option<Type>,
+    ) -> Option<Type> {
+        if self.params != args || types.is_some_and(|types| self.result.arity != types.len()) {
+            return None;
+        }
+        match &self.result.source {
+            Source::Known(ty) => Some(ty.clone()),
+            Source::Argument(index) => {
+                if let Some(types) = types {
+                    return explicit(&types[*index]);
+                }
+                let mut result = None;
+                for ty in self.inputs.iter().copied().filter_map(inferred) {
+                    if result.as_ref().is_some_and(|prior| prior != &ty) {
+                        return None;
+                    }
+                    result = Some(ty);
+                }
+                result
+            }
+        }
+    }
 }
 
 impl TypeHint {

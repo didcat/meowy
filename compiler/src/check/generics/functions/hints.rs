@@ -1,7 +1,18 @@
-use super::{Checker, Diagnostic, ExprKind, Pattern, Result, Span, Type, TypeExpr, Value};
+use super::{
+    Checker, Diagnostic, ExprKind, Function, Pattern, Result, Span, Type, TypeExpr, Value,
+};
 use crate::ast::Expr;
+use crate::check::generics::{CallHint, TypeHint};
 use crate::check::type_values::Work;
 use crate::hir::Field;
+
+impl Function {
+    pub(in crate::check) fn inline_hint(&self) -> Option<CallHint> {
+        CallHint::new(&self.binders, &self.params, self.result.as_ref(), |name| {
+            TypeHint::from_spec(self.signature.types.get(name)?)
+        })
+    }
+}
 
 impl Checker {
     pub(in crate::check) fn extent_hint(&self, expr: &Expr) -> Result<usize> {

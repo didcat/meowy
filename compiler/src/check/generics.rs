@@ -9,7 +9,7 @@ mod functions;
 mod hints;
 
 pub(super) use functions::Function;
-pub(super) use hints::TypeHint;
+pub(super) use hints::{CallHint, TypeHint};
 
 pub(crate) struct Alias {
     pub(super) params: Vec<Binder>,

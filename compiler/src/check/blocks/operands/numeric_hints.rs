@@ -1,5 +1,8 @@
 use crate::ast::{self, ExprKind, StmtKind};
-use crate::check::{Checker, Value, generics::TypeHint};
+use crate::check::{
+    Checker, Value,
+    generics::{CallHint, TypeHint},
+};
 use crate::foundation::{BitOp, Item, Module};
 use crate::hir::Type;
 use std::collections::BTreeMap;
@@ -10,6 +13,7 @@ enum Hint {
     Module(Module),
     Bit(BitOp),
     Function(Type),
+    Template(CallHint),
 }
 
 impl Checker {
@@ -86,6 +90,21 @@ impl Checker {
                 StmtKind::Forward { name, .. } => {
                     values.insert(name.as_str(), None);
                 }
+                StmtKind::GenericFunction {
+                    name,
+                    binders,
+                    value,
+                    ty,
+                    ..
+                } => {
+                    let ExprKind::Function { params, .. } = &value.kind else {
+                        return None;
+                    };
+                    let hint = CallHint::new(binders, params, ty.as_ref(), |name| {
+                        self.inline_named_type(name, &types)
+                    });
+                    values.insert(name.as_str(), hint.map(Hint::Template));
+                }
                 StmtKind::TypeAlias {
                     name, params, ty, ..
                 } => {
@@ -140,17 +159,23 @@ impl Checker {
         expr: &ast::TypeExpr,
         types: &BTreeMap<&str, Option<TypeHint>>,
     ) -> Option<TypeHint> {
-        TypeHint::resolve(params, expr, |name| {
-            if let Some(hint) = types.get(name) {
-                return hint.clone();
-            }
-            let spec = self
-                .scopes
-                .iter()
-                .rev()
-                .find_map(|scope| scope.types.get(name))?;
-            TypeHint::from_spec(spec)
-        })
+        TypeHint::resolve(params, expr, |name| self.inline_named_type(name, types))
+    }
+
+    pub(self) fn inline_named_type(
+        &self,
+        name: &str,
+        types: &BTreeMap<&str, Option<TypeHint>>,
+    ) -> Option<TypeHint> {
+        if let Some(hint) = types.get(name) {
+            return hint.clone();
+        }
+        let spec = self
+            .scopes
+            .iter()
+            .rev()
+            .find_map(|scope| scope.types.get(name))?;
+        TypeHint::from_spec(spec)
     }
 
     pub(self) fn inline_value_hint(
@@ -210,16 +235,40 @@ impl Checker {
                     .map(|field| field.ty)
             }
             ExprKind::Call { callee, args } | ExprKind::Dispatch { callee, args, .. } => {
-                let op = match self.inline_hint(callee, values, types)? {
-                    Hint::Bit(op) => op,
-                    Hint::Function(ty) => return Some(Hint::Data(ty)),
-                    _ => return None,
-                };
                 let receiver = match &expr.kind {
                     ExprKind::Dispatch { value, .. } => Some(value.as_ref()),
                     _ => None,
                 };
-                if args.len() + usize::from(receiver.is_some()) != op.arity() {
+                let (callee, explicit) = match &callee.kind {
+                    ExprKind::Specialize { value, types } => {
+                        (value.as_ref(), Some(types.as_slice()))
+                    }
+                    _ => (callee.as_ref(), None),
+                };
+                let count = args.len() + usize::from(receiver.is_some());
+                let op = match self.inline_hint(callee, values, types)? {
+                    Hint::Template(template) => {
+                        let inputs = receiver.into_iter().chain(args);
+                        return template
+                            .primary(
+                                count,
+                                explicit,
+                                |arg| self.inline_type_hint(&[], arg, types)?.data(),
+                                |index| {
+                                    self.inline_value_hint(
+                                        inputs.clone().nth(index)?,
+                                        values,
+                                        types,
+                                    )
+                                },
+                            )
+                            .map(Hint::Data);
+                    }
+                    Hint::Bit(op) if explicit.is_none() => op,
+                    Hint::Function(ty) if explicit.is_none() => return Some(Hint::Data(ty)),
+                    _ => return None,
+                };
+                if count != op.arity() {
                     return None;
                 }
 
@@ -245,6 +294,7 @@ impl Checker {
                     Value::Module(module) => return Some(Hint::Module(module)),
                     Value::Foundation(Item::Bits(op)) => return Some(Hint::Bit(op)),
                     Value::Function { result, .. } => return result.map(Hint::Function),
+                    Value::Generic(function) => return function.inline_hint().map(Hint::Template),
                     value => value.data_type(),
                 }
             }
