@@ -168,4 +168,7 @@ mod division;
 mod multiplication;
 
 #[cfg(test)]
+mod remainder;
+
+#[cfg(test)]
 mod subtraction;

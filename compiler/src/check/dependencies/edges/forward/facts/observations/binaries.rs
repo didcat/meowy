@@ -91,6 +91,7 @@ impl Checker {
                         "-" => "integer-subtraction",
                         "*" => "integer-multiplication",
                         "/" => "integer-division",
+                        "%" => "integer-remainder",
                         _ if op.plan.equality => "scalar-equality",
                         _ => "scalar-ordering",
                     }

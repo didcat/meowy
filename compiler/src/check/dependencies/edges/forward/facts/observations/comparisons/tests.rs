@@ -87,6 +87,11 @@ pub(crate) fn checked_division_observations_require_the_checked_completion_edge(
     check_completion_edge("f:(n<int8>){n/2}");
 }
 
+#[test]
+pub(crate) fn checked_remainder_observations_require_the_checked_completion_edge() {
+    check_completion_edge("f:(n<int8>){n%3}");
+}
+
 fn check_completion_edge(source: &str) {
     for (operation, result, route) in [
         (true, false, Route::Checked),

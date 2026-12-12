@@ -130,11 +130,13 @@ The domain transfer now uses checked host remainders and the existing
 declared-width filter. An interval operand reuses the validated result bounds.
 All 13 arithmetic domain tests and formatting passed.
 
+Direct remainder now enters the checked observation and snapshot path. All 665
+scalar fact tests, formatting and Clippy passed. The tests cover saved operands,
+signed minimum, zero divisors, incomplete histories and atomic publication.
+
 ## Next steps
 
-1. Qualify and commit direct `%` in `effects/binaries.rs` and binary snapshots.
-   Verify saved operands, checked completion, incomplete histories and budgets.
-2. Verify and commit the required P002 and E107 fixtures in both profiles, with
+1. Verify and commit the required P002 and E107 fixtures in both profiles, with
    updated coverage and documentation. Run `make test` and update the handoffs.
 
 ## Validation
