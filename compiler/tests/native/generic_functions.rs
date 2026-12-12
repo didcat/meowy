@@ -170,9 +170,13 @@ debug : @"debug"
 debug.print(compose(&a, &b, 3))
 debug.print(compose(&b, &a, 3))
 debug.print(compose(&a, &b, 7))
+debug.print(compose<Unary>(&b, &a, 4))
+run <:F : c.CallOnce<Unary>><int32> : (f <F>) { -> f(7) }
+debug.print(run<Unary>(increment))
+debug.print(run<(int32) -> int32>(double))
 "#,
     )
-    .runs(b"7\n8\n15\n");
+    .runs(b"7\n8\n15\n10\n8\n14\n");
 }
 
 #[test]

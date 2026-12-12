@@ -414,7 +414,7 @@ impl Checker {
         let value = if let ExprKind::Specialize { value, types } = &callee.kind
             && let Some(Value::Generic(function)) = self.hint_symbol(value)
         {
-            self.explicit_instance(&function, types, args.len(), span)?
+            self.explicit_instance(&function, types, &mut args, span)?
         } else {
             let symbol = self.symbol(callee)?.ok_or_else(|| {
                 Diagnostic::unsupported("indirect calls and callable fields", callee.span)

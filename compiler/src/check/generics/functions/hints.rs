@@ -34,6 +34,7 @@ impl Checker {
         &mut self,
         function: &Function,
         args: &[TypeExpr],
+        values: &[&Expr],
     ) -> Option<Vec<Argument>> {
         let docs = self.documentation.take();
         let saved = self.type_work.replace(Work {
@@ -41,15 +42,7 @@ impl Checker {
             hint: true,
             ..Work::default()
         });
-        let types = args
-            .iter()
-            .enumerate()
-            .map(|(index, arg)| {
-                self.explicit_argument(function, index, arg)
-                    .ok()
-                    .map(Argument::Data)
-            })
-            .collect();
+        let types = self.explicit_arguments(function, args, values).ok();
         self.type_work = saved;
         self.documentation = docs;
         types
@@ -80,13 +73,13 @@ impl Checker {
         if args.len() + usize::from(receiver.is_some()) != function.params.len() {
             return None;
         }
+        let args = receiver.into_iter().chain(args).collect::<Vec<_>>();
         let types = if let Some(explicit) = explicit {
             if explicit.len() != function.binders.len() {
                 return None;
             }
-            self.argument_hints(&function, explicit)?
+            self.argument_hints(&function, explicit, &args)?
         } else {
-            let args = receiver.into_iter().chain(args).collect::<Vec<_>>();
             self.infer_arguments(&function, &args, span, None).ok()?
         };
         function.signature.result.as_ref()?.hint(

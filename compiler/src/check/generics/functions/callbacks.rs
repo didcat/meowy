@@ -77,6 +77,7 @@ impl Checker {
         position: usize,
         expected: Option<ReferenceMode>,
         input: &Expr,
+        explicit: bool,
     ) -> Result<Argument> {
         let mut expr = input;
         while let ExprKind::Group(inner) = &expr.kind {
@@ -112,7 +113,7 @@ impl Checker {
             }
             Some(value) if value.data_type().is_some() => {
                 return Err(Self::error(
-                    "E210",
+                    if explicit { "E212" } else { "E210" },
                     format!(
                         "argument for `{}` lacks the required callable capability",
                         binder.name
@@ -122,7 +123,7 @@ impl Checker {
             }
             _ if self.scalar_literal(target) => {
                 return Err(Self::error(
-                    "E210",
+                    if explicit { "E212" } else { "E210" },
                     format!(
                         "literal cannot satisfy the callable requirement on `{}`",
                         binder.name
@@ -147,14 +148,22 @@ impl Checker {
         for ty in params.iter().chain(std::iter::once(&result)) {
             crate::borrow_contract::type_weight(ty, &mut self.flow, input.span)?;
         }
-        if erased {
+        if explicit {
+            if !erased && (mode.is_some() || self.environments.contains_key(&id)) {
+                return Err(Self::error(
+                    "E212",
+                    "a borrowed item or closure cannot convert to the required pointer",
+                    input.span,
+                ));
+            }
+        } else if erased {
             Self::require_pointer(binder, bounds, &params, &result, input.span)?;
         } else {
             Self::require_signature(binder, bounds, &params, &result, input.span)?;
         }
         Ok(Argument::Callable {
             targets: BTreeMap::from([(position, id)]),
-            erased,
+            erased: erased || explicit,
             params,
             result,
         })
@@ -316,6 +325,36 @@ compose(&pointer, 9, &second)
         }
         for args in ["&id,7,&inc", "&id,7,&pointer"] {
             rejects(&format!("{source}compose({args})"), "E212");
+        }
+    }
+
+    #[test]
+    pub(crate) fn explicit_signatures_check_both_the_requirement_and_the_supplied_value() {
+        let prefix = format!(
+            r#"{PREFIX}
+<Unary> : <(int32) -> int32>
+invoke <:F : c.CallOnce<Unary>><int32> : (f <F>) {{ -> f(7) }}
+pure <:F : c.Call<Unary> & c.Pure><int32> : (f <&F>) {{ -> f(7) }}
+"#
+        );
+        for body in [
+            "invoke<Unary>(inc)",
+            "invoke<(int32)->int32>(pointer)",
+            "apply<Unary>(&pointer,1)",
+            "<Result>:apply<Unary>(&pointer,1/0)<>;n<Result>:7",
+            "echo<:F:c.Call<Unary>,:T><T>:(f<&F>,x<T>){f(7);->x};n:echo<Unary,uint8>(&pointer,255);v<uint8>:n",
+        ] {
+            crate::compile(&format!("{prefix}{body}")).unwrap();
+        }
+        for (body, code) in [
+            ("invoke<(uint8)->int32>(inc)", "E210"),
+            ("other<int32>:(n<int8>){->7};invoke<Unary>(other)", "E212"),
+            ("x:3;invoke<Unary>(x)", "E212"),
+            ("n:2;add:(x<int32>){->x+n};invoke<Unary>(add)", "E212"),
+            ("pure<Unary>(&pointer)", "E210"),
+            ("apply<Unary>(&pointer,1,2)", "E212"),
+        ] {
+            rejects(&format!("{prefix}{body}"), code);
         }
     }
 

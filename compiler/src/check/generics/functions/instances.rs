@@ -14,65 +14,88 @@ impl Function {
 }
 
 impl Checker {
-    pub(super) fn explicit_argument(
+    pub(super) fn explicit_arguments(
         &mut self,
         function: &Function,
-        index: usize,
-        arg: &TypeExpr,
-    ) -> Result<Type> {
-        let spec = self.source_spec(arg, true)?;
-        match &spec {
-            Spec::Data(ty) => function.check_argument(index, ty, arg.span)?,
-            Spec::Function { params, result } => Self::require_pointer(
-                &function.binders[index],
-                &function.signature.bounds[index],
-                params,
-                result,
-                arg.span,
-            )?,
-            Spec::Capability(_) => {
+        types: &[TypeExpr],
+        values: &[&crate::ast::Expr],
+    ) -> Result<Vec<Argument>> {
+        let mut arguments = Vec::new();
+        for (index, ty) in types.iter().enumerate() {
+            let spec = self.source_spec(ty, true)?;
+            let argument = match spec {
+                Spec::Function { params, result } => {
+                    Self::require_pointer(
+                        &function.binders[index],
+                        &function.signature.bounds[index],
+                        &params,
+                        &result,
+                        ty.span,
+                    )?;
+                    Argument::Callable {
+                        targets: Default::default(),
+                        erased: true,
+                        params,
+                        result,
+                    }
+                }
+                Spec::Capability(_) => {
+                    return Err(Self::error(
+                        "E212",
+                        "expected a type argument, found a capability",
+                        ty.span,
+                    ));
+                }
+                spec => {
+                    if let Spec::Data(data) = &spec {
+                        function.check_argument(index, data, ty.span)?;
+                    }
+                    Argument::Data(self.spec_type(spec, ty.span)?)
+                }
+            };
+            arguments.push(argument);
+        }
+        for (position, (pattern, value)) in function.signature.params.iter().zip(values).enumerate()
+        {
+            let Some((slot, mode)) = function.callback(pattern) else {
+                continue;
+            };
+            let actual = self.callback_argument(function, slot, position, mode, value, true)?;
+            if !arguments[slot].combine(actual) {
                 return Err(Self::error(
                     "E212",
-                    "expected a type argument, found a capability",
-                    arg.span,
+                    "callback does not match the explicit function type",
+                    value.span,
                 ));
             }
-            _ => (),
         }
-        self.spec_type(spec, arg.span)
+        Ok(arguments)
     }
 
     pub(in crate::check) fn explicit_instance(
         &mut self,
         function: &Function,
-        args: &[TypeExpr],
-        arity: usize,
+        types: &[TypeExpr],
+        args: &mut Vec<&crate::ast::Expr>,
         span: Span,
     ) -> Result<Value> {
-        if function.binders.len() != args.len() || function.params.len() != arity {
+        if function.binders.len() != types.len() || function.params.len() != args.len() {
             return Err(Self::error(
                 "E212",
                 format!(
-                    "`{}` expects {} type arguments and {} value arguments, found {} and {arity}",
+                    "`{}` expects {} type arguments and {} value arguments, found {} and {}",
                     function.name,
                     function.binders.len(),
                     function.params.len(),
+                    types.len(),
                     args.len()
                 ),
                 span,
             ));
         }
         self.construction_root(span, |checker| {
-            let types = args
-                .iter()
-                .enumerate()
-                .map(|(index, arg)| {
-                    checker
-                        .explicit_argument(function, index, arg)
-                        .map(Argument::Data)
-                })
-                .collect::<Result<_>>()?;
-            checker.generic_instance(function, types, span)
+            let arguments = checker.explicit_arguments(function, types, args)?;
+            checker.apply_arguments(function, args, arguments, span)
         })
     }
 

@@ -20,6 +20,16 @@ impl Checker {
         inputs: &mut Vec<Input>,
     ) -> Result<Value> {
         let types = self.infer_arguments(function, args, span, Some(inputs))?;
+        self.apply_arguments(function, args, types, span)
+    }
+
+    pub(super) fn apply_arguments(
+        &mut self,
+        function: &Function,
+        args: &mut Vec<&Expr>,
+        types: Vec<Argument>,
+        span: Span,
+    ) -> Result<Value> {
         let mut runtime = 0;
         for (index, param) in function.signature.params.iter().enumerate() {
             let Some((slot, _)) = function.callback(param) else {
@@ -72,7 +82,7 @@ impl Checker {
         let mut unavailable = None;
         for (index, (param, arg)) in function.signature.params.iter().zip(args).enumerate() {
             if let Some((slot, mode)) = function.callback(param) {
-                let ty = self.callback_argument(function, slot, index, mode, arg)?;
+                let ty = self.callback_argument(function, slot, index, mode, arg, false)?;
                 if let Some(choice) = &mut choices[slot] {
                     if choice.ty.combine(ty) {
                         continue;

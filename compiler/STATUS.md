@@ -295,14 +295,17 @@ The six capture, three purity and seven native generic tests and Clippy
 pass. Inference matches erased pointers by signature and keeps each
 position's target in the cache key. All 44 generic, six capture and
 eight native generic tests and Clippy pass, including reversed pointer
-order and conflicts between uncoerced items. Explicit pointers hit B001.
+order and conflicts between uncoerced items. Explicit pointer arguments
+share inferred call binding. Both profiles accept known typed pointers
+and by-value item conversions, reject incompatible bounds with E210
+and incompatible arguments with E212. All 45 generic, three purity,
+six capture and eight native generic tests and Clippy pass.
 
 ## Next steps
 
-1. Check full explicit pointer arguments and preserve erasure, purity and
-   capture restrictions. Exercise typed aliases and direct items.
-2. Add required source cases and documentation, regenerate coverage and
-   run the complete repository gate.
+1. Require source cases for snapshot identity, callback order, transitive
+   effects and pointer erasure. Regenerate coverage and exercise both profiles.
+2. Update compiler examples and run the complete repository gate.
 
 ## Validation
 
