@@ -2,6 +2,7 @@ mod custom;
 mod imports;
 mod policy;
 mod rules;
+pub(crate) mod source;
 mod style;
 mod tools;
 

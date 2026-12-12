@@ -42,14 +42,25 @@ pub(super) fn validate(fields: &Fields) -> Result<()> {
         let source = package
             .get("fetch")
             .ok_or_else(|| invalid(format!("missing {path}.path or {path}.fetch"), value.span))?;
-        source.text(&format!("{path}.fetch"))?;
+        if super::source::fetch(source.text(&format!("{path}.fetch"))?).is_none() {
+            return Err(invalid(
+                format!("invalid Git HTTPS source at {path}.fetch"),
+                source.span,
+            ));
+        }
         let mut selectors = 0;
         for (key, node) in package {
             match key.as_str() {
                 "fetch" => {}
                 "hash" | "tag" | "ref" => {
                     selectors += 1;
-                    node.text(&format!("{path}.{key}"))?;
+                    if super::source::selector(key, node.text(&format!("{path}.{key}"))?).is_none()
+                    {
+                        return Err(invalid(
+                            format!("invalid Git selector at {path}.{key}"),
+                            node.span,
+                        ));
+                    }
                 }
                 _ => return Err(invalid(format!("unknown field {path}.{key}"), node.span)),
             }
