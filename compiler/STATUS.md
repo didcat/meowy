@@ -244,8 +244,8 @@ jumps remain open.
 retain ordered binders, symbolic documentation and definition-site types.
 Substitution evaluates caller arguments in order and shares the enclosing
 type budget. Six required cases cover nested records, nullable arguments,
-explicit exports, facade initialization, E203, E207 and E212. Constraint
-checking and arbitrary computed bodies remain open.
+explicit exports, facade initialization, E203, E207 and E212. Arbitrary
+computed bodies remain open.
 
 ## Generic functions
 
@@ -259,64 +259,52 @@ generic bodies and constrained callbacks remain open.
 
 ## Generic capabilities
 
-Qualify `memory.Copy`, `tasks.Send` and `tasks.Sync` for structural
-aliases and direct functions. Resolve every requirement lexically before
-specialization. Reject absent evidence with E210, including erased
-arguments, and preserve ordinary borrow rules. This covers capability
-checks only. Source task execution and callable constraints remain open.
-The parser retains bound order and individual byte spans. Import
-discovery visits nested signatures. All 47 parser tests, 35 module
-tests and Clippy pass. Both profiles report E004 for `&&` and the
-three pinned callback cases retain their exact B001 blockers.
-Task-module imports and aliases have compile-time identities and no
-runtime storage. All 38 identity tests, 35 module tests and Clippy pass.
-Task operations such as `checkpoint` still report B001.
-Capability identities survive local and exported aliases. Five name,
-203 type-value and 38 identity tests and Clippy pass. Both profiles
-execute a two-file alias example, reject shadowed module members with
-E202 and reject capability storage with E207.
-Aliases check concrete and symbolic arguments separately, including
-record primaries, exclusive references, nested and erased parameters.
-All 31 generic tests, seven generic parser tests and Clippy pass. Both
-profiles execute the constrained record and diagnose missing Copy and
-Send with E210. Missing imports give E201 on aliases and functions.
-Direct functions check explicit and inferred requirements before
-specialization. Exclusive arguments retain their type and can reborrow
-as shared. The 33 generic, seven parser and 14 reference tests and
-Clippy pass. Symbolic projections check the selected field or referent
-for Copy. Both profiles execute `copy`, four-parameter `copy_key` and
-repeated exclusive scalar reads. Live and expired borrows retain E302
-and E303. Exclusive arguments with aggregate results remain B001.
-Four symbolic body tests, three native function tests and Clippy pass.
-The generated API page retains declared capability spellings in the
-template and its binder sections. The 33 documentation and 35 generic
-library tests, 12 native documentation tests and Clippy pass.
-The 624-case catalog and links validate. Eight required cases pass in
-both profiles for projected keys, duplicate reads, escaping references,
-erased parameters and structural transfer requirements.
-The [constrained key example](docs/COMPUTED_TYPES.md#copying-and-transfer-constraints)
-prints `7` in debug and release. Local links pass.
+[Copying and transfer constraints](docs/COMPUTED_TYPES.md#copying-and-transfer-constraints)
+resolve through lexical names and aliases. Both direct functions and
+aliases check every binder, including erased and nested arguments.
+Borrowed field reads check the selected constituent. Lifetime checks
+remain active after copying. Partial moves and exclusive parameters
+combined with aggregate results remain open. Task execution is separate.
+
+## Callable constraints
+
+Support direct generic callbacks with checked signatures, retained
+function-item identity and effect checks. Require the existing source
+outcomes for `pure_item`, `erased_purity` and `capturing_callable` in
+both profiles. These cases currently have the same B001 blocker.
 
 ## Next steps
 
-1. Run the repository gate and inspect the complete conformance result.
-2. Review callable constraint signatures, item identity and purity for
-   `pure_item`, `erased_purity` and `capturing_callable`.
+1. Preserve immutable function-pointer coercions separately from item
+   aliases in the checker. Check signature equality, calls and exports.
+2. Derive purity from checked effects and direct call edges, including
+   recursive groups. Distinguish local writes, caller writes, debug
+   effects and calls through erased pointers.
+3. Resolve callable and purity requirements lexically. Check symbolic
+   callback invocations before specialization and report E210 for
+   missing capabilities.
+4. Specialize known callback arguments without losing item identity or
+   argument order. Check native output, effect rejection and the exact
+   fixtures before changing any exception.
+5. Add immutable scalar capture environments with creation-time copies.
+   Exercise shadowing, snapshots, scope and call behavior.
+6. Check generated signatures, update required cases and documentation,
+   regenerate coverage and run the repository gate.
 
 ## Validation
 
-The direct generic function gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,168 library tests, 935 native tests and 86 Python tests. The
-catalog validates 616 fixtures and 37 reference records. In debug and release,
-601 required cases passed with 15 pinned gaps and zero failures. The integer
+The structural capability gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
+It passed 4,181 library tests, 937 native tests and 86 Python tests. The
+catalog validates 624 fixtures and 37 reference records. In debug and release,
+609 required cases passed with 15 pinned gaps and zero failures. The integer
 guard proof queries are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
 unary scalar analysis, binary bitwise analysis, direct and projected checked
 integer arithmetic, inline primary width inference, bit calls in list
 capacities, integer shifts, type constructors, direct helper effect
-diagnostics, helper control scopes, structural aliases and direct generic
-functions await human review.
+diagnostics, helper control scopes, structural aliases, direct generic
+functions and structural capabilities await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
