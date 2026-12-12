@@ -278,21 +278,23 @@ changes report E207 and a live returned borrow still gives E302.
 The 19 entry, 22 export, 19 function and four native export tests and
 Clippy pass. The known target still permits a direct call. Mutable
 pointer storage and dynamic selection remain unsupported.
+Purity requirements are checked after function bodies and forward groups.
+Effects propagate through direct call edges. Three seeded graph tests,
+19 function tests and Clippy pass, including direct, aliased and
+reborrowed parameter writes. Unresolved writes stay B001. Source
+constraints do not yet register requirements.
 
 ## Next steps
 
-1. Derive purity from checked effects and direct call edges, including
-   recursive groups. Distinguish local writes, caller writes, debug
-   effects and calls through erased pointers.
-2. Resolve callable and purity requirements lexically. Check symbolic
+1. Resolve callable and purity requirements lexically. Check symbolic
    callback invocations before specialization and report E210 for
    missing capabilities.
-3. Specialize known callback arguments without losing item identity or
+2. Specialize known callback arguments without losing item identity or
    argument order. Check native output, effect rejection and the exact
    fixtures before changing any exception.
-4. Add immutable scalar capture environments with creation-time copies.
+3. Add immutable scalar capture environments with creation-time copies.
    Exercise shadowing, snapshots, scope and call behavior.
-5. Check generated signatures, update required cases and documentation,
+4. Check generated signatures, update required cases and documentation,
    regenerate coverage and run the repository gate.
 
 ## Validation

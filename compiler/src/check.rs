@@ -14,6 +14,7 @@ mod literals;
 mod mutation;
 mod names;
 mod numbers;
+mod purity;
 mod queries;
 mod references;
 mod refinement;
@@ -188,6 +189,7 @@ pub(crate) struct Checker {
     pub(crate) owner: usize,
     pub(crate) calls: usize,
     pub(self) erased_calls: BTreeSet<hir::CallId>,
+    pub(self) purity: Vec<purity::Requirement>,
     pub(crate) invocations: BTreeMap<hir::CallId, dependencies::Invocation>,
     pub(crate) invocation_edges: usize,
     pub(crate) indices: BTreeMap<hir::PointId, dependencies::Index>,
@@ -303,6 +305,7 @@ pub(crate) fn check_imports(
     checker.file_docs = file_docs;
     match checker.block(block, None, None) {
         Ok(body) => {
+            checker.check_purity().map_err(|error| vec![error])?;
             let program = hir::Program {
                 body,
                 functions: std::mem::take(&mut checker.functions)
@@ -414,6 +417,7 @@ impl Checker {
             owner: 0,
             calls: 0,
             erased_calls: BTreeSet::new(),
+            purity: Vec::new(),
             invocations: BTreeMap::new(),
             invocation_edges: 0,
             indices: BTreeMap::new(),
