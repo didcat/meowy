@@ -261,7 +261,7 @@ pub(crate) fn execute(mut options: Options) -> i32 {
         return crate::documentation::execute(opts, source, &entry);
     }
     let graph = match &project {
-        Some(input) => crate::modules::Graph::project(&entry, source, input),
+        Some(input) => crate::modules::Graph::project(&entry, source, input.root()),
         None => crate::modules::Graph::load(&entry, source),
     };
     let graph = match graph {
@@ -296,7 +296,7 @@ pub(crate) fn execute(mut options: Options) -> i32 {
     let output = opts.output.clone().unwrap_or_else(|| {
         project
             .as_ref()
-            .map(|manifest| manifest.root())
+            .map(|project| project.root().root())
             .or_else(|| entry.parent())
             .unwrap_or(Path::new("."))
             .join("build")
@@ -310,10 +310,11 @@ pub(crate) fn execute(mut options: Options) -> i32 {
     });
     for path in std::iter::once(&output).chain(opts.ir.iter()) {
         let sources = graph.files.iter().map(|file| &file.path);
-        for file in sources
-            .chain(graph.additional.keys())
-            .chain(project.iter().map(|manifest| &manifest.path))
-        {
+        for file in sources.chain(graph.additional.keys()).chain(
+            project
+                .iter()
+                .flat_map(|project| project.manifests.iter().map(|manifest| &manifest.path)),
+        ) {
             if let Err(err) = protect(path, file) {
                 eprintln!("meowy: {err}");
                 return 2;

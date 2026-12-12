@@ -1,3 +1,6 @@
+mod packages;
+pub(crate) use packages::Packages;
+
 use crate::check::Result;
 use crate::check::manifest::{self, Fields, Kind, Node};
 use crate::diagnostic::Diagnostic;

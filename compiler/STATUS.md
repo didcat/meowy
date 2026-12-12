@@ -302,14 +302,20 @@ on embedded record types in `composition`. The next scope is canonical
 path dependencies with root lock authority, shared diamond identities
 and separate contexts for external alias sources.
 
+Local manifests now expand in declaration order under package and
+edge budgets. The loader retains directory identities and ignores
+dependency locks. Five project unit tests, 13 native tests and Clippy
+pass, covering canonical diamonds, cycles, missing manifests, depth
+exhaustion and unlocked transitive requirements. Entering a dependency
+facade is still gated.
+
 ## Next steps
 
-1. Expand local package declarations in `project` by canonical
-   directory. Test dependency locks, missing declarations, diamonds,
-   cycles and budgets before loading source.
-2. Pass package context through the module loader. Resolve each bare
-   package through its own facade, reject declared entry imports and
-   share module instances only within one package.
+1. Pass package context through the module loader. Resolve bare
+   dependencies to their own facades, keep private aliases local
+   and reject imports of dependency entries with E506.
+2. Exercise shared diamonds and distinct external contexts through
+   the CLI, with order and type identity checks.
 3. Exercise local package policy, source order, external aliases,
    transitive requirements and input protection in both CLI profiles.
 4. Test CLI workflows in both profiles, document the supported scope,

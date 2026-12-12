@@ -3,12 +3,11 @@ use crate::ast::Span;
 use crate::check::Result;
 use crate::diagnostic::Diagnostic;
 use crate::modules;
-use crate::project::Manifest;
+use crate::project::{Manifest, Packages};
 use std::fs;
-use std::io;
 use std::path::{Path, PathBuf};
 
-pub(super) fn entry(opts: &mut Options) -> std::result::Result<(PathBuf, Option<Manifest>), i32> {
+pub(super) fn entry(opts: &mut Options) -> std::result::Result<(PathBuf, Option<Packages>), i32> {
     let explicit = !opts.entry.as_os_str().is_empty();
     let base = if explicit {
         fs::canonicalize(&opts.entry)
@@ -95,7 +94,13 @@ pub(super) fn entry(opts: &mut Options) -> std::result::Result<(PathBuf, Option<
             return Err(1);
         }
     }
-    Ok((entry, project))
+    let packages = project.map(Packages::load).transpose().map_err(|failure| {
+        for error in &failure.errors {
+            report_at(opts, &failure.path, &failure.source, error);
+        }
+        1
+    })?;
+    Ok((entry, packages))
 }
 
 pub(super) fn target(name: &str, span: Span) -> Result<()> {
@@ -138,29 +143,7 @@ pub(super) fn configure(opts: &mut Options, input: &Manifest) -> Result<Option<P
             ));
         }
     }
-    if !matches!(fs::symlink_metadata(input.root().join("mod.lock")), Err(err) if err.kind() == io::ErrorKind::NotFound)
-    {
-        return Err(Diagnostic::unsupported(
-            "project lock verification",
-            Span::default(),
-        ));
-    }
-    if let Some((name, request)) = input.imports.remotes.first_key_value() {
-        return Err(Diagnostic::new(
-            "E503",
-            format!(
-                "missing root mod.lock selection for {name} from {} ({} {})",
-                request.fetch, request.kind, request.selector
-            ),
-            request.span,
-        ));
-    }
-    if let Some((name, dir)) = input.imports.locals.first_key_value() {
-        return Err(Diagnostic::unsupported(
-            format!("local import {name} from {}", dir.path),
-            dir.span,
-        ));
-    }
+
     for key in [
         "build.executor",
         "build.native",
