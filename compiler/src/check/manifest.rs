@@ -1,4 +1,5 @@
 mod policy;
+mod tools;
 
 use super::{Checker, Constant, Result, Value, required::Budget};
 use crate::ast::{Block, Expr, ExprKind, Span, StmtKind, StringPart};
@@ -71,10 +72,13 @@ pub(crate) fn evaluate(block: &Block) -> Result<Fields> {
     };
     let fields = eval.record(block)?;
     for (name, value) in &fields {
-        if name == "build" {
-            policy::build(value.fields(name)?)?;
-        } else if name != "export" {
-            value.fields(name)?;
+        match name.as_str() {
+            "export" => {}
+            "build" => policy::build(value.fields(name)?)?,
+            "test" | "lsp" => tools::validate(name, value)?,
+            _ => {
+                value.fields(name)?;
+            }
         }
     }
     Ok(fields)

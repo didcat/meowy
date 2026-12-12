@@ -310,13 +310,15 @@ The standalone conformance runner cannot yet exercise project policy.
 Build schema validation covers the entry, profile, target, CPU,
 optimization, jobs, native paths, executor and link fields. Six
 manifest tests and Clippy pass. Toolchain compatibility still needs
-the effective root policy after overrides.
+the effective root policy after overrides. All eight manifest tests
+and Clippy pass with schema 1 test and editor checks, including the
+guide sample. Canonical symlink checks belong to the filesystem loader.
 
 ## Next steps
 
-1. Validate test, LSP and gatostyle policy, including relative paths,
-   feature combinations and schema versions. Exercise E505 with the
-   documented samples and malformed configurations.
+1. Validate gatostyle layout, exclusions and overrides, then built-in
+   rules and custom selectors. Exercise E505 with the documented
+   samples and malformed configurations.
 2. Discover the nearest manifest, apply CLI overrides and choose the
    default output under the project. Preserve standalone operation and
    protect all inputs including hard links.
