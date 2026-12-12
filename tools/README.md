@@ -69,6 +69,47 @@ Runtime case counts cover regular cases, with additional subprocess probe result
 the detailed log. Direct runs without `--log-dir` still stream the full command output.
 Use `--all --keep-going --log-dir build/verification` for the complete logged run.
 
+## Offline bootstrap bundle
+
+From the repository root, run these targets on a prepared builder.
+
+```sh
+make bundle
+make check-bundle
+```
+
+`make bundle` prints the directory containing `bin/meowy` and
+`distribution.json`. It uses a separate Cargo release target directory
+and the locked Cargo cache with networking disabled. Set
+`BUNDLE_TARGET_DIR` to select the build directory and `BUNDLE_DIR`
+for the output parent. The descriptor's SHA-256 names the directory.
+Repeated assembly verifies an existing result before reusing it.
+
+The current bootstrap builder uses Arch Linux x86-64, the
+[compiler toolchain](../compiler/README.md#build-and-run), `patchelf`,
+`ldd`, `pacman` and the installed GNU, Linux and Clang development files.
+Cargo needs a populated cache for the locked target dependencies.
+The Rust [xtask](../compiler/xtask/main.rs) copies the compiler, Clang,
+LLD, non-platform shared libraries, runtime archive, headers and target
+link inputs. It stages schemas, tool versions, crate versions and notices
+under `share/meowy`. Application linking invokes the bundled LLD with
+explicit file paths. The available foundational operations are compiled
+into the bootstrap.
+
+`make check-bundle` builds the bundle and verifies its schema, sorted
+inventory, byte sizes and hashes. It checks library resolution after
+relocation and checks and runs a locked geometry project in both profiles
+with an empty tool search path. It changes a startup object only in the
+temporary copy and requires E507 before execution. This check runs the
+locally built tools. A digest alone cannot establish trust in an unknown
+executable.
+
+The descriptor records the builder's host profile. A passing check
+does not qualify the [minimum target](../docs/reference/target-profile.md),
+all optimization modes, remote dependency retrieval, the full standard
+library or release packaging. `make install` still installs only the
+unbundled compiler.
+
 ## Documentation links
 
 ```sh

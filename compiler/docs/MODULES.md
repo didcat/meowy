@@ -308,9 +308,9 @@ names use E508.
 Manifest evaluation supports immutable scalar, record and list inputs.
 The compiler validates build, test, editor and gatostyle settings. Tool
 configuration validation alone does not implement the corresponding tools.
-Unproven calls, outer captures in facades, existing locks, executor setup,
-explicit optimization and link policies and nonempty native inputs in
-selected packages still report B001. Missing remote selections use E503.
+Unproven calls, outer captures in facades, selected Git content, executor
+setup, explicit optimization and link policies and nonempty native inputs
+in selected packages still report B001. Missing remote selections use E503.
 Ordinary commands never write a lock.
 
 ## Path packages
@@ -334,3 +334,23 @@ A source outside a project can be used through an alias. When two packages
 select that same file, each instance uses the owning package's aliases.
 The loader bounds declaration graphs to 64 packages, 32 active levels,
 4096 edges and 16 MiB of manifest input.
+
+## Lock and distribution identity
+
+The root `mod.lock` is optional for a graph of local packages. If present,
+it must be a regular file using the [schema 1 format](../../docs/reference/artifact-formats.md#lockfiles).
+The compiler validates package IDs, request origins, sorted keys, fetch
+sources, exact selectors and matching revision digests. Invalid records,
+unknown local origins and missing or conflicting selections use E503.
+The bootstrap currently limits a lock to 16 MiB.
+
+`meowy --version` prints the release and SHA-256 identity to compare with
+the lock. A [bundled compiler](../../tools/README.md#offline-bootstrap-bundle)
+uses the exact bytes of its verified descriptor. An unbundled compiler
+computes a development descriptor from its own executable, embedded
+runtime, host tools, libraries and link inputs. The identities can differ
+even with the same release label. A lock mismatch is E507.
+
+The compiler rechecks local source, manifest and lock snapshots before
+checking the application. Only declared imports enter the execution
+graph. An unused lock entry cannot introduce a module.

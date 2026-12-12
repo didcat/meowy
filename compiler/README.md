@@ -833,6 +833,13 @@ the same union. Named blocks conservatively
 forget mutable-value proofs at entry. Restarts that may emit again into a surviving
 outer result report B001 until full loop dataflow is implemented.
 
+## Offline bootstrap
+
+Use [`make bundle` and `make check-bundle`](../tools/README.md#offline-bootstrap-bundle)
+to assemble and verify a local compiler with its tool libraries, runtime
+and host target inputs. See [lock and distribution identity](docs/MODULES.md#lock-and-distribution-identity)
+for the effect on locked builds.
+
 ## CLI behavior
 
 `meowy help` lists the implemented commands and options. For `check`, `build`

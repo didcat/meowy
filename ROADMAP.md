@@ -108,5 +108,6 @@ prototype milestones.
 - [ ] Close pinned gaps and pass strict debug and release conformance, worked projects, standard library tests and end-to-end tool workflows. [Coverage](docs/conformance/COVERAGE.md) · [Release gates](COMPILER.md#build-in-slices-with-observable-gates)
 - [ ] Qualify the backend, ABI, cleanup and unwind matrix. Exercise fuzz targets and failure cases for the parser, evaluator, artifact readers and replay. [Release gates](COMPILER.md#build-in-slices-with-observable-gates)
 - [ ] Verify the supported ELF, linkage, LTO and debug configurations. Measure footprint and test constrained deployment on the minimum Linux kernel 5.4, glibc 2.31 and baseline x86-64 profile. [Target profile](docs/reference/target-profile.md) · [Build policy](docs/reference/optimization.md)
+- [x] Verify clean offline host bootstrap assembly, descriptor integrity and locked execution after relocation. [Bootstrap bundle](tools/README.md#offline-bootstrap-bundle)
 - [?] Assemble the pinned, offline distribution with its compiler, linker, runtime, library, rule data and sysroot. Verify clean rebuilds and the distribution descriptor. [Target profile](docs/reference/target-profile.md)
 - [ ] Complete human release acceptance for `v0.0.1`. [Release gates](COMPILER.md#build-in-slices-with-observable-gates)

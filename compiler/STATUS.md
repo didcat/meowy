@@ -308,108 +308,52 @@ artifacts remain gated. The runner uses offline project mode only for
 an adjacent manifest declared in the fixture. Thirteen project cases
 cover accepted execution and invalid imports and settings.
 
-Exact-byte source and manifest checks now share the protected input
-list. The first artifact hashing consumer pins SHA-256 through
-`sha2` 0.10.9. Cargo resolved the new dependencies offline without
-changing existing versions. The exact descriptor digest, 38 module
-tests, 50 native tests and Clippy pass, including changed source and
-line-ending detection and retained source after verification.
-Schema 1 lock reading uses pinned `serde` and `serde_json`, resolved
-offline. All 4,235 library tests, 14 native project tests and Clippy
-pass, including duplicate keys, wrong JSON shapes, invalid Unicode,
-unknown fields and E503 at mod.lock without writes. Parsed locks
-are checked for sorted unique identities, canonical selectors and
-digest consistency. Six artifact tests, six native package tests and
-Clippy pass, including the schema example and mutated locks. Lock use
-still needs distribution and content checks. Relative origins and
-aliases match exact canonical selectors. Seven project and six
-artifact tests, 15 native tests and Clippy pass. Stale origins and
-changed selectors are E503 without lock writes. The version command
-reports the compiler selected by Cargo. Ten native CLI tests, Clippy
-and documentation links pass. An empty runtime PATH still reports
-Rust 1.100.1 and LLVM 23.1.7, matching this build.
-The version command recognizes a descriptor beside an installed
-`bin/meowy` tree. Nine artifact tests, ten CLI tests and Clippy pass.
-A relocated debug compiler reported the independently calculated
-descriptor digest. A wrong compiler digest failed with E507. This
-checks inventory integrity only. Host glibc 2.44 does not establish
-the 2.31 baseline. The unbundled identity covers the compiler,
-embedded runtime, driver, linker, host libraries and target link
-inputs. All ten artifact and ten native CLI tests and Clippy pass.
-The digest matched independent hashing of 37 inputs in two working
-directories. Optimizing only `sha2` in development builds reduced
-the two local checks from 4.58/4.59 seconds to 0.28/0.27 seconds.
-Both new results match independent hashing of the rebuilt executable
-and its inputs. These timings are host-specific.
-Locked local builds compare the descriptor version and digest and
-retain the original lock as a protected input. Eighteen selected
-unit tests, 16 native tests and Clippy pass, including E507 before
-application checking and hard-link protection. A host link probe
-ran with only declared inputs but requires GLIBC_2.34. Snapshot
-and inventory reads share a streaming SHA-256 implementation.
-Eleven artifact, one snapshot and 11 native tests and Clippy pass,
-including exact byte limits and short files. The existing host
-command moved to `driver/link.rs` with the same flags and tool
-paths. All 31 selected native tests and Clippy pass.
-The installed driver verifies the descriptor and selects explicit
-CRT objects, libraries, runtime and LLD. Eleven artifact and twelve
-native CLI, lock and relocation tests and Clippy pass. A moved
-compiler ran both profiles with empty PATH. Missing descriptors or
-changed payloads report E507. The ELF outputs required GLIBC_2.34.
-The full tool library closure and the minimum host still need tests.
-The Rust `xtask` stages host bootstrap inputs in a digest-named
-directory. Two staging tests and Clippy pass. Reassembly matched all
-32 members and the descriptor. An independent schema and SHA-256
-check passed after relocation. The moved debug bundle ran the locked
-geometry fixture in both profiles with empty PATH. Only libc, libm
-and the system loader resolved externally.
-The target stage selects 1,511 GNU and Linux headers separately from
-334 Clang resource headers on this builder. The standalone C11 probe
-uses only these include roots. All three xtask tests, Clippy, schema
-validation, reassembly, 1,885 exact inventory digests and both
-relocated application profiles pass. The host sysroot remains a
-bootstrap input only. Four xtask tests, Clippy and an independent
-schema and hash check pass for 1,966 debug bundle members. The
-metadata records 24 Cargo and 18 native packages without local paths.
-Seven schemas and 68 notice files are present. Both profiles execute
-after relocation. The release compiler references GLIBC_2.39.
+Exact-byte source, manifest and lock snapshots share the protected
+input list. Schema 1 locks reject duplicate keys and invalid encoding,
+record shapes, package IDs, ordering, selectors, digests and local
+origins. Each request uses the declaring package's canonical ID and
+alias. The running distribution version and digest must match.
+Ordinary builds retain the original lock without writing it.
 
-Two clean offline `make bundle` builds in separate source directories
-produced identical descriptors and 1,966 identical payload digests
-and file modes. Remapping removed home and checkout paths from the
-compiler, runtime and bootstrap metadata. The isolated source copy
-needs the embedded diagnostic reference in addition to the compiler,
-runtime, schemas, license and Makefile.
-The independent `make check-bundle` gate and 45 Python tooling tests
-pass. The gate verifies schema, paths, exact bytes and library lookup.
-A fresh relocated copy ran a locked project in debug and release.
-Tampering with one startup object prevented execution with E507.
-The verifier now streams file hashes without Python 3.11 helpers.
-The four verifier tests, Python 3.10 grammar check and full bundle
-check pass. Python 3.10 itself is unavailable on this host.
-Lock and bootstrap evidence is mapped to the package, target and
-artifact contracts. The 37-record inventory, 652 catalog definitions
-and 4,725 local links validate.
+## Bootstrap distribution
+
+[Offline assembly](../tools/README.md#offline-bootstrap-bundle) uses a
+Rust xtask and remapped build paths. Clean builds in two source trees
+matched all 1,966 inventory entries, modes and descriptor bytes.
+`make check-bundle` independently verifies the schema, payloads and
+library resolution, runs the locked geometry project after relocation
+in both profiles and tests E507 for a changed startup object. The
+development identity includes the executable, embedded runtime,
+host tools, shared libraries and target link inputs. The CLI reports
+the real compiler versions. The verifier passed a Python 3.10 grammar
+check but that interpreter is unavailable on this host.
+
+The installed driver uses explicit LLD, CRT, runtime and library paths.
+Only libc, libm and the system loader resolved externally for the
+tools. The host uses glibc 2.44. The compiler references GLIBC_2.39
+and an application probe required GLIBC_2.34. A complete library,
+pinned rule data, offline builder inputs and minimum-host qualification
+remain open.
 
 ## Next steps
 
-1. Record the supported assembly workflow and limits. Map the native
-   evidence and run repository and bundle checks.
-2. Implement the documented Git tree digest with isolated bare
-   repositories, checking exact regular-file modes, UTF-8, raw
-   blobs, gitlinks and symlinks.
-3. Verify the selected distribution and exact local Git object store.
-   Check the whole tree, reject escaping paths and resolve transitive
-   requests under the root lock before loading application code.
-4. Exercise dependency resolution, updates and offline builds using
-   isolated repositories. Test conflicting selectors, missing content,
-   immutable revisions, atomic writes and distinct package identities.
-   Refresh evidence and run the repository gate.
+1. Read exact Git objects in isolation. Check regular-file modes,
+   UTF-8, raw blob bytes, missing objects, gitlinks and symlinks.
+   Verify the whole-tree digest with independent test vectors.
+2. Load remote packages from verified snapshots. Keep relative
+   imports, aliases and path subpackages inside their repository.
+   Check transitive root selections, sharing and distinct revisions.
+3. Resolve and update root locks atomically. Exercise selector
+   changes, shared update boundaries, offline metadata, unavailable
+   inputs and unchanged lock bytes on failure.
+4. Bind required Git tools to the bundle, verify transport and
+   offline projects, refresh evidence and rerun both gates.
 
 ## Validation
 
-The path package gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,231 library tests, 969 native tests and 89 Python tests. The
+The distribution gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7
+and Rust 1.100.1. It passed 4,245 library tests, four xtask tests, 974
+native tests and 93 Python tests. The
 catalog validates 652 fixtures and 37 reference records. In debug and release,
 640 required cases passed with 12 pinned gaps and zero failures. The integer
 guard proof queries are blocked by their pinned B001.
@@ -420,7 +364,8 @@ integer arithmetic, inline primary width inference, bit calls in list
 capacities, integer shifts, type constructors, direct helper effect
 diagnostics, helper control scopes, structural aliases, direct generic
 functions, structural capabilities, callbacks, scalar snapshots and
-local projects and path dependencies await human review.
+local projects, path dependencies, locks and bootstrap assembly
+await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
