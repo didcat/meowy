@@ -337,12 +337,15 @@ the 2.31 baseline. The unbundled identity covers the compiler,
 embedded runtime, driver, linker, host libraries and target link
 inputs. All ten artifact and ten native CLI tests and Clippy pass.
 The digest matched independent hashing of 37 inputs in two working
-directories. Each debug invocation took about 4.6 seconds.
+directories. Optimizing only `sha2` in development builds reduced
+the two local checks from 4.58/4.59 seconds to 0.28/0.27 seconds.
+Both new results match independent hashing of the rebuilt executable
+and its inputs. These timings are host-specific.
 
 ## Next steps
 
-1. Measure hashing with optimized SHA-256 in development builds, then
-   enforce lock distribution checks, E507 and lock input protection.
+1. Bind lock use to the verified distribution, test E507 and retain
+   the original lock bytes for change detection and output protection.
 2. Resolve bundle tools and a closed sysroot relative to the
    installed compiler. Assemble a local bootstrap offline. Exercise
    relocation, changed inputs and deterministic reconstruction.
