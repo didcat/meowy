@@ -275,14 +275,18 @@ Capability identities survive local and exported aliases. Five name,
 203 type-value and 38 identity tests and Clippy pass. Both profiles
 execute a two-file alias example, reject shadowed module members with
 E202 and reject capability storage with E207.
+Aliases check concrete and symbolic arguments separately, including
+record primaries, exclusive references, nested and erased parameters.
+All 31 generic tests, seven generic parser tests and Clippy pass. Both
+profiles execute the constrained record and diagnose missing Copy and
+Send with E210. Missing imports give E201 on aliases. Constrained
+functions remain B001.
 
 ## Next steps
 
-1. Derive capabilities for concrete and symbolic data. Check constrained
-   alias applications, including nested and erased arguments.
-2. Enforce function requirements before cache lookup. Exercise copying,
+1. Enforce function requirements before cache lookup. Exercise copying,
    field and dereference reads, and exclusive reference counterexamples.
-3. Check symbolic signatures, add required source and native cases,
+2. Check symbolic signatures, add required source and native cases,
    regenerate coverage and run the repository gate.
 
 ## Validation

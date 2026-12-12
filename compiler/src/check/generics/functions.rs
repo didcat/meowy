@@ -1,4 +1,4 @@
-use super::{Checker, Result, Spec};
+use super::{Checker, Parameters, Result, Spec};
 use crate::ast::{Binder, Block, ExprKind, Param, Span, Stmt, StmtKind, TypeExpr};
 use crate::check::{Value, dependencies::BindingIdentity};
 use crate::diagnostic::Diagnostic;
@@ -11,7 +11,7 @@ mod hints;
 mod inference;
 mod instances;
 mod patterns;
-use patterns::Pattern;
+pub(super) use patterns::Pattern;
 
 pub(super) struct Signature {
     pub(super) params: Vec<Pattern>,
@@ -95,7 +95,7 @@ impl Function {
 }
 
 impl Pattern {
-    pub(self) fn describe(&self, binders: &[Binder]) -> String {
+    pub(super) fn describe(&self, binders: &[Binder]) -> String {
         match self {
             Self::Param(index) => binders[*index].name.clone(),
             Self::Scalar(ty) => crate::documentation::model::type_name(ty),
@@ -214,7 +214,7 @@ impl Checker {
         if let Some(bound) = binders.iter().flat_map(|param| &param.constraints).next() {
             return Err(Diagnostic::unsupported("generic type binders", bound.span));
         }
-        let names = Self::binder_names(binders)?;
+        let names = Parameters::new(binders)?;
         if exported && result.is_none() && binders.len() != 1 {
             return Err(Self::error(
                 "E214",
@@ -239,11 +239,7 @@ impl Checker {
                 }
                 checker.alias_body(&param.ty, &names, &mut types, true)?;
             }
-            let vars = binders
-                .iter()
-                .enumerate()
-                .map(|(index, binder)| (binder.name.as_str(), Pattern::Param(index)))
-                .collect();
+            let vars = names.vars;
             let result = match result {
                 Some(ty) => Some(checker.pattern(ty, &vars, &types)?),
                 None if binders.len() == 1 => Some(Pattern::Param(0)),

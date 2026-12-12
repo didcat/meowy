@@ -1,18 +1,22 @@
 use super::{Checker, Result, Spec, type_values::MAX_DEPTH};
 use crate::ast::{Binder, ExprKind, Span, TypeExpr, TypeKind};
 use crate::diagnostic::Diagnostic;
+use crate::foundation::Capability;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 mod applications;
+mod bounds;
 mod functions;
 mod hints;
 
+use bounds::Parameters;
 pub(super) use functions::Function;
 pub(super) use hints::{CallHint, TypeHint};
 
 pub(crate) struct Alias {
     pub(super) params: Vec<Binder>,
+    pub(self) bounds: Vec<Vec<Capability>>,
     pub(self) body: TypeExpr,
     pub(self) types: BTreeMap<String, Spec>,
     pub(self) depth: usize,
@@ -36,20 +40,6 @@ impl Alias {
 }
 
 impl Checker {
-    pub(self) fn binder_names(params: &[Binder]) -> Result<BTreeSet<&str>> {
-        let mut names = BTreeSet::new();
-        for param in params {
-            if !names.insert(param.name.as_str()) {
-                return Err(Self::error(
-                    "E203",
-                    format!("duplicate type parameter `{}`", param.name),
-                    param.span,
-                ));
-            }
-        }
-        Ok(names)
-    }
-
     pub(super) fn declare_alias(
         &mut self,
         name: &str,
@@ -62,23 +52,20 @@ impl Checker {
             return self.declare_type(name, ty, exported, span);
         }
 
-        if let Some(bound) = params.iter().flat_map(|param| &param.constraints).next() {
-            return Err(Diagnostic::unsupported(
-                "generic type constraints",
-                bound.span,
-            ));
-        }
-        let names = Self::binder_names(params)?;
+        let mut names = Parameters::new(params)?;
         self.construction_root(ty.span, |checker| {
             checker.declare_type_with(name, exported, span, |checker| {
+                names.resolve(checker, "generic type constraints")?;
+                let mut types = BTreeMap::new();
+                checker.alias_body(ty, &names, &mut types, false)?;
                 let mut template = Alias {
                     params: params.to_vec(),
+                    bounds: names.bounds,
                     body: ty.clone(),
-                    types: BTreeMap::new(),
+                    types,
                     depth: 1,
                     hint: None,
                 };
-                checker.alias_body(&template.body, &names, &mut template.types, false)?;
                 template.hint = TypeHint::resolve(params, ty, |name| {
                     TypeHint::from_spec(template.types.get(name)?)
                 });
@@ -109,7 +96,7 @@ impl Checker {
     pub(self) fn alias_body(
         &mut self,
         ty: &TypeExpr,
-        params: &BTreeSet<&str>,
+        params: &Parameters<'_>,
         types: &mut BTreeMap<String, Spec>,
         storage: bool,
     ) -> Result<()> {
@@ -121,7 +108,7 @@ impl Checker {
         }
         self.type_work.as_mut().unwrap().logical.charge(1, 1)?;
         match &ty.kind {
-            TypeKind::Name(name) if params.contains(name.as_str()) => (),
+            TypeKind::Name(name) if params.vars.contains_key(name.as_str()) => (),
             TypeKind::Name(name) => {
                 let spec = self.named_spec(name, ty.span)?;
                 if let Spec::Generic(alias) = &spec {
@@ -136,7 +123,7 @@ impl Checker {
                 types.insert(name.clone(), spec);
             }
             TypeKind::Apply { name, args } => {
-                if params.contains(name.as_str()) {
+                if params.vars.contains_key(name.as_str()) {
                     return Err(Self::error(
                         "E212",
                         format!("type parameter `{name}` takes no arguments"),
@@ -144,9 +131,13 @@ impl Checker {
                     ));
                 }
                 let alias = self.generic_alias(name, args.len(), ty.span)?;
-                types.insert(name.clone(), Spec::Generic(alias));
-                for arg in args {
+                types.insert(name.clone(), Spec::Generic(alias.clone()));
+                for ((arg, binder), bounds) in args.iter().zip(&alias.params).zip(&alias.bounds) {
                     self.alias_body(arg, params, types, false)?;
+                    if !bounds.is_empty() {
+                        let pattern = self.pattern(arg, &params.vars, types)?;
+                        pattern.require(binder, bounds, Some(params), arg.span)?;
+                    }
                 }
             }
             TypeKind::Union(members) => {

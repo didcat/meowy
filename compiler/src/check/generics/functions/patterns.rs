@@ -17,7 +17,7 @@ pub(in crate::check::generics) enum Pattern {
 }
 
 impl Pattern {
-    pub(super) fn concrete(ty: &Type) -> Self {
+    pub(in crate::check::generics) fn concrete(ty: &Type) -> Self {
         match ty {
             Type::Reference(value) | Type::Exclusive(value) => Self::Reference(
                 Box::new(Self::concrete(value)),
@@ -93,7 +93,7 @@ impl Pattern {
 }
 
 impl Checker {
-    pub(super) fn pattern(
+    pub(in crate::check::generics) fn pattern(
         &mut self,
         ty: &TypeExpr,
         vars: &BTreeMap<&str, Pattern>,

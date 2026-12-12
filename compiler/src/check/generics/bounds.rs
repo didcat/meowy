@@ -1,0 +1,211 @@
+use super::functions::Pattern;
+use super::{Binder, Checker, Diagnostic, Result, Span, Spec, TypeKind};
+use crate::foundation::Capability;
+use crate::hir::{FoundationType, Type};
+use std::collections::BTreeMap;
+
+pub(super) struct Parameters<'a> {
+    pub(self) params: &'a [Binder],
+    pub(super) vars: BTreeMap<&'a str, Pattern>,
+    pub(super) bounds: Vec<Vec<Capability>>,
+}
+
+impl<'a> Parameters<'a> {
+    pub(super) fn new(params: &'a [Binder]) -> Result<Self> {
+        let mut vars = BTreeMap::new();
+        for (index, param) in params.iter().enumerate() {
+            if vars
+                .insert(param.name.as_str(), Pattern::Param(index))
+                .is_some()
+            {
+                return Err(Checker::error(
+                    "E203",
+                    format!("duplicate type parameter `{}`", param.name),
+                    param.span,
+                ));
+            }
+        }
+        Ok(Self {
+            params,
+            vars,
+            bounds: vec![Vec::new(); params.len()],
+        })
+    }
+
+    pub(super) fn resolve(&mut self, checker: &mut Checker, unsupported: &str) -> Result<()> {
+        for (param, bounds) in self.params.iter().zip(&mut self.bounds) {
+            for ty in &param.constraints {
+                let TypeKind::Name(name) = &ty.kind else {
+                    return Err(Diagnostic::unsupported(unsupported, ty.span));
+                };
+                if !self.vars.contains_key(name.as_str())
+                    && let Spec::Capability(bound) = checker.source_spec(ty, true)?
+                {
+                    if !bounds.contains(&bound) {
+                        bounds.push(bound);
+                    }
+                } else {
+                    return Err(Checker::error(
+                        "E210",
+                        format!("`{name}` is not a capability for `{}`", param.name),
+                        ty.span,
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Pattern {
+    pub(in crate::check::generics) fn satisfies(
+        &self,
+        cap: Capability,
+        bounds: &[Vec<Capability>],
+    ) -> bool {
+        use Capability::{Copy, Send, Sync};
+        match self {
+            Self::Param(index) => bounds[*index].contains(&cap),
+            Self::Scalar(ty) if cap == Copy => ty.is_copy(),
+            Self::Scalar(ty) => matches!(
+                ty,
+                Type::Null
+                    | Type::Never
+                    | Type::Bool
+                    | Type::Int { .. }
+                    | Type::Float { .. }
+                    | Type::String
+                    | Type::Foundation(
+                        FoundationType::Allocator
+                            | FoundationType::AllocationFailure
+                            | FoundationType::OwnedString
+                    )
+            ),
+            Self::Reference(inner, exclusive) => match (cap, exclusive) {
+                (Copy, _) => !exclusive,
+                (Sync, true) => false,
+                (Send, true) => inner.satisfies(Send, bounds),
+                (Sync | Send, false) => inner.satisfies(Sync, bounds),
+            },
+            Self::List(item, _) => item.satisfies(cap, bounds),
+            Self::Union(items) => items.iter().all(|item| item.satisfies(cap, bounds)),
+            Self::Record { primary, fields } => {
+                primary.satisfies(cap, bounds)
+                    && fields.values().all(|(ty, _)| ty.satisfies(cap, bounds))
+            }
+        }
+    }
+
+    pub(in crate::check::generics) fn require(
+        &self,
+        param: &Binder,
+        constraints: &[Capability],
+        outer: Option<&Parameters<'_>>,
+        span: Span,
+    ) -> Result<()> {
+        let bounds = outer
+            .map(|scope| scope.bounds.as_slice())
+            .unwrap_or_default();
+        for cap in constraints {
+            if !self.satisfies(*cap, bounds) {
+                let actual = self.describe(outer.map(|scope| scope.params).unwrap_or_default());
+                return Err(Checker::error(
+                    "E210",
+                    format!(
+                        "type argument `{actual}` for `{}` must satisfy {}",
+                        param.name,
+                        cap.name()
+                    ),
+                    span,
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::check::tests::{accepts, rejects};
+
+    const PRELUDE: &str = r#"m:@"memory";t:@"tasks";<Dup<:T:m.Copy>>:<T>;<Move<:T:t.Send>>:<T>;<Share<:T:t.Sync>>:<T>;"#;
+
+    #[test]
+    pub(crate) fn concrete_alias_bounds_include_every_constituent_and_erased_input() {
+        for body in [
+            "<N>:<Dup<&int32>>",
+            "<N>:<Move<&!int32>>",
+            "<N>:<Share<int8[3]>>",
+            "<N>:<Dup<(int32)->int32>>",
+            "<N>:<Share<{a<m.Allocator>;b<m.AllocationFailure>}>>",
+            "<Env<:K:m.Copy&t.Send,:V:t.Sync>>:<{k<K>;v<V>}>;e<Env<uint8,string>>:{->k:7;->v:\"ok\"}",
+            "<Unused<:K:m.Copy,:V>>:<K>;x<Unused<uint8,&!int32>>:7",
+        ] {
+            accepts(&format!("{PRELUDE}{body}"));
+        }
+        for (body, failed) in [
+            ("<N>:<Dup<&!int32>>", "memory.Copy"),
+            ("<N>:<Share<&!int32>>", "tasks.Sync"),
+            ("<N>:<Dup<{-><&!int32>;tag<boolean>}>>", "memory.Copy"),
+            ("<N>:<Share<{key<int8>;value<&!int32>}>>", "tasks.Sync"),
+            ("<Maybe>:<&!int32><null>;<N>:<Dup<Maybe>>", "memory.Copy"),
+            (
+                "<Unused<:T:m.Copy>>:<int32>;<N>:<Unused<&!int32>>",
+                "memory.Copy",
+            ),
+            ("s:@\"strings\";<N>:<Dup<s.Owned>>", "memory.Copy"),
+            (
+                "<Both<:T:t.Send&t.Sync>>:<int32>;<N>:<Both<&!int32>>",
+                "tasks.Sync",
+            ),
+        ] {
+            let source = format!("{PRELUDE}{body}");
+            let error = crate::compile(&source).unwrap_err().remove(0);
+            assert_eq!(error.code, "E210", "{source}");
+            assert!(error.message.contains(failed), "{error:?}");
+            assert!(error.message.contains("`T`"), "{error:?}");
+            assert!(error.span.start >= PRELUDE.len() && error.span.end <= source.len());
+        }
+    }
+
+    #[test]
+    pub(crate) fn constraints_resolve_at_declaration_and_follow_nested_structural_obligations() {
+        for body in [
+            "<Outer<:X:t.Sync>>:<Move<&X>>;<N>:<Outer<int32>>",
+            "<Outer<:X:t.Send>>:<Move<&!X>>;<N>:<Outer<int32>>",
+            "<Outer<:X>>:<Dup<&X>>",
+            "<Outer<:X:m.Copy>>:<Dup<{x<X>;ok<boolean>}>>",
+            "<Outer<:X:m.Copy>>:<Dup<X[3]>>",
+            "<Clone>:<m.Copy>;Clone:1;<Outer<:X:Clone>>:<Dup<X>>;{<Clone>:<int32>;<N>:<Outer<uint8>>}",
+            "<Outer<:X:m.Copy>>:<Dup<Move<int32>>>",
+        ] {
+            accepts(&format!("{PRELUDE}{body}"));
+        }
+        for (body, code) in [
+            ("<Outer<:X:t.Send>>:<Move<&X>>", "E210"),
+            ("<Outer<:X:t.Send>>:<Share<X>>", "E210"),
+            ("<Outer<:K:m.Copy,:V>>:<Dup<V>>", "E210"),
+            ("<Outer<:K:m.Copy,:V>>:<Dup<{-><V>;key<K>}>>", "E210"),
+            ("<Outer<:K:m.Copy,:V>>:<Dup<V[3]>>", "E210"),
+            ("<Outer<:X>>:<Dup<Move<X>>>", "E210"),
+            ("<Clone>:<int32>;<Outer<:X:Clone>>:<X>", "E210"),
+            ("<Clone>:<m.Copy>;<Outer<:Clone,:X:Clone>>:<X>", "E210"),
+            ("<Outer<:X:Missing>>:<X>", "E202"),
+            ("<Outer<:X:Missing,:X>>:<X>", "E203"),
+            ("<N>:<Dup<m.Copy>>", "E212"),
+            ("f<:T><Dup<T>>:(x<T>){->x}", "E210"),
+        ] {
+            rejects(&format!("{PRELUDE}{body}"), code);
+        }
+    }
+
+    #[test]
+    pub(crate) fn shared_views_require_sync_for_both_transfer_modes() {
+        let exclusive = Pattern::Reference(Box::new(Pattern::Scalar(Type::Bool)), true);
+        let shared = Pattern::Reference(Box::new(exclusive), false);
+        assert!(shared.satisfies(Capability::Copy, &[]));
+        assert!(!shared.satisfies(Capability::Send, &[]));
+        assert!(!shared.satisfies(Capability::Sync, &[]));
+    }
+}

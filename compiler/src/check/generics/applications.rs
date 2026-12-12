@@ -1,3 +1,4 @@
+use super::functions::Pattern;
 use super::{Alias, Checker, Result, Span, Spec, TypeExpr};
 use crate::check::Scope;
 
@@ -26,9 +27,24 @@ impl Checker {
         charge: bool,
     ) -> Result<Spec> {
         let mut scope = Scope::default();
-        for (param, arg) in alias.params.iter().zip(args) {
+        for ((param, arg), bounds) in alias.params.iter().zip(args).zip(&alias.bounds) {
             let spec = self.source_spec(arg, charge)?;
             Self::charge_spec(&spec, &mut self.flow, arg.span)?;
+            if !bounds.is_empty() {
+                match &spec {
+                    Spec::Data(ty) => {
+                        Pattern::concrete(ty).require(param, bounds, None, arg.span)?
+                    }
+                    Spec::Function { .. } => (),
+                    _ => {
+                        return Err(Self::error(
+                            "E212",
+                            "expected a concrete runtime type",
+                            arg.span,
+                        ));
+                    }
+                }
+            }
             scope.types.insert(param.name.clone(), spec);
         }
         for (name, spec) in &alias.types {
