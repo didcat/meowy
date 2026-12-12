@@ -30,11 +30,18 @@ def load_support(catalog, path=SUPPORT):
 
 
 
-def invoke(compiler, action, source, profile):
-    args = [str(compiler), action, str(source), "--standalone", "--quiet", "--json",
-            "--profile", profile]
+def invoke(compiler, action, source, profile, *, project=False):
+    args = [str(compiler), action, str(source), "--quiet", "--json", "--profile", profile]
+    if project:
+        manifest = source.with_name("mod.mwy")
+        if manifest.is_symlink() or not manifest.is_file():
+            raise ValueError("missing or unsafe staged project manifest")
+        args.append("--offline")
+    else:
+        args.append("--standalone")
     process = subprocess.Popen(
         args,
+        cwd=source.parent if project else None,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         start_new_session=True,
@@ -73,10 +80,12 @@ def check_run(result, expected, profile):
 
 def check_case(compiler, case, source, blocked=None):
     expected = case["expected"]
+    companions = case.get("companions", [])
+    project = bool(companions) and str(pathlib.PurePosixPath(case["source"]).with_name("mod.mwy")) in companions
     unsupported = None
     previous = None
     for profile in ("debug", "release"):
-        result = invoke(compiler, "check", source, profile)
+        result = invoke(compiler, "check", source, profile, project=project)
         if result.stdout:
             raise AssertionError("checking wrote application stdout")
         messages = [json.loads(line) for line in result.stderr.decode().splitlines()]
@@ -104,7 +113,7 @@ def check_case(compiler, case, source, blocked=None):
         if result.returncode != 0 or codes:
             raise AssertionError(f"{profile}: accepted source failed with {codes}")
         if case["phase"] == "run":
-            result = invoke(compiler, "run", source, profile)
+            result = invoke(compiler, "run", source, profile, project=project)
             check_run(result, expected, profile)
     if blocked is not None and unsupported is None:
         raise AssertionError("case now passes; remove its unsupported exception")

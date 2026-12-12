@@ -295,8 +295,7 @@ aliases more narrowly than the language restricts local names.
 
 Native tests cover project discovery, hard links, symlink confinement,
 facades, initialization and diagnostics. Four required source cases
-exercise re-exported values and types. The standalone runner cannot
-exercise project settings yet. Checking all 16 worked projects still
+exercise re-exported values and types. Checking all 16 worked projects still
 hits gaps, including missing library members, task executors and E004
 on embedded record types in `composition`. The next scope is canonical
 path dependencies with root lock authority, shared diamond identities
@@ -315,15 +314,16 @@ contribute native requirements, still gated pending native support.
 All five local package tests and Clippy pass. Diamonds initialize
 once in source order. Two packages using the same external source
 resolve independent aliases and initialize that source separately.
+The runner selects offline project policy only for an explicitly
+declared adjacent manifest. All 33 harness tests, inventory and link
+checks pass. The unchanged 639-case catalog passed with 627 required,
+12 pinned B001 and no failures in debug and release.
 
 ## Next steps
 
-1. Run a declared adjacent `mod.mwy` companion with offline project
-   policy in the conformance harness. Preserve standalone isolation
-   for every other fixture. Test staging, paths and invocation.
-2. Add source cases for aliases, packages, facade re-exports, lock
+1. Add source cases for aliases, packages, facade re-exports, lock
    errors and manifest validation in both profiles.
-3. Document verified package workflows, refresh coverage and run
+2. Document verified package workflows, refresh coverage and run
    the full gate before lock reader and store integration.
 
 ## Validation

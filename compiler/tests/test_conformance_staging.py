@@ -31,6 +31,47 @@ class StagingTests(unittest.TestCase):
         self.assertEqual((self.dest / "sub/helper.mwy").read_bytes(), (self.bundle / "sub/helper.mwy").read_bytes())
         self.assertFalse((self.dest / "unlisted.mwy").exists())
 
+    def invocations(self, case):
+        source = stage_case(case, self.base, self.dest)
+        process = mock.Mock(returncode=0)
+        process.communicate.return_value = (b"", b"")
+        with mock.patch.object(conformance.subprocess, "Popen", return_value=process) as popen:
+            conformance.check_case(Path("compiler"), case, source)
+        return popen.call_args_list
+
+    def test_only_an_explicit_root_manifest_enables_project_mode(self):
+        (self.bundle / "mod.mwy").write_text("invalid and undeclared")
+        (self.bundle / "sub/mod.mwy").write_text("")
+        self.case["companions"].append("sources/first/sub/mod.mwy")
+        calls = self.invocations(self.case)
+        self.assertFalse((self.dest / "mod.mwy").exists())
+        self.assertEqual(len(calls), 2)
+        for call in calls:
+            self.assertIn("--standalone", call.args[0])
+
+    def test_project_checks_and_runs_are_offline_in_both_profiles(self):
+        (self.bundle / "mod.mwy").write_bytes(b'->build:{->entry:"main.mwy"}\r\n')
+        self.case["companions"].append("sources/first/mod.mwy")
+        self.case["phase"] = "run"
+        self.case["expected"]["stdout"] = ""
+        calls = self.invocations(self.case)
+        self.assertEqual((self.dest / "mod.mwy").read_bytes(), (self.bundle / "mod.mwy").read_bytes())
+        self.assertEqual(len(calls), 4)
+        for call, action, profile in zip(calls, ["check", "run"] * 2, ["debug"] * 2 + ["release"] * 2):
+            args = call.args[0]
+            self.assertEqual(args[1:3], [action, str(self.dest / "main.mwy")])
+            self.assertEqual(args[args.index("--profile") + 1], profile)
+            self.assertIn("--offline", args)
+            self.assertNotIn("--standalone", args)
+            self.assertEqual(call.kwargs["cwd"], self.dest)
+
+    def test_missing_staged_manifest_cannot_count_as_a_language_rejection(self):
+        self.case["companions"].append("sources/first/mod.mwy")
+        self.case["expected"] = {"accepted": False, "code": "E501"}
+        with mock.patch.object(conformance.subprocess, "Popen") as popen, self.assertRaises(ValueError):
+            conformance.check_case(Path("compiler"), self.case, self.dest / "main.mwy")
+        popen.assert_not_called()
+
     def test_invalid_assets_fail_before_any_staged_write(self):
         for companions in [["sources/first/missing.mwy"], self.case["companions"] * 2, [self.case["source"]]]:
             with self.subTest(companions=companions), self.assertRaises(ValueError):

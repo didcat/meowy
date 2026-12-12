@@ -36,6 +36,12 @@ fresh temporary directory for each case. Relative layout is preserved; one case
 cannot depend on another case's files. A missing declared file is a harness failure;
 an intentional missing-import test omits that file and expects a language diagnostic.
 
+Declare `mod.mwy` beside the entry in `companions` to exercise a local project.
+The runner checks and runs the explicit entry with `--offline` from the staged
+directory. Nested manifests belong to their own packages. A missing declared
+manifest fails staging. All other cases use `--standalone` even if the source
+checkout or a parent of the temporary directory has its own project.
+
 Version 3 adds expected runtime panics to accepted `run` cases:
 `{"accepted":true,"stdout":"before\n","panic":"P002","exit":1}`.
 Both profiles must first pass checking without diagnostics. Execution must then
