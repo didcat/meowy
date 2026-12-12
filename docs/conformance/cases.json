@@ -1009,6 +1009,32 @@
       ]
     },
     {
+      "id": "project_test_version_main",
+      "phase": "check",
+      "source": "sources/projects/test_version/main.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E505"
+      },
+      "reference": "../reference/stdlib/testing.md#configure-a-run-in-modmwy",
+      "companions": [
+        "sources/projects/test_version/mod.mwy"
+      ]
+    },
+    {
+      "id": "project_lsp_format_main",
+      "phase": "check",
+      "source": "sources/projects/lsp_format/main.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E505"
+      },
+      "reference": "../reference/lsp.md#configure-everything-in-modmwy",
+      "companions": [
+        "sources/projects/lsp_format/mod.mwy"
+      ]
+    },
+    {
       "id": "module_private_value",
       "phase": "check",
       "source": "sources/modules/module_private_value/main.mwy",

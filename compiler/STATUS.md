@@ -321,9 +321,9 @@ checks pass. The unchanged 639-case catalog passed with 627 required,
 
 ## Next steps
 
-1. Cover tool and build settings and remote requests. Seven project
-   cases pass in both profiles, including E505 on forbidden manifest
-   I/O and E508 on a foundational name collision.
+1. Cover build settings and remote requests. Nine project cases
+   pass in both profiles, including a missing test schema version
+   and conflicting editor feature switches.
 2. Document verified package workflows, refresh coverage and run
    the full gate before lock reader and store integration.
 
