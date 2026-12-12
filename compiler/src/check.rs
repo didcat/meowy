@@ -12,6 +12,7 @@ mod helpers;
 mod indexed;
 mod inputs;
 mod literals;
+pub(crate) mod manifest;
 mod mutation;
 mod names;
 mod numbers;

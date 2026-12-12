@@ -1,0 +1,279 @@
+use super::{Checker, Constant, Result, Value, required::Budget};
+use crate::ast::{Block, Expr, ExprKind, Span, StmtKind, StringPart};
+use crate::diagnostic::Diagnostic;
+use crate::hir::{self, Type};
+use std::collections::BTreeMap;
+use std::rc::Rc;
+
+pub(crate) type Fields = BTreeMap<String, Node>;
+
+#[derive(Clone)]
+pub(crate) struct Node {
+    pub(crate) kind: Rc<Kind>,
+    pub(crate) span: Span,
+    pub(super) slots: usize,
+    pub(super) bytes: usize,
+}
+
+pub(crate) enum Kind {
+    Scalar(Constant),
+    Fields(Fields),
+    List(Vec<Node>),
+    Import(String),
+    Effect(String),
+    Facade,
+}
+
+impl Node {
+    pub(super) fn new(kind: Kind, span: Span) -> Self {
+        let mut slots = 0;
+        let mut bytes = 0;
+        let include = |node: &Node| {
+            slots += node.slots + 1;
+            bytes += node.bytes;
+        };
+        match &kind {
+            Kind::Fields(fields) => fields.values().for_each(include),
+            Kind::List(items) => items.iter().for_each(include),
+            Kind::Scalar(Constant::String(text)) => bytes = text.len(),
+            _ => {}
+        }
+        Self {
+            kind: Rc::new(kind),
+            span,
+            slots,
+            bytes,
+        }
+    }
+
+    pub(crate) fn fields(&self, path: &str) -> Result<&Fields> {
+        match self.kind.as_ref() {
+            Kind::Fields(fields) => Ok(fields),
+            _ => Err(invalid(format!("expected a record at {path}"), self.span)),
+        }
+    }
+}
+
+pub(crate) fn invalid(message: impl Into<String>, span: Span) -> Diagnostic {
+    Diagnostic::new("E505", message, span)
+}
+
+pub(crate) fn evaluate(block: &Block) -> Result<Fields> {
+    let mut eval = Evaluation {
+        checker: Checker::new(),
+        scopes: Vec::new(),
+        budget: Budget {
+            root: block.span,
+            ..Budget::default()
+        },
+    };
+    let fields = eval.record(block)?;
+    for (name, value) in &fields {
+        if name != "export" {
+            value.fields(name)?;
+        }
+    }
+    Ok(fields)
+}
+
+pub(super) struct Evaluation {
+    pub(super) checker: Checker,
+    pub(super) scopes: Vec<Fields>,
+    pub(super) budget: Budget,
+}
+
+impl Evaluation {
+    pub(super) fn record(&mut self, block: &Block) -> Result<Fields> {
+        let root = self.scopes.is_empty();
+        self.scopes.push(Fields::new());
+        let mut fields = Fields::new();
+        for stmt in &block.stmts {
+            self.budget.charge(1, 0)?;
+            let span = stmt.span;
+            let (name, expr, emit) = match &stmt.kind {
+                StmtKind::Bind {
+                    name,
+                    ty: None,
+                    mutable: false,
+                    value,
+                } => (name, value, false),
+                StmtKind::Emit {
+                    name: Some(name),
+                    ty: None,
+                    label: None,
+                    mutable: false,
+                    value,
+                } => (name, value, true),
+                StmtKind::Emit { name: None, .. } => {
+                    return Err(invalid("configuration requires named fields", span));
+                }
+                StmtKind::Emit { mutable: true, .. } => {
+                    return Err(invalid("configuration fields must be immutable", span));
+                }
+                StmtKind::Expr(expr) => {
+                    self.value(expr, false)?;
+                    continue;
+                }
+                _ => return Err(Diagnostic::unsupported("manifest statement", span)),
+            };
+            if self.scopes.last().unwrap().contains_key(name) {
+                return Err(invalid(format!("duplicate manifest name {name:?}"), span));
+            }
+            if root
+                && emit
+                && !matches!(
+                    name.as_str(),
+                    "import" | "export" | "build" | "test" | "gatostyle" | "lsp"
+                )
+            {
+                return Err(invalid(format!("unknown manifest field {name:?}"), span));
+            }
+            let mut value =
+                if root && emit && name == "export" && matches!(expr.kind, ExprKind::Block(_)) {
+                    Node::new(Kind::Facade, span)
+                } else {
+                    self.value(expr, true)?
+                };
+            value.span = span;
+            if emit {
+                self.budget.charge_all(0, 0, 1)?;
+                fields.insert(name.clone(), value.clone());
+            }
+            self.scopes.last_mut().unwrap().insert(name.clone(), value);
+        }
+        self.scopes.pop();
+        Ok(fields)
+    }
+
+    pub(super) fn lookup(&self, name: &str) -> Option<&Node> {
+        self.scopes.iter().rev().find_map(|scope| scope.get(name))
+    }
+
+    pub(super) fn value(&mut self, expr: &Expr, own: bool) -> Result<Node> {
+        if let ExprKind::Group(value) = &expr.kind {
+            return self.value(value, own);
+        }
+        let number = Checker::numeric_lookup(expr, |name| self.lookup(name).is_some());
+        let expr = number.as_deref().unwrap_or(expr);
+        let span = expr.span;
+        self.budget.charge(1, 0)?;
+        let kind = match &expr.kind {
+            ExprKind::Block(block) => Kind::Fields(self.record(block)?),
+            ExprKind::List(values) => {
+                let mut items = Vec::new();
+                for value in values {
+                    items.push(self.value(value, true)?);
+                    self.budget.charge_all(0, 0, 1)?;
+                }
+                Kind::List(items)
+            }
+            ExprKind::String(parts) => {
+                let [StringPart::Text(text)] = parts.as_slice() else {
+                    return Err(Diagnostic::unsupported("manifest interpolation", span));
+                };
+                self.budget.materialize(0, 0, 0, text.len())?;
+                Kind::Scalar(Constant::String(text.clone()))
+            }
+            ExprKind::Int(text) => {
+                let ty = Type::Int {
+                    bits: 64,
+                    signed: false,
+                };
+                let value = self
+                    .checker
+                    .integer(text, false, Some(&ty), span)
+                    .map_err(|_| invalid("invalid manifest integer", span))?;
+                let hir::ExprKind::Int(n) = value.kind else {
+                    unreachable!()
+                };
+                Kind::Scalar(Constant::Int(n))
+            }
+            ExprKind::Name(name) => {
+                if let Some(node) = self.lookup(name).cloned() {
+                    return self.read(node, own, span);
+                }
+                let Value::Constant(value) = self.checker.value(name, span)? else {
+                    return Err(Diagnostic::unsupported("manifest binding", span));
+                };
+                Kind::Scalar(value)
+            }
+            ExprKind::Import(name)
+                if matches!(
+                    name.as_str(),
+                    "debug" | "io" | "fs" | "env" | "process" | "net" | "tls" | "time" | "random"
+                ) =>
+            {
+                Kind::Import(name.clone())
+            }
+            ExprKind::Field { value, name } => {
+                let base = self.value(value, false)?;
+                if let Kind::Import(module) = base.kind.as_ref() {
+                    if !matches!(
+                        (module.as_str(), name.as_str()),
+                        ("debug", "print" | "panic")
+                            | ("env", "snapshot")
+                            | (
+                                "process",
+                                "arguments" | "working_directory" | "run" | "spawn"
+                            )
+                            | (
+                                "io",
+                                "stdin" | "stdout" | "stderr" | "copy" | "read_exact" | "write_all"
+                            )
+                            | (
+                                "fs",
+                                "open"
+                                    | "open_native"
+                                    | "read_all"
+                                    | "write_all"
+                                    | "canonicalize"
+                                    | "replace"
+                                    | "entries"
+                                    | "create_directory"
+                                    | "remove_file"
+                                    | "remove_directory"
+                                    | "rename"
+                            )
+                            | ("net", "resolve" | "connect" | "listen" | "datagram")
+                            | ("tls", "system_roots" | "connect" | "accept")
+                            | (
+                                "time",
+                                "now" | "clock_info" | "sleep" | "sleep_until" | "timer" | "ticker"
+                            )
+                            | ("random", "secure_fill")
+                    ) {
+                        return Err(Diagnostic::unsupported("manifest module member", span));
+                    }
+                    return Ok(Node::new(Kind::Effect(format!("{module}.{name}")), span));
+                }
+                let field = base
+                    .fields(name)?
+                    .get(name)
+                    .ok_or_else(|| invalid(format!("unknown manifest field {name:?}"), span))?;
+                return self.read(field.clone(), own, span);
+            }
+            ExprKind::Call { callee, .. } => {
+                if let Kind::Effect(name) = self.value(callee, false)?.kind.as_ref() {
+                    return Err(invalid(
+                        format!("{name} is forbidden in manifest evaluation"),
+                        span,
+                    ));
+                }
+                return Err(Diagnostic::unsupported("manifest helper call", span));
+            }
+            _ => return Err(Diagnostic::unsupported("manifest expression", span)),
+        };
+        Ok(Node::new(kind, span))
+    }
+
+    pub(super) fn read(&mut self, mut value: Node, own: bool, span: Span) -> Result<Node> {
+        if own {
+            self.budget.materialize(0, 0, value.slots, value.bytes)?;
+        }
+        value.span = span;
+        Ok(value)
+    }
+}
+
+#[cfg(test)]
+mod tests;

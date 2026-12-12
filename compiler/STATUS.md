@@ -301,16 +301,18 @@ the exact byte limit, atomic failure and active helper spans.
 Entry and module reads now use one bounded UTF-8 reader. Nearest
 manifest lookup retains broken links for diagnosis. All 37 module,
 nine native CLI and 21 file graph tests and Clippy pass.
-Numeric expression lookup now takes a scope query so configuration
-and ordinary code can share dotted-name disambiguation. Eight numeric
-tests pass. Exercise this in the manifest evaluator alongside the
-shared budget, including distinct text and aggregate exhaustion.
+The manifest evaluator handles immutable scalar, list and record
+inputs and defers facade blocks. Four evaluator, eight numeric and
+nine CLI tests and Clippy pass. Both profiles report E505 for unknown
+root fields and aliased debug I/O at the manifest, with no application
+output. Valid projects still stop at B001 pending schema and selection.
+The standalone conformance runner cannot yet exercise project policy.
 
 ## Next steps
 
-1. Evaluate immutable manifest records and scalar values with source
-   spans and shared budgets. Validate configuration names, types,
-   supported build policy and disallowed effects.
+1. Validate build and tool settings in `check/manifest`, including
+   field names, relative paths, enum values, schema versions and size
+   limits. Test E505 separately from unavailable capabilities.
 2. Discover the nearest manifest, apply CLI overrides and choose the
    default output under the project. Preserve standalone operation and
    protect all inputs including hard links.
