@@ -333,7 +333,9 @@ impl Checker {
                         span: expr.span,
                     });
                 }
-                if let Some(symbol) = self.symbol(expr)? {
+                if let Some(symbol) = self.symbol(expr)?
+                    && !matches!(symbol, Value::FileModule { .. })
+                {
                     return match symbol {
                         Value::Foundation(crate::foundation::Item::Heap) => {
                             self.heap_leaf(hir::Expr {

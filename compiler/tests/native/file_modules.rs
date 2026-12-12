@@ -415,3 +415,68 @@ pub(crate) fn forward_exports_run_reserved_groups_through_imports_and_reexports(
         ],
     ).runs(b"group ready\ntrue\nfalse\n");
 }
+
+#[test]
+pub(crate) fn file_modules_forward_namespaces_and_keep_their_runtime_fields() {
+    case(
+        r#"p:@"./facade.mwy";d:@"debug";a:p.nested;g:a.f;v<int32>:(p.nested)
+        copy:=p.nested;d.print(v);d.print(copy.n);d.print(g(a.n));d.print(p.nested.f(2))
+        d.print(p.other());d.print(p.nested+1);d.print(@"./middle.mwy".api.n)"#,
+        &[
+            (
+                "facade.mwy",
+                r#"m:@"./middle.mwy";->nested:m.api;->other<int32>:(){->nested.f(8)}"#,
+            ),
+            ("middle.mwy", r#"value:@"./data.mwy";->api:(value)"#),
+            (
+                "data.mwy",
+                r#"@"debug".print("init");->4;->n:7;->f<int32>:(n<int32>){->n+1}"#,
+            ),
+        ],
+    )
+    .runs(b"init\n4\n7\n8\n3\n9\n5\n7\n");
+    case(
+        r#"1:@"./facade.mwy";n<int32>:1.2;@"debug".print(1.2.f(n))"#,
+        &[
+            ("facade.mwy", r#"->2:@"./data.mwy""#),
+            ("data.mwy", "->4;->f<int32>:(n<int32>){->n+1}"),
+        ],
+    )
+    .runs(b"5\n");
+}
+
+#[test]
+pub(crate) fn file_modules_forward_only_public_names_and_detect_collisions() {
+    let direct = r#"->api:@"./values.mwy""#;
+    for (entry, facade, code) in [
+        ("v:p.api.secret", direct, "E201"),
+        ("v:p.api.helper()", direct, "E201"),
+        (
+            "v:p.hidden",
+            r#"hidden:@"./values.mwy";->api:hidden"#,
+            "E201",
+        ),
+        ("v:p.api", r#"->api:@"./values.mwy";->api:1"#, "E205"),
+        ("v:p.api", r#"->api:1;->api:@"./values.mwy""#, "E205"),
+        (
+            "v:p.api",
+            r#"->api:@"./values.mwy";->api<int32>:(){->1}"#,
+            "E205",
+        ),
+    ] {
+        let tree = case(
+            &format!("p:@\"./facade.mwy\";{entry}"),
+            &[
+                ("facade.mwy", facade),
+                ("values.mwy", "secret:7;helper<int32>:(){->secret};->n:1"),
+            ],
+        );
+        let result = tree.command("check", &["--json"]);
+        assert_eq!(result.status.code(), Some(1));
+        let error = String::from_utf8(result.stderr).unwrap();
+        assert!(
+            error.contains(&format!("\"code\":\"{code}\"")),
+            "{entry}: {error}"
+        );
+    }
+}

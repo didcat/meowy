@@ -537,6 +537,36 @@ impl Checker {
         })
     }
 
+    pub(super) fn forwarded_module(&mut self, expr: &ast::Expr) -> Result<Option<Value>> {
+        if self.exports.is_empty() {
+            return Ok(None);
+        }
+        let mut root = expr;
+        while let ExprKind::Group(value) | ExprKind::Field { value, .. } = &root.kind {
+            root = value;
+        }
+        if !matches!(
+            root.kind,
+            ExprKind::Import(_) | ExprKind::Name(_) | ExprKind::Int(_) | ExprKind::Float(_)
+        ) {
+            return Ok(None);
+        }
+        Ok(self
+            .symbol(expr)?
+            .filter(|value| matches!(value, Value::FileModule { .. })))
+    }
+
+    pub(super) fn field_copy(&self, mut expr: &ast::Expr) -> bool {
+        while let ExprKind::Group(value) = &expr.kind {
+            expr = value;
+        }
+        let number = self.numeric_expression(expr);
+        matches!(
+            number.as_deref().unwrap_or(expr).kind,
+            ExprKind::Field { .. }
+        )
+    }
+
     pub(crate) fn module_member(
         &mut self,
         id: usize,
@@ -555,6 +585,9 @@ impl Checker {
             .get(&id)
             .and_then(|module| module.values.get(name))
         {
+            if let Value::FileModule { ty, .. } = value {
+                crate::borrow_contract::type_weight(ty, &mut self.flow, span)?;
+            }
             return Ok(Some(value.clone()));
         }
         if let Type::Record { fields, .. } = ty {

@@ -130,7 +130,10 @@ impl Checker {
                             | Value::Constant(_)
                             | Value::Foundation(crate::foundation::Item::Heap)
                     )
-                    && !(matches!(symbol, Value::Static { .. }) && (*mutable || ty.is_some()))
+                    && !((*mutable || ty.is_some())
+                        && (matches!(symbol, Value::Static { .. })
+                            || (matches!(symbol, Value::FileModule { .. })
+                                && self.field_copy(value))))
                 {
                     if let Some(ty) = ty
                         && !*mutable
@@ -699,6 +702,12 @@ impl Checker {
                 span,
             ));
         }
+        let forwarded =
+            if name.is_some() && !mutable && annotation.is_none() && self.input_export(target) {
+                self.forwarded_module(value)?
+            } else {
+                None
+            };
         let (input, value) = if let Some(record) = record {
             self.composed_point(value, record, annotated.as_ref().or(expected.as_ref()))?
         } else if union.is_some() {
@@ -802,21 +811,21 @@ impl Checker {
                 self.list_fact(&value),
                 span,
             )?;
-            self.declare(
-                name,
-                Value::Local {
-                    id,
-                    ty: ty.clone(),
-                    mutable,
-                    owner: self.owner,
-                    constant: if mutable || self.derived_local(id) {
-                        None
-                    } else {
-                        self.constant(&value)
-                    },
+            let binding = forwarded.clone().unwrap_or_else(|| Value::Local {
+                id,
+                ty: ty.clone(),
+                mutable,
+                owner: self.owner,
+                constant: if mutable || self.derived_local(id) {
+                    None
+                } else {
+                    self.constant(&value)
                 },
-                span,
-            )?;
+            });
+            self.declare(name, binding, span)?;
+            if let Some(module) = forwarded {
+                self.module.values.insert(name.into(), module);
+            }
             if !mutable {
                 self.export_input(target, name, id, &value);
             }

@@ -327,13 +327,16 @@ Aliases normalize exact .mwy paths, check symlink confinement and
 reject foreign packages. External sources share the declaring context.
 All 37 module tests, 45 native tests matching `project`, 21 file
 tests and Clippy pass. Three alias tests cover diagnostics, identity
-and order. A direct probe reads `p.api.n`, but `p.api.f(2)` still
-reports B001 because runtime fields lose module namespaces.
+and order. Named immutable re-exports retain the source module's
+callable identities and their existing runtime data slots. Unit
+checks for modules, exports and numeric lookup, 23 native file tests,
+six imported input tests, three alias tests and Clippy pass. Nested
+calls, privacy and typed numeric field copies run in both profiles.
 
 ## Next steps
 
-1. Retain forwarded module identities for nested calls in `check`
-   while preserving ordinary runtime field values and privacy.
+1. Add source cases for runtime fields and calls through public
+   facades, including private member rejection in both profiles.
 2. Resolve nested exported types through forwarded modules. Test
    qualified names and visibility independently of package loading.
 3. Resolve local package contexts with canonical identity, source
