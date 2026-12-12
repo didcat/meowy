@@ -149,10 +149,14 @@ All 674 scalar fact tests, formatting and Clippy passed. Boundary tests cover
 independent stages, rejection of ordinary completion, incomplete primary
 evidence and atomic bottom publication.
 
+The projected addition fixture matched stdout and P002 in debug and release.
+Focused direct addition and projected bitwise cases, the coverage catalog and
+local documentation links passed.
+
 ## Next steps
 
-1. Register, verify and commit the P002 native fixture and conformance coverage
-   in debug and release. Run `make test` and update the handoffs.
+1. Run `make test` across the projected addition series and record the observed
+   results in the handoffs and roadmap.
 
 ## Validation
 

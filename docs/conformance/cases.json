@@ -1936,6 +1936,18 @@
       "reference": "../reference/types.md#numeric-behavior"
     },
     {
+      "id": "projected_addition_checked_result",
+      "phase": "run",
+      "source": "sources/projected_addition_checked_result.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "127\n9\n10\n18446744073709551615\n1\nbefore overflow\nright\n",
+        "panic": "P002",
+        "exit": 1
+      },
+      "reference": "../reference/types.md#numeric-behavior"
+    },
+    {
       "id": "direct_subtraction_checked_result",
       "phase": "run",
       "source": "sources/direct_subtraction_checked_result.mwy",

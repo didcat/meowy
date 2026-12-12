@@ -2621,6 +2621,14 @@ result unavailable, and proof-dependent overflow keeps its control mark.
 [Successful sums and runtime overflow](../../docs/conformance/sources/direct_addition_checked_result.mwy) ·
 [Constant overflow](../../docs/conformance/sources/direct_addition_constant_overflow.mwy)
 
+Projected integer `+` uses the primary saved at each projected operand's own
+stage. Inline emissions retain their original values through tail writes, and
+eligible immutable copies retain their values through later source writes.
+Finite sums and clipped interval bounds use the same checked transfer as
+direct addition. Independent all-overflow inputs make the normal successor
+bottom and preserve the projection and operation histories.
+[Projected addition across writes and overflow](../../docs/conformance/sources/projected_addition_checked_result.mwy)
+
 Direct integer `-` uses the same checked completion rules. Finite operands
 contribute all representable differences in operand order. For an interval
 operand, the hull runs from the left minimum minus the right maximum to the

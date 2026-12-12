@@ -1,0 +1,42 @@
+debug : @"debug"
+
+n <int8> := 126
+d <int8> := 1
+saved : {
+    -> n
+    -> tag : false
+    n = 9
+} + {
+    -> d
+    -> tag : true
+    d = 10
+}
+debug.print(saved)
+debug.print(n)
+debug.print(d)
+
+wide <uint64> := 18446744073709551614
+row : {
+    -> wide
+    -> tag : false
+}
+copy : row
+wide = 1
+debug.print(wide + copy)
+debug.print(wide)
+
+n = 127
+overflow : {
+    -> n
+    -> tag : true
+}
+kept : overflow
+n = 0
+one <int8> : 1
+debug.print("before overflow")
+debug.print(kept + {
+    -> one
+    -> tag : false
+    debug.print("right")
+})
+debug.print("unreachable")
