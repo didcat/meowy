@@ -225,20 +225,18 @@ No runtime functions or calls are emitted. Source cases cover E211 for a
 runtime capacity and E212 for wrong arity or integer width. The depth limit
 has seeded internal coverage.
 
-Five formerly blocked declaration, equality and subtraction programs
-executed successfully in both profiles before test promotion. A direct
-function export still reports B001. Focused declaration, type export and
-native success tests pass, as does Clippy. Helper definitions now check
-direct debug calls at statements and emissions, respecting lexical
-shadowing. All three declaration tests and Clippy pass. Both profiles
-diagnose `compile_effect` with E219 and no stdout before and after promotion.
+Zero-argument helpers support the same constructor forms. Direct debug
+calls in helper statements and emissions report E219 without producing
+output, including resolved aliases after an emission. Clippy and the
+focused native, declaration and export checks pass. All nine constructor
+cases pass in both profiles. The catalog and local links validate.
 `compile_budget` reaches B001 for an unsupported type helper statement.
 General helper purity, restart evaluation and exports remain open.
 
 ## Next steps
 
-1. Add source cases, update the computed type guide and coverage, and run
-   the full repository gate.
+1. Run the full repository gate across all 593 fixtures. Inspect the
+   remaining required evaluation blocker before selecting the next slice.
 
 ## Validation
 

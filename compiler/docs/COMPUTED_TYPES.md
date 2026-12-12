@@ -50,8 +50,9 @@ its literal evaluation keeps the existing logical charges and budgets.
 
 ## Parameterized type constructors
 
-A local function with an explicit `core.Type` result can construct a type from
-one or more type and integer parameters. The declaration resolves the result
+A local function with an explicit `core.Type` result can construct a type with
+[no arguments](../../docs/conformance/sources/zero_argument_type_constructor.mwy)
+or with type and integer parameters. The declaration resolves the result
 annotation through ordinary type lookup, so prelude `Type` and aliases also work.
 
 ```meowy
@@ -82,8 +83,11 @@ The generated program has no runtime helper, call or type storage.
 Results work in aliases, computed annotations, immutable bindings,
 [type comparisons and subtraction](../../docs/conformance/sources/type_constructor_values.mwy).
 Skipped comparisons check call shape without constructing a result.
-Zero-argument functions, calls inside constructor bodies, captured values,
-exports of helper functions and general purity analysis remain open.
+Direct calls to `debug.print` or `debug.panic` in a helper body report E219
+at the call, including [an alias used after emission](../../docs/conformance/sources/type_helper_aliased_effect.mwy).
+Checking never executes those effects. Calls to other helpers inside
+constructor bodies, captured values, exports of helper functions and general
+purity analysis remain open.
 
 ## Type subtraction
 

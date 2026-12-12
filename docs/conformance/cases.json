@@ -113,6 +113,26 @@
       "reference": "../reference/compile-time.md#purity"
     },
     {
+      "id": "zero_argument_type_constructor",
+      "phase": "run",
+      "source": "sources/zero_argument_type_constructor.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "500\n"
+      },
+      "reference": "../reference/compile-time.md#type-values-and-user-helpers"
+    },
+    {
+      "id": "type_helper_aliased_effect",
+      "phase": "check",
+      "source": "sources/type_helper_aliased_effect.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E219"
+      },
+      "reference": "../reference/compile-time.md#purity"
+    },
+    {
       "id": "compile_budget",
       "phase": "check",
       "source": "sources/compile_budget.mwy",

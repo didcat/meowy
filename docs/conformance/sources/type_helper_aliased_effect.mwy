@@ -1,0 +1,9 @@
+debug : @"debug"
+log : debug.print
+
+wrong <Type> : (element <Type>) {
+    -> element
+    log("unreachable at runtime")
+}
+
+<Bad> : wrong(<int8>)

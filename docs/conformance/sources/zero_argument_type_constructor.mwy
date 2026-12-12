@@ -1,0 +1,16 @@
+core : @"core"
+debug : @"debug"
+
+maybe <core.Type> : () {
+    -> <uint16><null>
+}
+
+kind : maybe()
+<Count> : maybe() !<null>
+<Check> : {
+    same : ({ -> maybe() }) == kind
+    | same | -> <Count>
+}
+
+value <Check> : 500
+debug.print(value)

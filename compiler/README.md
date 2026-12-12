@@ -124,9 +124,9 @@ required evaluation at module/function scope and produce no runtime binding. Ind
 roots reset budgets; nested bindings share them. Runtime containers reject the metatype;
 unconditional named metatype exports preserve concrete payloads through explicit
 facades without runtime fields. Private names, separate type/value namespaces and
-module startup remain intact. Local [parameterized type constructors](docs/COMPUTED_TYPES.md#parameterized-type-constructors)
-can produce bounded lists and unions from compile-time type and integer
-arguments. First-class metatype storage remains gated.
+module startup remain intact. Local [type constructors](docs/COMPUTED_TYPES.md#parameterized-type-constructors)
+can return a fixed type or produce bounded lists and unions from compile-time
+type and integer arguments. First-class metatype storage remains gated.
 
 The [pointer syntax example](examples/pointer-syntax.mwy) demonstrates tight prefix
 `&`/`&!`/`*`, selected-field `.&`/`.&!`/`.*` and grouped indexed targets. See the
