@@ -261,11 +261,9 @@ A budget failure returns no partial discovery result. Export shapes reuse the bo
 256-part/32-level reference-free shape check. Existing parser, type and ownership
 budgets still apply. Exhaustion reports B001; it never admits an incomplete graph.
 
-The entry's existing manifest refusal remains. `--standalone` explicitly bypasses
-that entry policy without loading configuration. Relative imports cannot enter a
-different nearest manifest context or import `mod.mwy` as executable source. This
-is not a package identity or manifest implementation. Bare package names, path
-aliases and remote dependencies remain gated; foundational lookup is unchanged.
+`--standalone` bypasses ancestor configuration. Standalone relative imports
+cannot enter a different manifest context or load `mod.mwy` as executable
+source.
 
 Mutable or annotated module-identity bindings, references to module storage,
 runtime module-data values in function bodies remain B001.
@@ -282,3 +280,34 @@ execution runs in debug and release. Runtime-site groups additionally cover all
 four panic codes, legacy output, escaped names, retained causes, nested failures,
 source-range validation and evaluation order. The full compiler-gate result is recorded in
 [STATUS.md](../STATUS.md); this is not complete language or distribution qualification.
+
+## Local projects
+
+Run `meowy check`, `meowy build` or `meowy run` inside a project. The nearest
+`mod.mwy` supplies `build.entry`. An explicit file selects its own project
+and overrides only the entry. `--profile` and `--target` override their
+respective settings. A project with no entry needs an explicit file.
+Both profiles accept a null or int32 application result. Normal completion
+returns that status. Panic still stops startup or execution with status 1.
+
+The [sample manifest](../../docs/guide/mod.sample.mwy) demonstrates a local
+directory alias and public facade. The compiler checks the facade separately.
+An import used only in that facade does not run when the entry starts.
+A named module export retains its data, public types and callable identities.
+For example, if `api` exports a module named `data`, both `api.data.next(4)`
+and `<api.data.Item>` can use its public definitions.
+
+Aliases resolve from the declaring manifest. Their exact file suffixes stay
+inside the mapped directory after normalization and symlink resolution.
+An external alias uses the declaring project's aliases. An alias and a
+relative import of the same file share initialization. Missing imports use
+E501, imports of the selected entry use E506 and conflicts with foundational
+names use E508.
+
+Manifest evaluation supports immutable scalar, record and list inputs.
+The compiler validates build, test, editor and gatostyle settings. Tool
+configuration validation alone does not implement the corresponding tools.
+Unproven calls, outer captures in facades, local package dependencies, existing
+locks, executor setup, explicit optimization and link policies and nonempty
+native inputs still report B001. Missing remote selections use E503.
+Ordinary commands never write a lock.

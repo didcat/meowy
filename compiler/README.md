@@ -1,8 +1,8 @@
 # meowy compiler bootstrap
 
 This directory contains a working Rust compiler with a C++20 LLVM backend.
-It checks standalone meowy source and bounded relative file modules, and produces
-Linux x86-64 native executables.
+It checks standalone meowy source, local projects and bounded file graphs,
+and produces Linux x86-64 native executables.
 It implements scalar programs, record composition, nullable unions, branch
 narrowing and shared references to local and emitted storage, including guarded
 block results, fixed mutable records and unions carrying references, direct-function
@@ -35,8 +35,9 @@ and [AGENTS.md](AGENTS.md) before changing the implementation.
 [Relative file modules](docs/MODULES.md) discover literal imports in parsed expressions,
 function bodies and type operands. They support immutable reference-free data, annotated
 functions, typed function re-exports and exported type aliases with preserved
-identities and ordered initialization. Package manifests and borrowed module storage
-remain gated. The [facade example](examples/function-modules/main.mwy) exercises
+identities and ordered initialization. [Local projects](docs/MODULES.md#local-projects)
+add manifest entry selection, aliases and checked package facades. Borrowed module
+storage remains gated. The [facade example](examples/function-modules/main.mwy) exercises
 recursive functions and shared/exclusive calls across files. The
 [typed geometry example](examples/type-modules/main.mwy) adds a re-exported record
 type used by callers and public function signatures. The
@@ -832,10 +833,12 @@ outer result report B001 until full loop dataflow is implemented.
 
 ## CLI behavior
 
-`meowy help` lists the implemented commands and options. An explicit `.mwy` entry
-is required. Ancestor `mod.mwy` files are detected and rejected because project
-configuration is not implemented. `--standalone` deliberately bypasses that policy
-for isolated source checking, including the conformance harness.
+`meowy help` lists the implemented commands and options. For `check`, `build`
+and `run`, pass a `.mwy` entry or configure `build.entry` in the nearest
+`mod.mwy`. Explicit files select their own nearest project. With no file the
+search starts in the current directory. `--standalone` requires a file and
+bypasses ancestor project settings. Documentation commands still require an
+explicit standalone file.
 
 ```sh
 compiler/target/debug/meowy build compiler/examples/records.mwy \
@@ -850,7 +853,8 @@ internal format, distinct from the documented release artifact schemas. `B002`
 identifies bootstrap tool or output failures; it cannot count as a source rejection.
 
 Default outputs are `build/x86_64-unknown-linux-gnu/<profile>/<entry stem>` under
-the source directory. `--output` is relative to the current working directory.
+the manifest directory, or the source directory for a standalone program.
+`--output` is relative to the current working directory.
 Successful links replace outputs atomically. Failed builds preserve earlier files,
 and `run` stops on failure. Source, manifest, lockfile, replay, and symlink output
 paths are protected. `run` inherits working directory and streams, forwards

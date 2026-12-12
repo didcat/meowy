@@ -278,74 +278,29 @@ remain open.
 
 ## Project loading
 
-The first scope is local projects with explicit or manifest-selected
-entries, directory aliases and path dependencies. Use the existing
-parser, required budgets, source spans, canonical imports and safe
-output replacement. Check-only commands must never run initialization.
-Remote selection, lock verification and deployment policy remain
-separate requirements of the same roadmap milestone.
-The CLI checks the entry primary for E506 and preserves int32 status
-on normal completion, including the final module binding. Both
-profiles preserve source spans, module order and panic behavior.
-The last full Rust run passed 4,203 library and 948 native tests.
-The 635-case standalone catalog passed with 623 required, twelve
-pinned B001 gaps and no failures per profile. Project commands need
-separate native coverage.
+[Local projects](docs/MODULES.md#local-projects) support nearest-manifest
+entry and profile selection, independent CLI overrides, int32 exit
+status, E506 and output protection. Alias paths normalize before
+canonicalization and cannot enter other packages. Re-exported modules
+retain public functions, types, metatypes and runtime fields. The root
+facade is checked without starting otherwise unused modules.
 
-The driver and loader share bounded UTF-8 reads and nearest manifest
-discovery. Immutable configuration records, lists and scalars use
-lexical lookup and charge copies to the shared required budgets.
-Facades are deferred. Fourteen manifest tests and Clippy pass with
-build, test, editor and gatostyle settings, including nested selectors,
-overrides and the guide sample. Both profiles report unknown fields
-and aliased debug I/O at the manifest with no application output.
-Manifest snapshots retain the original source. Two filesystem tests
-cover nested projects and symlink escapes in selected tool paths.
-Selector identity needs the graph. General evaluation remains open.
+Immutable manifest settings share the required budgets. The evaluator
+checks build, test, editor and gatostyle policy and recognizes all 35
+foundational names. Outer facade captures, unproven calls and general
+manifest evaluation remain open. Git HTTPS sources and selectors
+normalize before resolution. Missing remote locks report E503 and
+existing locks still stop at B001. Lock schema 1 restricts remote
+aliases more narrowly than the language restricts local names.
 
-Local projects support entry selection, CLI overrides, output under
-the root and manifest input protection. The original manifest case
-checks and runs in both profiles. All 44 selected native tests and
-Clippy pass. Of 16 tracked projects, four reach unsupported executor
-or alias settings. The others reach library and language gaps,
-including E004 on the embedded record type in `composition`.
-No worked project is qualified by these checks.
-Seven native project, 21 file-module and 37 module tests and Clippy
-pass. They cover hard links, invalid child projects, target overrides,
-E506 for project entry imports and E502 for standalone cycles.
-All 16 manifest and 15 foundation tests and Clippy pass, including
-E508 for all 35 documented modules in both import tables. Numeric
-local aliases work at the schema layer. Lock schema 1 restricts
-serialized remote aliases to a narrower spelling. All 19 manifest
-tests and Clippy pass with Git HTTPS source normalization, full SHA-1
-commit IDs, tag and branch selectors without transport access.
-Normalized imports survive evaluation. All eight native project tests,
-19 manifest tests, two filesystem tests and Clippy pass. Both profiles
-reject missing remote selections with E503 before application checking
-without writing a lock. Existing locks still stop at B001.
-Aliases normalize exact .mwy paths, check symlink confinement and
-reject foreign packages. External sources share the declaring context.
-All 37 module tests, 45 native tests matching `project`, 21 file
-tests and Clippy pass. Three alias tests cover diagnostics, identity
-and order. Named immutable re-exports retain the source module's
-callable identities and their existing runtime data slots. Unit
-checks for modules, exports and numeric lookup, 23 native file tests,
-six imported input tests, three alias tests and Clippy pass. Nested
-calls, privacy and typed numeric field copies run in both profiles.
-Four new required value and type namespace cases pass in debug and
-release. The 639-case inventory, coverage report and links validate.
-Qualified ordinary, generic and metatype names follow public
-module values. All 22 export, 11 metatype, nine native exported
-type, seven documented module and 23 file-module tests and Clippy
-pass, including nested documentation links and missing type errors.
-The root facade graph is checked separately from startup. All 37
-module, 20 manifest, 13 native project and alias, 23 file-module tests
-and Clippy pass. Unused module initialization stays silent. Shared
-sources initialize once. Original manifest spans, hard links, nested
-type checks and E506 are covered. Outer manifest captures and unproven
-calls remain gated. The coverage inventory maps the project tests
-separately from the standalone catalog. All 37 reference records,
-639 fixture definitions and 4,649 local links validate.
+Native tests cover project discovery, hard links, symlink confinement,
+facades, initialization and diagnostics. Four required source cases
+exercise re-exported values and types. The standalone runner cannot
+exercise project settings yet. Checking all 16 worked projects still
+hits gaps, including missing library members, task executors and E004
+on embedded record types in `composition`. The next scope is canonical
+path dependencies with root lock authority, shared diamond identities
+and separate contexts for external alias sources.
 
 ## Next steps
 
@@ -362,10 +317,10 @@ separately from the standalone catalog. All 37 reference records,
 
 ## Validation
 
-The callback gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,203 library tests, 945 native tests and 86 Python tests. The
-catalog validates 633 fixtures and 37 reference records. In debug and release,
-621 required cases passed with 12 pinned gaps and zero failures. The integer
+The local project gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
+It passed 4,228 library tests, 964 native tests and 86 Python tests. The
+catalog validates 639 fixtures and 37 reference records. In debug and release,
+627 required cases passed with 12 pinned gaps and zero failures. The integer
 guard proof queries are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
@@ -373,8 +328,8 @@ unary scalar analysis, binary bitwise analysis, direct and projected checked
 integer arithmetic, inline primary width inference, bit calls in list
 capacities, integer shifts, type constructors, direct helper effect
 diagnostics, helper control scopes, structural aliases, direct generic
-functions, structural capabilities, callbacks and scalar snapshots await
-human review.
+functions, structural capabilities, callbacks, scalar snapshots and
+local projects await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
@@ -391,7 +346,7 @@ escape. Both compiler profiles and editor suites cover this behavior.
   Descriptor construction and type inspection must charge retained logical
   budgets before proof outcomes and flags can be enabled.
 - General required evaluation, generic specialization, mixed union subtraction,
-  first-class metatypes, package/manifest resolution, public FFI and broader
+  first-class metatypes, package and lock resolution, public FFI and broader
   ownership and deferred cleanup remain open.
 - Full library, public artifact/replay and LSP support, minimum-platform and
   distribution qualification, and human release acceptance remain open.
