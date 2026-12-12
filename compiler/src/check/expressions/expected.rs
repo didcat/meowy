@@ -4,6 +4,17 @@ use crate::check::dependencies::CoercionKind;
 impl Checker {
     pub(crate) fn coerced_value(
         &mut self,
+        value: hir::Expr,
+        expected: Option<&Type>,
+        input: Option<hir::PointId>,
+        span: Span,
+    ) -> Result<hir::Expr> {
+        self.coerced_at(self.point, value, expected, input, span)
+    }
+
+    pub(in crate::check) fn coerced_at(
+        &mut self,
+        point: Option<hir::PointId>,
         mut value: hir::Expr,
         expected: Option<&Type>,
         input: Option<hir::PointId>,
@@ -13,7 +24,7 @@ impl Checker {
         if value.ty == Type::Never {
             self.reach = FALSE;
             if let Some(source) = input {
-                let point = self.point.expect("expected context");
+                let point = point.expect("expected context");
                 if shared {
                     self.reborrow_operation(
                         point,
@@ -43,7 +54,7 @@ impl Checker {
                 span,
             };
             self.reborrow_operation(
-                self.point.expect("shared context"),
+                point.expect("shared context"),
                 input.expect("shared conversion source"),
                 hir::ReferenceMode::Shared,
                 &value,
@@ -58,7 +69,7 @@ impl Checker {
         let fields = Coercion::primary_fields(&value.ty);
         let (primary, kind, value) = Self::expected_plan(value, expected, span)?;
         if let Some(source) = input {
-            let point = self.point.expect("expected context");
+            let point = point.expect("expected context");
             if shared && !primary && kind == CoercionKind::Forward {
                 self.region_edges(point, source, span)?;
             } else if !self.required {

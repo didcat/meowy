@@ -46,32 +46,37 @@ impl Checker {
             types
         } else {
             let args = receiver.into_iter().chain(args).collect::<Vec<_>>();
-            self.infer_arguments(&function, &args, span).ok()?
+            self.infer_arguments(&function, &args, span, None).ok()?
         };
-        function
-            .signature
-            .result
-            .as_ref()?
-            .hint(&types, &mut Work::default(), span)
+        function.signature.result.as_ref()?.hint(
+            &|index| types.get(index),
+            &mut Work::default(),
+            span,
+        )
     }
 }
 
 impl Pattern {
-    pub(self) fn hint(&self, types: &[Type], work: &mut Work, span: Span) -> Option<Type> {
+    pub(super) fn hint<'a>(
+        &self,
+        lookup: &impl Fn(usize) -> Option<&'a Type>,
+        work: &mut Work,
+        span: Span,
+    ) -> Option<Type> {
         work.spend(span).ok()?;
         Some(match self {
             Self::Scalar(ty) => ty.clone(),
             Self::Param(index) => {
-                let ty = types.get(*index)?;
+                let ty = lookup(*index)?;
                 work.visit_type(ty, span, false).ok()?;
                 ty.clone()
             }
             Self::List(item, capacity) => Type::List {
-                element: Box::new(item.hint(types, work, span)?),
+                element: Box::new(item.hint(lookup, work, span)?),
                 capacity: *capacity,
             },
             Self::Reference(inner, mutable) => {
-                let ty = Box::new(inner.hint(types, work, span)?);
+                let ty = Box::new(inner.hint(lookup, work, span)?);
                 if *mutable {
                     Type::Exclusive(ty)
                 } else {
@@ -79,13 +84,13 @@ impl Pattern {
                 }
             }
             Self::Record { primary, fields } => {
-                let primary = Box::new(primary.hint(types, work, span)?);
+                let primary = Box::new(primary.hint(lookup, work, span)?);
                 let fields = fields
                     .iter()
                     .map(|(name, (ty, mutable))| {
                         Some(Field {
                             name: name.clone(),
-                            ty: ty.hint(types, work, span)?,
+                            ty: ty.hint(lookup, work, span)?,
                             mutable: *mutable,
                         })
                     })
@@ -95,7 +100,7 @@ impl Pattern {
             Self::Union(members) => {
                 let members = members
                     .iter()
-                    .map(|ty| ty.hint(types, work, span))
+                    .map(|ty| ty.hint(lookup, work, span))
                     .collect::<Option<Vec<_>>>()?;
                 Type::union(members)
             }

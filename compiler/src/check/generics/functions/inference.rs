@@ -1,5 +1,9 @@
 use super::{Checker, Function, Pattern, Result, Span, Type, Value};
 use crate::ast::{Expr, ExprKind};
+use crate::check::type_values::Work;
+
+mod inputs;
+use inputs::Input;
 
 struct Choice {
     ty: Type,
@@ -13,8 +17,9 @@ impl Checker {
         function: &Function,
         args: &[&Expr],
         span: Span,
+        inputs: &mut Vec<Input>,
     ) -> Result<Value> {
-        let types = self.infer_arguments(function, args, span)?;
+        let types = self.infer_arguments(function, args, span, Some(inputs))?;
         self.generic_instance(function, types, span)
     }
 
@@ -23,6 +28,7 @@ impl Checker {
         function: &Function,
         args: &[&Expr],
         span: Span,
+        inputs: Option<&mut Vec<Input>>,
     ) -> Result<Vec<Type>> {
         if function.params.len() != args.len() {
             return Err(Self::error(
@@ -37,6 +43,8 @@ impl Checker {
         }
         let mut choices: Vec<_> = function.binders.iter().map(|_| None).collect();
         let mut literals = Vec::new();
+        let mut unknown = false;
+        let mut unavailable = None;
         for (index, (param, arg)) in function.signature.params.iter().zip(args).enumerate() {
             if self.scalar_literal(arg) {
                 literals.push((index, param, *arg));
@@ -45,8 +53,41 @@ impl Checker {
             if let Some(ty) = self.hint(arg) {
                 crate::borrow_contract::type_weight(&ty, &mut self.flow, arg.span)?;
                 function.match_input(param, &ty, &mut choices, index, false, arg.span)?;
-            } else if let ExprKind::Name(name) = &arg.kind {
-                self.value(name, arg.span)?;
+            } else {
+                if let ExprKind::Name(name) = &arg.kind {
+                    self.value(name, arg.span)?;
+                }
+                unknown = true;
+            }
+        }
+        if unknown && choices.iter().any(Option::is_none) {
+            let Some(inputs) = inputs else {
+                return Err(super::Diagnostic::unsupported(
+                    "generic argument type probe",
+                    span,
+                ));
+            };
+            for (index, (param, arg)) in function.signature.params.iter().zip(args).enumerate() {
+                if self.scalar_literal(arg) {
+                    inputs.push(Input::Literal(self.reach));
+                    continue;
+                }
+                let expected = param.hint(
+                    &|i| choices[i].as_ref().map(|choice| &choice.ty),
+                    &mut Work::default(),
+                    arg.span,
+                );
+                let skipped = self.reach == crate::flow::FALSE;
+                let input = self
+                    .generic_input(arg, expected.as_ref())
+                    .map_err(Self::argument_error)?;
+                if let Some(ty) = input.evidence(skipped) {
+                    crate::borrow_contract::type_weight(ty, &mut self.flow, arg.span)?;
+                    function.match_input(param, ty, &mut choices, index, false, arg.span)?;
+                } else {
+                    unavailable = Some(arg.span);
+                }
+                inputs.push(input);
             }
         }
         for (index, param, arg) in literals {
@@ -59,6 +100,12 @@ impl Checker {
             .zip(&function.binders)
             .map(|(choice, binder)| {
                 choice.map(|choice| choice.ty).ok_or_else(|| {
+                    if let Some(span) = unavailable {
+                        return super::Diagnostic::unsupported(
+                            "generic inference from skipped block structure",
+                            span,
+                        );
+                    }
                     Self::error(
                         "E212",
                         format!(

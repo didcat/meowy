@@ -350,6 +350,14 @@ impl Checker {
         Ok(result)
     }
 
+    pub(in crate::check) fn argument_error(error: Diagnostic) -> Diagnostic {
+        if error.code == "E207" {
+            Self::error("E212", error.message, error.span)
+        } else {
+            error
+        }
+    }
+
     pub(crate) fn call(
         &mut self,
         callee: &ast::Expr,
@@ -367,6 +375,7 @@ impl Checker {
             return self.list_method(value, name, args, span);
         }
         let args: Vec<_> = receiver.into_iter().chain(args.iter()).collect();
+        let mut inputs = Vec::new();
         let value = if let ExprKind::Specialize { value, types } = &callee.kind
             && let Some(Value::Generic(function)) = self.hint_symbol(value)
         {
@@ -376,7 +385,7 @@ impl Checker {
                 Diagnostic::unsupported("indirect calls and callable fields", callee.span)
             })?;
             if let Value::Generic(function) = symbol {
-                self.inferred_instance(&function, &args, span)?
+                self.inferred_instance(&function, &args, span, &mut inputs)?
             } else {
                 symbol
             }
@@ -438,14 +447,13 @@ impl Checker {
                 let mutating = params.iter().any(|ty| matches!(ty, Type::Exclusive(_)));
                 let mut values = Vec::new();
                 let mut points = Vec::new();
+                let mut prepared = inputs.into_iter();
                 for (arg, ty) in args.into_iter().zip(params) {
-                    let (point, value) = self.expr_point(arg, Some(&ty)).map_err(|error| {
-                        if error.code == "E207" {
-                            Self::error("E212", error.message, error.span)
-                        } else {
-                            error
-                        }
-                    })?;
+                    let checked = match prepared.next() {
+                        Some(input) => input.finish(self, arg, &ty),
+                        None => self.expr_point(arg, Some(&ty)),
+                    };
+                    let (point, value) = checked.map_err(Self::argument_error)?;
                     points.push(point);
                     values.push(value);
                 }

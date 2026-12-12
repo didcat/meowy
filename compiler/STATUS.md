@@ -254,42 +254,30 @@ shorthand and multi-parameter record constructors. Validate bodies before
 use. Preserve lexical type and value identities, exact widths, runtime
 argument order and the existing borrow and call analysis.
 
-The AST distinguishes function binders from written results. Discovery
-walks result annotations, parameter types and bodies. All 45 parser and
-34 module tests and Clippy pass. Four callable fixtures still have their
-exact B001 blockers in both profiles.
-The signature pass checks binder uniqueness, result completeness and
-parameter types before body checking. All 11 generic tests and Clippy
-pass. Twelve generic tests and Clippy pass after expanding symbolic
-signatures. They distinguish type variables, retain lexical list sizes,
-and reject incompatible direct returns before specialization.
-The symbolic body checker tracks parameter uses, local bindings and
-record emissions. All 14 generic tests pass. Both profiles diagnose
-`unconstrained_callable` with E210 before and after promotion. The other
-three callable cases retain their original B001 blockers. Clippy, links
-and the 602-case catalog pass.
-Checked templates have compile-time identities and explicit export
-handling. The original shorthand executed in both profiles before
-promotion. The promoted regression, all 16 generic tests and Clippy pass.
-Explicit calls construct signatures in the definition scope and cache
-function IDs by declaration and normalized type arguments. Two instance
-tests and Clippy pass. Both profiles execute signed and unsigned literals,
-borrowed results, four-parameter record constructors, ordered effects and
-stopped arguments.
-Inferred calls gather typed evidence before literal defaults. Focused
-inference tests and Clippy pass. Both profiles execute inferred record
-construction, ordered calls and `first(255, small)` at `uint8`.
-Result lookup now substitutes known argument types in the symbolic
-signature without checking a runtime body. The E213 width regression,
-nested calls and non-evaluating type queries pass with all 3,466 checker
-tests and Clippy. Untyped arithmetic and inline records still report E212
-when they are the only inference evidence.
+Direct local and exported templates check symbolic parameter, result,
+move and call obligations before use. Definition-scope types survive
+caller shadowing. Explicit and inferred calls share specializations by
+declaration and normalized input types. Typed evidence precedes literal
+defaults. Result hints do not specialize or evaluate bodies.
+
+Arguments without a static hint are checked once in source order. The
+checker retains their points and coercions. Skipped blocks can supply a
+single primary without reviving runtime reach. More complex skipped
+structures with no other evidence remain B001. All 25 generic tests and
+Clippy pass. Both profiles preserve ordered effects, last-use reborrows,
+P006 before and after an inferred input and E212 for conflicting blocks.
+
+The catalog requires E210 for `unconstrained_callable`. Three constrained
+callable cases still have B001 blockers. Direct file exports execute.
+Unannotated template re-exports reach runtime lowering. Symbolic parameter
+links still need declaration-scope lookup in checked documentation.
 
 ## Next steps
 
-1. Recover argument types from unhinted expressions in source order.
-   Test arithmetic, inline records and effectful blocks.
-2. Exercise native and required source cases, regenerate coverage and
+1. Check generic export signatures in `check/exports.rs` and symbolic
+   links in `check/documentation.rs`. Exercise both CLI profiles and
+   inspect the generated API page.
+2. Add native and required source cases, regenerate coverage and
    run the complete repository gate.
 
 ## Validation
