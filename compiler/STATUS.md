@@ -150,12 +150,24 @@ inputs keep projection and operation histories and make the normal successor
 bottom. Missing or proof-dependent overflow evidence leaves the result
 unavailable.
 
+## Projected checked integer multiplication
+
+Qualification requires saved primaries from inline blocks and eligible immutable
+records in both operand positions. The checked transfer must retain representable
+finite products, clip interval hulls, and handle `uint64` products above
+`i128::MAX`. Independent all-overflow inputs keep their projection and operation
+histories and make the normal successor bottom. The host tools match the LLVM
+23.1.7 bootstrap pin.
+
+Projected multiplication is enabled on the shared checked path. The new tests
+exercise saved operands, clipped signed and unsigned hulls, and wide products.
+All 686 scalar fact tests, formatting and Clippy passed.
+
 ## Next steps
 
-1. Qualify projected checked integer multiplication in `effects/binaries.rs`
-   and the binary snapshot path. Verify saved primaries, clipped product hulls,
-   `uint64` products above `i128::MAX`, independent all-overflow completion and
-   P002 conformance in debug and release.
+1. Verify and commit the P002 native fixture for full-width unsigned overflow
+   in debug and release, with conformance coverage. Run `make test` and record
+   the results in the roadmap and handoffs.
 
 ## Validation
 

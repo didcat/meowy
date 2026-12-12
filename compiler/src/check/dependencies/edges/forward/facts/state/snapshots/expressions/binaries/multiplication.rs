@@ -4,6 +4,8 @@ use crate::check::dependencies::ScalarKind;
 use domain::Values;
 use std::cmp::Ordering;
 
+mod projected;
+
 #[test]
 pub(crate) fn checked_multiplication_uses_saved_operands_in_evaluation_order() {
     let max = i128::from(u64::MAX);

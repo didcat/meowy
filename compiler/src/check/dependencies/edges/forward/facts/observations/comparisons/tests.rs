@@ -105,6 +105,15 @@ pub(crate) fn projected_subtraction_observations_require_the_checked_completion_
     check_projected_completion_edge(PROJECTED_SUBTRACTION);
 }
 
+#[test]
+pub(crate) fn projected_multiplication_observations_validate_stages_edges_and_budgets() {
+    let source = "{->7;->tag:false}*{->9;->tag:true}";
+    check_projected_stages(source);
+    check_stale_edges(source);
+    check_payload_limits(source);
+    check_projected_completion_edge(source);
+}
+
 fn check_projected_completion_edge(source: &str) {
     let (mut checker, mut reports, ports) = context(source);
     let point = *checker.binaries.first_key_value().unwrap().0;
