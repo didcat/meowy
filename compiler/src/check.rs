@@ -74,6 +74,7 @@ pub(crate) enum Value {
     Generic(std::sync::Arc<generics::Function>),
     Function {
         id: usize,
+        erased: bool,
         params: Vec<Type>,
         result: Option<Type>,
     },
@@ -186,6 +187,7 @@ pub(crate) struct Checker {
     pub(crate) block: usize,
     pub(crate) owner: usize,
     pub(crate) calls: usize,
+    pub(self) erased_calls: BTreeSet<hir::CallId>,
     pub(crate) invocations: BTreeMap<hir::CallId, dependencies::Invocation>,
     pub(crate) invocation_edges: usize,
     pub(crate) indices: BTreeMap<hir::PointId, dependencies::Index>,
@@ -411,6 +413,7 @@ impl Checker {
             block: 0,
             owner: 0,
             calls: 0,
+            erased_calls: BTreeSet::new(),
             invocations: BTreeMap::new(),
             invocation_edges: 0,
             indices: BTreeMap::new(),

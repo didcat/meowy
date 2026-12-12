@@ -122,7 +122,15 @@ pub(crate) fn function_context_preserves_signature_alias_compatibility_boundarie
         reports.calls.sites[&call.site].callee,
         program.functions[0].id + 1
     );
-    let error = crate::compile("f<int32>:(n<int32>){->n};alias<(int32)->int32>:f;alias(1)")
+    assert!(checker.erased_calls.contains(&call.site));
+    let source = "f<int32>:(n<int32>){->n};alias<(int32)->int32>:f;alias(1)";
+    crate::compile(source).unwrap();
+    let (mut checker, program) = checked(source);
+    let reports = checker.entry_reports(&program, Span::default()).unwrap();
+    assert_eq!(checker.erased_calls, BTreeSet::from([0]));
+    assert_eq!(reports.calls.sites[&0].callee, program.functions[0].id + 1);
+
+    let error = crate::compile("f<int32>:(n<int32>){->n};alias<(int32)->int32>:=f;alias(1)")
         .unwrap_err()
         .remove(0);
     assert_eq!(error.code, "B001");
@@ -136,4 +144,47 @@ pub(crate) fn function_context_preserves_signature_alias_compatibility_boundarie
     ] {
         assert_eq!(crate::compile(source).unwrap_err()[0].code, "E221");
     }
+}
+
+#[test]
+pub(crate) fn immutable_pointer_aliases_forget_purity_without_changing_the_direct_target() {
+    let source = r#"
+<Unary> : <(int32) -> int32>
+inc <int32> : (x <int32>) { -> x + 1 }
+direct : inc
+pointer <Unary> : direct
+again : pointer
+-> exported <Unary> : again
+direct(1)
+pointer(2)
+3.(again)
+exported(4)
+inc(5)
+"#;
+    let (mut checker, program) = checked(source);
+    assert_eq!(program.functions.len(), 1);
+    let reports = checker.entry_reports(&program, Span::default()).unwrap();
+    assert_eq!(reports.calls.sites.len(), 5);
+    assert!(reports.calls.sites.values().all(|site| site.callee == 1));
+    assert_eq!(checker.erased_calls, BTreeSet::from([1, 2, 3]));
+
+    for (body, expected) in [
+        ("ptr<(uint32)->int32>:f", "E207"),
+        ("ptr<(int32)->uint32>:f", "E207"),
+        ("ptr<()->int32>:f", "E207"),
+        ("ptr<int32>:f", "E207"),
+        ("ptr<(int32)->int32>:f;ptr(true)", "E212"),
+        ("ptr<(int32)->int32>:f;v:ptr==ptr", "E222"),
+        ("ptr<(int32)->int32>:f;ptr=f", "E305"),
+        ("ptr<Missing>:f", "E202"),
+    ] {
+        let source = format!("f<int32>:(x<int32>){{->x}};{body}");
+        assert_eq!(
+            crate::compile(&source).unwrap_err()[0].code,
+            expected,
+            "{source}"
+        );
+    }
+    let source = "f<&int32>:(x<&int32>){->x};p<(&int32)->&int32>:f;n:=1;v:p(&n);n=2;x:*v";
+    assert_eq!(crate::compile(source).unwrap_err()[0].code, "E302");
 }

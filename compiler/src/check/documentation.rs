@@ -114,7 +114,9 @@ impl Checker {
             | Value::Static { ty, .. }
             | Value::Record { ty, .. }
             | Value::Type(ty) => crate::documentation::model::type_name(ty),
-            Value::Function { id, params, result } => {
+            Value::Function {
+                id, params, result, ..
+            } => {
                 let result = result.as_ref().or_else(|| {
                     self.functions
                         .get(*id)

@@ -35,6 +35,39 @@ impl Forward {
 }
 
 impl Checker {
+    pub(in crate::check) fn function_pointer(
+        &mut self,
+        item: &mut Value,
+        annotation: &ast::TypeExpr,
+        value: Span,
+        span: Span,
+    ) -> Result<hir::FunctionId> {
+        let signature = self.construction_root(annotation.span, |checker| {
+            checker.source_spec(annotation, true)
+        })?;
+        let Value::Function {
+            id,
+            params,
+            result,
+            erased,
+        } = item
+        else {
+            return Err(Self::template_initializer(value));
+        };
+        if !matches!(signature,
+            Spec::Function {params: ref expected, result: ref out}
+                if params == expected && result.as_ref() == Some(out))
+        {
+            return Err(Self::error(
+                "E207",
+                "function pointer requires an identical parameter and result signature",
+                span,
+            ));
+        }
+        *erased = true;
+        Ok(*id)
+    }
+
     pub(crate) fn forward_point(
         &mut self,
         stmts: &[ast::Stmt],
@@ -97,6 +130,7 @@ impl Checker {
             name,
             Value::Function {
                 id,
+                erased: false,
                 params: args.clone(),
                 result: result.clone(),
             },
@@ -140,6 +174,7 @@ impl Checker {
                 name,
                 Value::Function {
                     id,
+                    erased: false,
                     params: params.clone(),
                     result: Some(result.clone()),
                 },
@@ -418,7 +453,12 @@ impl Checker {
                     (hir::ExprKind::Panic { parts }, Type::Never)
                 }
             }
-            Value::Function { id, params, result } => {
+            Value::Function {
+                id,
+                params,
+                result,
+                erased,
+            } => {
                 if params.len() != args.len() {
                     return Err(Self::error(
                         "E212",
@@ -467,6 +507,9 @@ impl Checker {
                     span,
                     edges: Vec::new(),
                 })?;
+                if erased {
+                    self.erased_calls.insert(site);
+                }
                 (
                     hir::ExprKind::Call {
                         id,

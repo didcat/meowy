@@ -373,23 +373,8 @@ impl Checker {
                 span,
             )
         })?;
-        let id = if let Some(function) = function {
-            let signature = self.construction_root(annotation.span, |checker| {
-                checker.source_spec(annotation, true)
-            })?;
-            let Value::Function { id, .. } = function else {
-                return Err(Self::template_initializer(value.span));
-            };
-            if !matches!((&signature, &function),
-                (Spec::Function {params, result}, Value::Function {params: actual, result: Some(found), ..})
-                if params == actual && result == found)
-            {
-                return Err(Self::error(
-                    "E207",
-                    "exported signature does not match the function",
-                    span,
-                ));
-            }
+        let id = if let Some(mut function) = function {
+            let id = self.function_pointer(&mut function, annotation, value.span, span)?;
             self.declare(name, function, span)?;
             id
         } else {

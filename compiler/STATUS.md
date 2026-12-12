@@ -272,23 +272,27 @@ Support direct generic callbacks with checked signatures, retained
 function-item identity and effect checks. Require the existing source
 outcomes for `pure_item`, `erased_purity` and `capturing_callable` in
 both profiles. These cases currently have the same B001 blocker.
+Immutable full-signature aliases record erasure at each call site.
+The original blocked alias source executes in both profiles. Signature
+changes report E207 and a live returned borrow still gives E302.
+The 19 entry, 22 export, 19 function and four native export tests and
+Clippy pass. The known target still permits a direct call. Mutable
+pointer storage and dynamic selection remain unsupported.
 
 ## Next steps
 
-1. Preserve immutable function-pointer coercions separately from item
-   aliases in the checker. Check signature equality, calls and exports.
-2. Derive purity from checked effects and direct call edges, including
+1. Derive purity from checked effects and direct call edges, including
    recursive groups. Distinguish local writes, caller writes, debug
    effects and calls through erased pointers.
-3. Resolve callable and purity requirements lexically. Check symbolic
+2. Resolve callable and purity requirements lexically. Check symbolic
    callback invocations before specialization and report E210 for
    missing capabilities.
-4. Specialize known callback arguments without losing item identity or
+3. Specialize known callback arguments without losing item identity or
    argument order. Check native output, effect rejection and the exact
    fixtures before changing any exception.
-5. Add immutable scalar capture environments with creation-time copies.
+4. Add immutable scalar capture environments with creation-time copies.
    Exercise shadowing, snapshots, scope and call behavior.
-6. Check generated signatures, update required cases and documentation,
+5. Check generated signatures, update required cases and documentation,
    regenerate coverage and run the repository gate.
 
 ## Validation

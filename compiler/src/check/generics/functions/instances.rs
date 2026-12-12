@@ -165,6 +165,7 @@ impl Checker {
             .clone();
         Ok(Value::Function {
             id,
+            erased: false,
             params,
             result: Some(result),
         })

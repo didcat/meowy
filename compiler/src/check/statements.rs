@@ -119,7 +119,7 @@ impl Checker {
                     )?;
                     return Ok(Vec::new());
                 }
-                if let Some(symbol) = self.binding_symbol(value)?
+                if let Some(mut symbol) = self.binding_symbol(value)?
                     && !matches!(
                         symbol,
                         Value::Local { .. }
@@ -129,12 +129,11 @@ impl Checker {
                     && !(matches!(symbol, Value::Static { .. }) && (*mutable || ty.is_some()))
                 {
                     if let Some(ty) = ty
-                        && matches!(symbol, Value::Generic(_))
+                        && !*mutable
+                        && matches!(symbol, Value::Function { .. } | Value::Generic(_))
                     {
-                        self.construction_root(ty.span, |checker| checker.source_spec(ty, true))?;
-                        return Err(Self::template_initializer(value.span));
-                    }
-                    if *mutable || ty.is_some() {
+                        self.function_pointer(&mut symbol, ty, value.span, stmt.span)?;
+                    } else if *mutable || ty.is_some() {
                         return Err(Diagnostic::unsupported(
                             "annotated or mutable compile-time identity bindings",
                             stmt.span,
