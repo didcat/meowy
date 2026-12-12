@@ -77,11 +77,9 @@ impl Checker {
                         ));
                     }
                     if let Some(annotation) = ty
-                        && let [primary] = body.stmts.as_slice()
-                        && matches!(primary.kind, StmtKind::Emit { .. })
                         && self.meta_annotation(annotation)?
                     {
-                        let helper = self.type_helper(annotation, params, body, stmt.span)?;
+                        let helper = self.type_helper(name, annotation, params, body, stmt.span)?;
                         self.declare(name, helper, stmt.span)?;
                         self.identity_binding_endpoint(
                             self.point.expect("type helper"),

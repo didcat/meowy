@@ -228,16 +228,16 @@ has seeded internal coverage.
 Five formerly blocked declaration, equality and subtraction programs
 executed successfully in both profiles before test promotion. A direct
 function export still reports B001. Focused declaration, type export and
-native success tests pass, as does Clippy. The signature gate still blocks
-`compile_effect` and `compile_budget` before E219 and E220. General helper
-purity, restart evaluation and exports remain open.
+native success tests pass, as does Clippy. Helper definitions now check
+direct debug calls at statements and emissions, respecting lexical
+shadowing. All three declaration tests and Clippy pass. Both profiles
+diagnose `compile_effect` with E219 and no stdout before and after promotion.
+`compile_budget` reaches B001 for an unsupported type helper statement.
+General helper purity, restart evaluation and exports remain open.
 
 ## Next steps
 
-1. Diagnose resolved debug calls in type helper bodies without executing
-   effects. Cover aliases and shadowing. Check `compile_effect` in both
-   profiles before removing its pin.
-2. Add source cases, update the computed type guide and coverage, and run
+1. Add source cases, update the computed type guide and coverage, and run
    the full repository gate.
 
 ## Validation

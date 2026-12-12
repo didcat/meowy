@@ -14,6 +14,7 @@ pub(crate) struct Helper {
 impl Checker {
     pub(super) fn type_helper(
         &mut self,
+        name: &str,
         annotation: &TypeExpr,
         params: &[Param],
         body: &Block,
@@ -47,38 +48,89 @@ impl Checker {
         if body.label.is_some() {
             return Err(Diagnostic::unsupported("labeled type helpers", body.span));
         }
-        if body.stmts.len() != 1 {
-            return Err(Diagnostic::unsupported(
-                "type helpers without a single emission",
+
+        let by_name = params
+            .iter()
+            .map(|(name, ty)| (name.as_str(), ty))
+            .collect();
+        let mut types = BTreeMap::new();
+        let mut emitted = false;
+        for stmt in &body.stmts {
+            match &stmt.kind {
+                StmtKind::Emit {
+                    label: None,
+                    name: None,
+                    ty: None,
+                    mutable: false,
+                    value,
+                } => {
+                    self.helper_effect(name, &by_name, value)?;
+                    self.helper_result(value, &by_name, &mut types)?;
+                    if emitted {
+                        return Err(Self::error(
+                            "E205",
+                            "duplicate type helper result",
+                            stmt.span,
+                        ));
+                    }
+                    emitted = true;
+                }
+                StmtKind::Expr(value) | StmtKind::Bind { value, .. } => {
+                    self.helper_effect(name, &by_name, value)?;
+                    return Err(Diagnostic::unsupported("type helper statement", stmt.span));
+                }
+                _ => return Err(Diagnostic::unsupported("type helper body", stmt.span)),
+            }
+        }
+        if !emitted {
+            return Err(Self::error(
+                "E204",
+                "type helper must initialize its result",
                 body.span,
             ));
         }
 
-        let mut helper = Helper {
+        Ok(Value::Helper(Arc::new(Helper {
             params,
             body: body.clone(),
-            types: BTreeMap::new(),
+            types,
+        })))
+    }
+
+    pub(self) fn helper_effect(
+        &mut self,
+        name: &str,
+        params: &BTreeMap<&str, &Spec>,
+        mut expr: &Expr,
+    ) -> Result<()> {
+        while let ExprKind::Group(inner) = &expr.kind {
+            expr = inner;
+        }
+        let callee = match &expr.kind {
+            ExprKind::Call { callee, .. } | ExprKind::Dispatch { callee, .. } => callee,
+            _ => return Ok(()),
         };
-        let stmt = &helper.body.stmts[0];
-        let StmtKind::Emit {
-            label: None,
-            name: None,
-            ty: None,
-            mutable: false,
-            value,
-        } = &stmt.kind
-        else {
-            return Err(Diagnostic::unsupported("type helper body", stmt.span));
+        let mut root = callee.as_ref();
+        while let ExprKind::Group(value) | ExprKind::Field { value, .. } = &root.kind {
+            root = value;
+        }
+        if root
+            .spelling()
+            .is_some_and(|base| base == name || params.contains_key(base))
+        {
+            return Ok(());
+        }
+        let effect = match self.hint_symbol(callee) {
+            Some(Value::Print) => "debug.print",
+            Some(Value::Panic) => "debug.panic",
+            _ => return Ok(()),
         };
 
-        let by_name = helper
-            .params
-            .iter()
-            .map(|(name, ty)| (name.as_str(), ty))
-            .collect();
-        self.helper_result(value, &by_name, &mut helper.types)?;
-
-        Ok(Value::Helper(Arc::new(helper)))
+        Err(Self::error(
+            "E219",
+            format!("type helper `{name}` calls forbidden operation `{effect}`"),
+            expr.span,
+        ))
     }
 
     pub(self) fn helper_result(
@@ -207,6 +259,33 @@ mod tests {
 
         let ordinary = crate::compile("<Type>:<uint8>;f<Type>:(x<Type>){->x};x:f(1)").unwrap();
         assert_eq!(ordinary.functions.len(), 1);
+    }
+
+    #[test]
+    pub(crate) fn type_helpers_reject_resolved_debug_effects_without_execution() {
+        for (body, site, effect) in [
+            ("d.print(1);-><int8>", "d.print(1)", "debug.print"),
+            ("-><int8>;log(2)", "log(2)", "debug.print"),
+            ("v:(d.print(3));-><int8>", "d.print(3)", "debug.print"),
+            ("->stop(4)", "stop(4)", "debug.panic"),
+            ("5.(log);-><int8>", "5.(log)", "debug.print"),
+        ] {
+            let source =
+                format!(r#"d:@"debug";log:d.print;stop:d.panic;make<Type>:(t<Type>){{{body}}}"#);
+            let error = crate::compile(&source).unwrap_err().remove(0);
+            assert_eq!(error.code, "E219", "{source}: {error:?}");
+            assert!(error.message.contains("make") && error.message.contains(effect));
+            assert_eq!(&source[error.span.start..error.span.end], site);
+        }
+        for source in [
+            r#"d:@"debug";make<Type>:(d<usize>){d.print(1);-><int8>}"#,
+            r#"d:@"debug";{d<Type>:(){d.print(1);-><int8>}}"#,
+            r#"d:@"debug";{d:{->print:1};make<Type>:(){d.print(1);-><int8>}}"#,
+        ] {
+            rejects(source, "B001");
+        }
+        rejects("f<Type>:(){}", "E204");
+        rejects("f<Type>:(){-><int32>;-><uint8>}", "E205");
     }
 
     #[test]
