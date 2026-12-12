@@ -363,12 +363,18 @@ directory. Two staging tests and Clippy pass. Reassembly matched all
 check passed after relocation. The moved debug bundle ran the locked
 geometry fixture in both profiles with empty PATH. Only libc, libm
 and the system loader resolved externally.
+The target stage selects 1,511 GNU and Linux headers separately from
+334 Clang resource headers on this builder. The standalone C11 probe
+uses only these include roots. All three xtask tests, Clippy, schema
+validation, reassembly, 1,885 exact inventory digests and both
+relocated application profiles pass. The host sysroot remains a
+bootstrap input only.
 
 ## Next steps
 
-1. Include available headers, license files, schemas, library
-   contracts and target data. Check the staged files for symlinks
-   and verify compilation from the selected sysroot.
+1. Include license files, schemas, runtime interfaces and bootstrap
+   input versions. Verify inventory contents without copying local
+   configuration, personal data or build paths.
 2. Add Make targets and reproducible bundle checks. Test cold
    relocation, payload tampering and clean reconstruction.
 3. Verify the selected distribution and exact local Git object store.

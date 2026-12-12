@@ -1,4 +1,5 @@
 mod files;
+mod target;
 
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -46,6 +47,7 @@ impl Stage {
         for name in ["meowy", "ld.lld", "clang"] {
             files::relocate(&self.path, name)?;
         }
+        target::stage(&self.path)?;
         let inventory = files::inventory(&self.path)?;
         let descriptor = json!({
             "schema":"meowy.distribution","version":1,
