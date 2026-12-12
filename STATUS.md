@@ -6,6 +6,8 @@
 
 The compiler and CLI are adding root lock selection and content
 verification to [path packages](compiler/docs/MODULES.md#path-packages).
+Locks require the selected [distribution](docs/reference/target-profile.md)
+identity and verified package inputs.
 [Compiler handoff](compiler/STATUS.md#next-steps)
 
 The target is at least 80% of the full v0.0.1 scope, including libraries,
@@ -19,6 +21,17 @@ the original milestones below. Subdividing an item earns no extra credit.
 
 This gives 41.4% by milestone, including bounded bootstrap results. The
 release gates and human review remain open.
+
+## Distribution work
+
+1. Validate the descriptor, sorted inventory, byte sizes and digests.
+   Compare the exact descriptor identity with the root lock.
+2. Bind the compiler to its tool and target inputs. Package a local
+   offline bootstrap and check relocation and clean reconstruction.
+3. Exercise locked projects on the assembled toolchain and rerun
+   repository verification. Keep host results separate from release
+   acceptance. This host uses glibc 2.44. The required kernel 5.4 and
+   glibc 2.31 environment remains unverified.
 
 ## Project handoff
 
