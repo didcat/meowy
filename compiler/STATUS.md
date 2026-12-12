@@ -109,47 +109,37 @@ or proof-dependent overflow evidence leaves the result unavailable.
 
 ## Direct checked integer division
 
-Qualification requires signed quotients truncated toward zero and exact finite
-pair images within the declared width. Finite pairs discard zero divisors and
-signed minimum divided by `-1`. An interval operand yields the full declared
-domain. Independent finite inputs with no valid quotient make the normal
-successor bottom. Missing and proof-dependent histories stay conservative.
-
-LLVM, Clang, LLD and ar match the 23.1.7 bootstrap pin.
-
-The domain transfer is implemented. Finite pairs use checked host arithmetic
-and declared-width filtering. Division with an interval operand reuses the
-validated result bounds. All 11 arithmetic domain tests and formatting passed.
-
-Direct division now enters the existing checked observation and snapshot path.
-All 656 scalar fact tests, formatting and Clippy passed. Division tests cover
-saved operands, interval fallback, invalid finite pairs, checked completion,
-unavailable and dependent histories, and atomic publication.
-
-Both new division fixtures and the existing division failure fixtures passed
-in debug and release. The coverage catalog and local links passed validation.
+Direct integer `/` uses both saved operands at the checked result edge.
+Finite pairs contribute representable quotients truncated toward zero. Pairs
+with a zero divisor or signed minimum divided by `-1` are discarded. An
+interval operand yields the full declared result domain. A live result gets
+a fresh origin. Independent finite inputs with no quotient keep the operation
+state and make the normal successor bottom. Missing history or proof-dependent
+failure evidence leaves the result unavailable.
 
 ## Next steps
 
-1. Run `make test` across the division series and record the observed results
-   in the handoffs and roadmap.
+1. Qualify direct checked integer remainder in `facts/domain/arithmetic.rs`
+   and the checked binary snapshot path. Verify the dividend's sign, zero for
+   signed minimum `% -1`, zero divisors, interval fallback and required P002
+   and E107 in debug and release.
 
 ## Validation
 
-All 646 scalar fact tests, formatting and Clippy passed. Multiplication tests
-cover saved operands, clipped hulls, checked completion, missing and dependent
-histories and atomic publication. The required multiplication cases matched
-stdout, runtime P002 and static E107 in debug and release.
+All 656 scalar fact tests, formatting and Clippy passed. Division tests cover
+saved operands, interval fallback, invalid finite pairs, checked completion,
+unavailable and dependent histories, and atomic publication. The required
+division cases matched stdout, runtime P002 and static E107 in both profiles.
 
 The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,039 library tests and 925 native tests. The catalog validates 560
-fixtures and 37 reference records. In debug and release, 539 required cases
+It passed 4,049 library tests and 925 native tests. The catalog validates 562
+fixtures and 37 reference records. In debug and release, 541 required cases
 passed with 21 pinned gaps and zero failures. The integer guard proof queries
 are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
-unary scalar analysis, binary bitwise analysis and direct checked addition,
-subtraction and multiplication await human review.
+unary scalar analysis, binary bitwise analysis and direct checked `+`, `-`, `*`
+and `/` await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
