@@ -314,18 +314,19 @@ contribute native requirements, still gated pending native support.
 All five local package tests and Clippy pass. Diamonds initialize
 once in source order. Two packages using the same external source
 resolve independent aliases and initialize that source separately.
-The runner selects offline project policy only for an explicitly
-declared adjacent manifest. All 33 harness tests, inventory and link
-checks pass. The unchanged 639-case catalog passed with 627 required,
-12 pinned B001 and no failures in debug and release.
+The runner selects offline project policy only for a declared
+adjacent manifest. All 33 harness tests and 13 new project cases
+pass, including both profiles for bad Git selectors, unlocked
+transitive requests and invalid tool settings. Coverage, the
+652-case inventory and 4,706 local links validate.
 
 ## Next steps
 
-1. Map package and runner evidence. All 13 project cases pass in
-   debug and release, including bad Git selectors and unlocked
-   transitive requirements. The 652-case inventory validates.
-2. Document verified package workflows, refresh coverage and run
-   the full gate before lock reader and store integration.
+1. Document path workflows, update the project handoff and run the
+   full gate across the change series.
+2. Implement strict schema 1 lock reading and package identities.
+   Use the artifact examples and negative semantic checks before
+   enforcing distribution and content verification.
 
 ## Validation
 
