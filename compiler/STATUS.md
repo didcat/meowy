@@ -276,16 +276,16 @@ Generic parameter and field links now use the checked declaration. All
 33 documentation library tests, 13 native tests and Clippy pass. The
 rendered page retains `value<T>` beside integer and boolean calls.
 Both profiles diagnose an attempt to link a body-local name with E802.
-Nine required source cases pass in both profiles for explicit calls,
-inferred structural results, ordered effects, P006 and E210/E212/E214.
-The 611-case catalog, reference inventory and local links validate.
+Twelve required source cases pass in both profiles for explicit calls,
+inferred structural results, ordered effects, P006, E210/E212/E214,
+module initialization, last-use borrows and E802. The 614-case catalog,
+reference inventory and local links validate.
 
 ## Next steps
 
-1. Extend `docs/conformance/cases.json` with generic module exports,
-   borrow preservation and symbolic documentation. Exercise both
-   profiles and regenerate the evidence map and coverage report.
-2. Document the checked subset and run the complete repository gate.
+1. Document direct templates in `docs/COMPUTED_TYPES.md` and
+   `README.md`. Execute the example in debug and release.
+2. Run the complete repository gate and review the remaining B001 cases.
 
 ## Validation
 

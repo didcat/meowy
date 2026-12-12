@@ -1,0 +1,9 @@
+@"debug".print("pairs")
+<Key> : <uint16>
+-> <Pair<:T>> : <{ key <Key>; value <T> }>
+
+#| Put [[value]] of type [[<T>]] beside [[key]]. |#
+-> pair<:T><Pair<T>> : (key <Key>, value <T>) {
+    -> key : key
+    -> value : value
+}

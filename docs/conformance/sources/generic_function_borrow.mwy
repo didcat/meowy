@@ -1,0 +1,7 @@
+debug : @"debug"
+last <:T><&T> : (x <T>, view <&T>) { -> view }
+n <uint8> := 7
+saved : last({ value <uint8> : 1; -> value }, &!n)
+debug.print(*saved)
+n = 8
+debug.print(n)

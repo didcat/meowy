@@ -1,0 +1,11 @@
+pairs : @"./pairs.mwy"
+again : @"./pairs.mwy"
+debug : @"debug"
+<Key> : <boolean>
+
+make : pairs.pair
+text : make<string>(65535, "ready")
+flag <pairs.Pair<Key>> : again.pair(1, true)
+debug.print(text.key)
+debug.print(text.value)
+debug.print(flag.value)

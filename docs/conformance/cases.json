@@ -1350,6 +1350,39 @@
       "reference": "../reference/types.md#generic-functions-and-result-types"
     },
     {
+      "id": "generic_function_module",
+      "phase": "run",
+      "source": "sources/modules/generic_function/main.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "pairs\n65535\nready\ntrue\n"
+      },
+      "reference": "../reference/modules-and-ffi.md#files-and-exports",
+      "companions": [
+        "sources/modules/generic_function/pairs.mwy"
+      ]
+    },
+    {
+      "id": "generic_function_borrow",
+      "phase": "run",
+      "source": "sources/generic_function_borrow.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "7\n8\n"
+      },
+      "reference": "../reference/memory.md#lifetimes"
+    },
+    {
+      "id": "generic_function_link",
+      "phase": "check",
+      "source": "sources/generic_function_link.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E802"
+      },
+      "reference": "../reference/documentation.md#semantic-links"
+    },
+    {
       "id": "module_type_completion",
       "phase": "run",
       "source": "sources/modules/module_type_completion/main.mwy",

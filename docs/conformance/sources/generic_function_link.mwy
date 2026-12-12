@@ -1,0 +1,2 @@
+#| Read [[item.private]] from [[item]]. |#
+keep <:T><{ value <T> }> : (item <{ value <T> }>) { -> item }
