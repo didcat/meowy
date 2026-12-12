@@ -7,10 +7,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 mod bodies;
+mod callbacks;
 mod hints;
 mod inference;
 mod instances;
 mod patterns;
+use callbacks::Argument;
 pub(super) use patterns::Pattern;
 
 pub(super) struct Signature {

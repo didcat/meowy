@@ -1,5 +1,5 @@
 use super::{
-    Checker, Diagnostic, ExprKind, Function, Pattern, Result, Span, Type, TypeExpr, Value,
+    Argument, Checker, Diagnostic, ExprKind, Function, Pattern, Result, Span, Type, TypeExpr, Value,
 };
 use crate::ast::Expr;
 use crate::check::generics::{CallHint, TypeHint};
@@ -34,7 +34,7 @@ impl Checker {
         &mut self,
         function: &Function,
         args: &[TypeExpr],
-    ) -> Option<Vec<Type>> {
+    ) -> Option<Vec<Argument>> {
         let docs = self.documentation.take();
         let saved = self.type_work.replace(Work {
             ordinary: true,
@@ -44,7 +44,11 @@ impl Checker {
         let types = args
             .iter()
             .enumerate()
-            .map(|(index, arg)| self.explicit_argument(function, index, arg).ok())
+            .map(|(index, arg)| {
+                self.explicit_argument(function, index, arg)
+                    .ok()
+                    .map(Argument::Data)
+            })
             .collect();
         self.type_work = saved;
         self.documentation = docs;
@@ -86,7 +90,7 @@ impl Checker {
             self.infer_arguments(&function, &args, span, None).ok()?
         };
         function.signature.result.as_ref()?.hint(
-            &|index| types.get(index),
+            &|index| types.get(index).and_then(Argument::data),
             &mut Work::default(),
             span,
         )

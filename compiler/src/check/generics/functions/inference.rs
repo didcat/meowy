@@ -1,4 +1,4 @@
-use super::{Checker, Function, Pattern, Result, Span, Type, Value};
+use super::{Argument, Checker, Function, Pattern, Result, Span, Type, Value};
 use crate::ast::{Expr, ExprKind};
 use crate::check::type_values::Work;
 
@@ -6,7 +6,7 @@ mod inputs;
 use inputs::Input;
 
 struct Choice {
-    ty: Type,
+    ty: Argument,
     input: usize,
     literal: bool,
 }
@@ -19,19 +19,17 @@ impl Checker {
         span: Span,
         inputs: &mut Vec<Input>,
     ) -> Result<Value> {
-        if function
-            .signature
-            .bounds
-            .iter()
-            .flatten()
-            .any(|bound| matches!(bound, super::Capability::Call(_)))
-        {
-            return Err(super::Diagnostic::unsupported(
-                "generic callback arguments",
-                span,
-            ));
-        }
-        let types = self.infer_arguments(function, args, span, Some(inputs))?;
+        let types = self
+            .infer_arguments(function, args, span, Some(inputs))?
+            .into_iter()
+            .map(|arg| match arg {
+                Argument::Data(ty) => Ok(ty),
+                Argument::Callable { .. } => Err(super::Diagnostic::unsupported(
+                    "generic callback arguments",
+                    span,
+                )),
+            })
+            .collect::<Result<_>>()?;
         self.generic_instance(function, types, span)
     }
 
@@ -41,7 +39,7 @@ impl Checker {
         args: &[&Expr],
         span: Span,
         inputs: Option<&mut Vec<Input>>,
-    ) -> Result<Vec<Type>> {
+    ) -> Result<Vec<Argument>> {
         if function.params.len() != args.len() {
             return Err(Self::error(
                 "E212",
@@ -53,11 +51,30 @@ impl Checker {
                 span,
             ));
         }
-        let mut choices: Vec<_> = function.binders.iter().map(|_| None).collect();
+        let mut choices: Vec<Option<Choice>> = function.binders.iter().map(|_| None).collect();
         let mut literals = Vec::new();
         let mut unknown = false;
         let mut unavailable = None;
         for (index, (param, arg)) in function.signature.params.iter().zip(args).enumerate() {
+            if let Some((slot, mode)) = function.callback(param) {
+                let ty = self.callback_argument(function, slot, mode, arg)?;
+                if choices[slot].as_ref().is_some_and(|choice| choice.ty != ty) {
+                    return Err(Self::error(
+                        "E212",
+                        format!(
+                            "conflicting callback types for `{}`",
+                            function.binders[slot].name
+                        ),
+                        arg.span,
+                    ));
+                }
+                choices[slot] = Some(Choice {
+                    ty,
+                    input: index,
+                    literal: false,
+                });
+                continue;
+            }
             if self.scalar_literal(arg) {
                 literals.push((index, param, *arg));
                 continue;
@@ -80,12 +97,15 @@ impl Checker {
                 ));
             };
             for (index, (param, arg)) in function.signature.params.iter().zip(args).enumerate() {
+                if function.callback(param).is_some() {
+                    continue;
+                }
                 if self.scalar_literal(arg) {
                     inputs.push(Input::Literal(self.reach));
                     continue;
                 }
                 let expected = param.hint(
-                    &|i| choices[i].as_ref().map(|choice| &choice.ty),
+                    &|i| choices[i].as_ref().and_then(|choice| choice.ty.data()),
                     &mut Work::default(),
                     arg.span,
                 );
@@ -128,7 +148,9 @@ impl Checker {
                         span,
                     )
                 })?;
-                function.check_argument(index, &choice.ty, args[choice.input].span)?;
+                if let Some(ty) = choice.ty.data() {
+                    function.check_argument(index, ty, args[choice.input].span)?;
+                }
                 Ok(choice.ty)
             })
             .collect()
@@ -151,7 +173,7 @@ impl Function {
         match (param, actual) {
             (Pattern::Param(index), _) => {
                 if let Some(known) = &choices[*index] {
-                    if (known.literal || !literal) && known.ty != *actual {
+                    if (known.literal || !literal) && known.ty.data() != Some(actual) {
                         let name = &self.binders[*index].name;
                         return Err(Checker::error(
                             "E212",
@@ -165,7 +187,7 @@ impl Function {
                     }
                 } else {
                     choices[*index] = Some(Choice {
-                        ty: actual.clone(),
+                        ty: Argument::Data(actual.clone()),
                         input,
                         literal,
                     });

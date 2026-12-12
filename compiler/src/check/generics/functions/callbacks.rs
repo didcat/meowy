@@ -1,0 +1,212 @@
+use super::{Capability, Checker, Diagnostic, ExprKind, Function, Pattern, Result, Type, Value};
+use crate::ast::Expr;
+use crate::hir::{FunctionId, ReferenceMode};
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(in crate::check) enum Argument {
+    Data(Type),
+    Callable {
+        id: FunctionId,
+        erased: bool,
+        params: Vec<Type>,
+        result: Type,
+    },
+}
+
+impl Argument {
+    pub(super) fn data(&self) -> Option<&Type> {
+        match self {
+            Self::Data(ty) => Some(ty),
+            Self::Callable { .. } => None,
+        }
+    }
+}
+
+impl Function {
+    pub(super) fn callback(&self, param: &Pattern) -> Option<(usize, Option<ReferenceMode>)> {
+        let (base, mode) = match param {
+            Pattern::Reference(inner, false) => (inner.as_ref(), Some(ReferenceMode::Shared)),
+            Pattern::Reference(inner, true) => (inner.as_ref(), Some(ReferenceMode::Exclusive)),
+            ty => (ty, None),
+        };
+        let Pattern::Param(index) = base else {
+            return None;
+        };
+        self.signature.bounds[*index]
+            .iter()
+            .any(|bound| matches!(bound, Capability::Call(_) | Capability::Pure))
+            .then_some((*index, mode))
+    }
+}
+
+impl Checker {
+    pub(super) fn callback_argument(
+        &mut self,
+        function: &Function,
+        index: usize,
+        expected: Option<ReferenceMode>,
+        input: &Expr,
+    ) -> Result<Argument> {
+        let mut expr = input;
+        while let ExprKind::Group(inner) = &expr.kind {
+            expr = inner;
+        }
+        let (target, mode) = match &expr.kind {
+            ExprKind::Unary { op, value } if op == "&" => {
+                (value.as_ref(), Some(ReferenceMode::Shared))
+            }
+            ExprKind::Unary { op, value } if op == "&!" => {
+                (value.as_ref(), Some(ReferenceMode::Exclusive))
+            }
+            _ => (expr, None),
+        };
+        if expected != mode {
+            return Err(Self::error(
+                "E212",
+                "callback argument has the wrong borrow mode",
+                input.span,
+            ));
+        }
+        let binder = &function.binders[index];
+        let bounds = &function.signature.bounds[index];
+        let (id, erased, params, result) = match self.symbol(target)? {
+            Some(Value::Function {
+                id,
+                erased,
+                params,
+                result: Some(result),
+            }) => (id, erased, params, result),
+            Some(Value::Generic(_)) => {
+                return Err(Self::argument_error(Self::template_initializer(input.span)));
+            }
+            Some(value) if value.data_type().is_some() => {
+                return Err(Self::error(
+                    "E210",
+                    format!(
+                        "argument for `{}` lacks the required callable capability",
+                        binder.name
+                    ),
+                    input.span,
+                ));
+            }
+            _ if self.scalar_literal(target) => {
+                return Err(Self::error(
+                    "E210",
+                    format!(
+                        "literal cannot satisfy the callable requirement on `{}`",
+                        binder.name
+                    ),
+                    input.span,
+                ));
+            }
+            _ => {
+                return Err(Diagnostic::unsupported(
+                    "generic callback arguments",
+                    input.span,
+                ));
+            }
+        };
+        if mode == Some(ReferenceMode::Exclusive) {
+            return Err(Self::error(
+                "E305",
+                "an exclusive callback borrow requires a mutable binding",
+                input.span,
+            ));
+        }
+        for ty in params.iter().chain(std::iter::once(&result)) {
+            crate::borrow_contract::type_weight(ty, &mut self.flow, input.span)?;
+        }
+        if erased {
+            Self::require_pointer(binder, bounds, &params, &result, input.span)?;
+        } else {
+            Self::require_signature(binder, bounds, &params, &result, input.span)?;
+        }
+        Ok(Argument::Callable {
+            id,
+            erased,
+            params,
+            result,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ast::StmtKind;
+    use crate::check::tests::rejects;
+
+    const PREFIX: &str = r#"
+c : @"core"
+apply<:F : c.Call<(int32) -> int32>><int32> : (f <&F>, n <int32>) { -> f(n) }
+id <int32> : (x <int32>) { -> x }
+alias : id
+inc <int32> : (x <int32>) { -> x + 1 }
+pointer <(int32) -> int32> : id
+"#;
+
+    #[test]
+    pub(crate) fn inferred_callbacks_keep_item_identity_and_pointer_erasure_without_calls() {
+        let tree = crate::parser::parse(&format!(
+            "{PREFIX}apply(&id,1);apply(&alias,2);apply(&inc,3);apply(&pointer,4)"
+        ))
+        .unwrap();
+        let mut checker = Checker::new();
+        checker.block_start(&tree, None, None, false).unwrap();
+        for stmt in &tree.stmts[..6] {
+            checker.stmt(stmt).unwrap();
+        }
+        let Value::Generic(function) = checker.value("apply", tree.span).unwrap() else {
+            panic!()
+        };
+        let points = checker.points.len();
+        for (stmt, expected) in
+            tree.stmts[6..]
+                .iter()
+                .zip([(0, false), (0, false), (1, false), (0, true)])
+        {
+            let StmtKind::Expr(expr) = &stmt.kind else {
+                panic!()
+            };
+            let ExprKind::Call { args, .. } = &expr.kind else {
+                panic!()
+            };
+            let inferred = checker
+                .infer_arguments(&function, &args.iter().collect::<Vec<_>>(), expr.span, None)
+                .unwrap();
+            let [Argument::Callable { id, erased, .. }] = inferred.as_slice() else {
+                panic!()
+            };
+            assert_eq!((*id, *erased), expected);
+        }
+        assert_eq!(checker.points.len(), points);
+        assert!(checker.invocations.is_empty() && checker.purity.is_empty());
+    }
+
+    #[test]
+    pub(crate) fn callback_inputs_check_the_signature_value_and_access_mode() {
+        for (body, code) in [
+            ("f<int32>:(x<int8>){->7};apply(&f,2)", "E210"),
+            ("f<uint8>:(x<int32>){->7};apply(&f,2)", "E210"),
+            ("f<int32>:(){->7};apply(&f,2)", "E210"),
+            ("n:7;apply(&n,2)", "E210"),
+            ("apply(id,2)", "E212"),
+            ("apply(&missing,2)", "E201"),
+            ("apply(&id)", "E212"),
+            (
+                "twice<:F:c.Call<()->int32>><int32>:(a<&F>,b<&F>){->a()};f<int32>:(){->1};g<int32>:(){->1};twice(&f,&g)",
+                "E212",
+            ),
+            (
+                "use<:F:c.CallMut<(int32)->int32>><int32>:(f<&!F>){->f(1)};use(&!id)",
+                "E305",
+            ),
+            (
+                "pure<:F:c.Call<(int32)->int32>&c.Pure><int32>:(f<&F>){->f(1)};p:pointer;pure(&p)",
+                "E210",
+            ),
+        ] {
+            rejects(&format!("{PREFIX}{body}"), code);
+        }
+    }
+}

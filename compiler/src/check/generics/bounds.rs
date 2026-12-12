@@ -99,6 +99,16 @@ impl Checker {
                 span,
             ));
         }
+        Self::require_signature(param, bounds, params, result, span)
+    }
+
+    pub(in crate::check::generics) fn require_signature(
+        param: &Binder,
+        bounds: &[Capability],
+        params: &[Type],
+        result: &Type,
+        span: Span,
+    ) -> Result<()> {
         for bound in bounds {
             if let Capability::Call(call) = bound
                 && !call.matches(params, result)
@@ -106,7 +116,7 @@ impl Checker {
                 return Err(Self::error(
                     "E210",
                     format!(
-                        "function pointer for `{}` does not match the exact {} signature",
+                        "callable for `{}` does not match the exact {} signature",
                         param.name,
                         call.mode.name()
                     ),

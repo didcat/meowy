@@ -300,6 +300,11 @@ types, single-use calls and result types. The three original fixtures
 reach callback arguments or captures. Their outcomes are unchanged.
 All 38 generic tests, the three purity tests, Clippy, catalog and links
 pass. Both profiles reproduce the updated B001 messages.
+Inference distinguishes direct items from erased pointers and checks
+the exact callback signature before lowering. All 40 generic tests,
+the purity tests, Clippy, catalog and links pass. The original
+`erased_purity` case gives E210 on `&pointer` independently and as a
+required case in both profiles. Fourteen exceptions remain.
 
 ## Next steps
 
