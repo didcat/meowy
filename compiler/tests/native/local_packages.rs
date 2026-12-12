@@ -231,3 +231,27 @@ pub(crate) fn invalid_root_lock_syntax_stops_all_commands_using_the_original_byt
         }
     }
 }
+
+#[test]
+pub(crate) fn lock_requests_use_the_declaring_package_identity_and_exact_selector() {
+    let root = r#"->import:{->helpers:{->path:"lib"}};->build:{->entry:"main.mwy"}"#;
+    let dep =
+        r#"->import:{->geometry:{->fetch:"https://example.com:443/geometry.git";->ref:"main"}}"#;
+    let tree = case("unresolved", &[("mod.mwy", root), ("lib/mod.mwy", dep)]);
+    let manifest = tree.path.join("lib/mod.mwy");
+    let path = tree.path.join("mod.lock");
+    let example = include_str!("../../../docs/schemas/examples/mod.lock");
+    for (origin, expected) in [("local:.", "missing"), ("local:lib", "conflicts")] {
+        let lock = example.replace("local:.", origin);
+        fs::write(&path, &lock).unwrap();
+        let error = rejects(&tree.path, &["check"], "E503", &manifest);
+        for text in [expected, "local:lib", "geometry", "refs/heads/main"] {
+            assert!(error.contains(text), "{error}");
+        }
+        assert_eq!(fs::read_to_string(&path).unwrap(), lock);
+    }
+    fs::write(&manifest, "->export:{}").unwrap();
+    fs::write(&path, example.replace("local:.", "local:stale")).unwrap();
+    let error = rejects(&tree.path, &["check"], "E503", &path);
+    assert!(error.contains("requests[0].from"));
+}

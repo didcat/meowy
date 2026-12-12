@@ -321,13 +321,16 @@ unknown fields and E503 at mod.lock without writes. Parsed locks
 are checked for sorted unique identities, canonical selectors and
 digest consistency. Six artifact tests, six native package tests and
 Clippy pass, including the schema example and mutated locks. Lock use
-still needs graph, distribution and content checks.
+still needs distribution and content checks. Relative origins and
+aliases match exact canonical selectors. Seven project and six
+artifact tests, 15 native tests and Clippy pass. Stale origins and
+changed selectors are E503 without lock writes.
 
 ## Next steps
 
-1. Compute canonical local IDs relative to the root, then compare
-   manifest requests with lock selections. Test conflicts and stale
-   local origins through the CLI.
+1. Report the build compiler in `--version`. The Rust compatibility
+   floor is 1.98.1, the rustup file says 1.99.0 and the host uses
+   1.100.1. Check the CLI against the build environment.
 2. Validate distribution descriptor records and inventory digests,
    checking exact release and byte identity on the host.
 3. Verify the selected distribution and exact local Git object store.

@@ -10,6 +10,7 @@ use std::path::PathBuf;
 pub(crate) struct Packages {
     pub(crate) manifests: Vec<Manifest>,
     pub(crate) edges: Vec<BTreeMap<String, usize>>,
+    pub(crate) origins: Vec<String>,
 }
 
 #[derive(Default)]
@@ -23,12 +24,19 @@ pub(super) struct Builder {
 
 impl Packages {
     pub(crate) fn load(root: Manifest) -> Result<Self, Failure> {
-        if crate::artifact::lock::Lock::load(&root.root().join("mod.lock"))?.is_some() {
-            return Err(root.failure(Diagnostic::unsupported(
-                "project lock verification",
+        let lock = crate::artifact::lock::Lock::load(&root.root().join("mod.lock"))?;
+        let packages = Self::local(root)?;
+        packages.verify_local(lock.as_ref())?;
+        if lock.is_some() {
+            return Err(packages.root_manifest().failure(Diagnostic::unsupported(
+                "project lock distribution and content verification",
                 Span::default(),
             )));
         }
+        Ok(packages)
+    }
+
+    pub(super) fn local(root: Manifest) -> Result<Self, Failure> {
         let mut builder = Builder::default();
         builder.visit(root)?;
         Ok(builder.packages)
@@ -48,16 +56,14 @@ impl Builder {
                 Span::default(),
             )));
         }
-        if let Some((name, request)) = input.imports.remotes.first_key_value() {
-            return Err(input.failure(Diagnostic::new(
-                "E503",
-                format!(
-                    "missing root mod.lock selection for {name} from {} ({} {})",
-                    request.fetch, request.kind, request.selector
-                ),
-                request.span,
-            )));
-        }
+        let base = self.packages.manifests.first().unwrap_or(&input).root();
+        let origin = super::selection::local_id(base, input.root()).ok_or_else(|| {
+            input.failure(Diagnostic::unsupported(
+                "local package ID outside UTF-8",
+                Span::default(),
+            ))
+        })?;
+        self.packages.origins.push(origin);
 
         let id = self.packages.manifests.len();
         let mut locals = input
