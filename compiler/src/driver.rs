@@ -15,6 +15,7 @@ pub const HELP: &str = "meowy 0.0.0 bootstrap compiler
 
 Usage: meowy <check|build|run> [FILE] [OPTIONS]
        meowy doc <check|build> FILE [OPTIONS]
+       meowy deps resolve [--offline]
        meowy help [COMMAND]
        meowy --version
 
@@ -24,6 +25,7 @@ Commands:
   run                   Build and execute; program arguments follow --
   doc check             Check attachments, links and complete example source
   doc build             Build a local API site (--output DIR required)
+  deps resolve          Verify cached inputs and fill missing root lock requests
 
 Options:
   --profile debug|release   Select optimization (both check arithmetic)
@@ -58,6 +60,7 @@ pub(crate) enum Action {
     Run,
     DocCheck,
     DocBuild,
+    Resolve,
 }
 
 #[derive(Debug)]
@@ -101,11 +104,11 @@ pub fn run(args: Vec<OsString>) -> i32 {
             .is_some_and(|s| s == "help" || s == "--help" || s == "-h")
     {
         if args.first().is_some_and(|s| s == "help")
-            && args
-                .get(1)
-                .is_some_and(|s| !matches!(s.to_str(), Some("check" | "build" | "run" | "doc")))
+            && args.get(1).is_some_and(|s| {
+                !matches!(s.to_str(), Some("check" | "build" | "run" | "doc" | "deps"))
+            })
         {
-            eprintln!("meowy: help is available for check, build, and run");
+            eprintln!("meowy: help is available for check, build, run, doc and deps");
             return 2;
         }
         print!("{HELP}");
@@ -138,6 +141,10 @@ pub(crate) fn options(args: Vec<OsString>) -> Result<Options, String> {
         Some("check") => Action::Check,
         Some("build") => Action::Build,
         Some("run") => Action::Run,
+        Some("deps") => match args.next().and_then(|s| s.into_string().ok()).as_deref() {
+            Some("resolve") => Action::Resolve,
+            _ => return Err("deps requires resolve".into()),
+        },
         Some("doc") => match args.next().and_then(|s| s.into_string().ok()).as_deref() {
             Some("check") => Action::DocCheck,
             Some("build") => Action::DocBuild,
@@ -243,6 +250,14 @@ pub(crate) fn options(args: Vec<OsString>) -> Result<Options, String> {
             }
         }
     }
+    if action == Action::Resolve
+        && (!opts.entry.as_os_str().is_empty()
+            || opts.standalone
+            || opts.release.is_some()
+            || opts.target.is_some())
+    {
+        return Err("deps resolve does not accept an entry or build overrides".into());
+    }
     if opts.entry.as_os_str().is_empty() {
         if opts.standalone || matches!(action, Action::DocCheck | Action::DocBuild) {
             return Err("an explicit .mwy file is required for this command".into());
@@ -264,6 +279,9 @@ pub(crate) fn execute(mut options: Options) -> i32 {
             &Diagnostic::new("E507", message, Span::default()),
         );
         return 1;
+    }
+    if options.action == Action::Resolve {
+        return dependencies(&options);
     }
     let (entry, project) = match select::entry(&mut options) {
         Ok(selection) => selection,
@@ -628,4 +646,34 @@ pub(crate) fn json(text: &str) -> String {
     }
     value.push('"');
     value
+}
+
+pub(crate) fn dependencies(opts: &Options) -> i32 {
+    let dir = match std::env::current_dir() {
+        Ok(dir) => dir,
+        Err(err) => {
+            eprintln!("meowy: cannot find the current directory: {err}");
+            return 1;
+        }
+    };
+    let Some(path) = crate::modules::manifest(&dir) else {
+        eprintln!("meowy: deps requires a project with mod.mwy");
+        return 2;
+    };
+    match crate::project::resolve(path) {
+        Ok(changes) => {
+            if !opts.quiet {
+                for change in changes {
+                    println!("{change}");
+                }
+            }
+            0
+        }
+        Err(failure) => {
+            for error in &failure.errors {
+                report_at(opts, &failure.path, &failure.source, error);
+            }
+            1
+        }
+    }
 }

@@ -1,0 +1,166 @@
+use super::packages::Builder;
+use super::selection::{Revision, Select};
+use super::{Manifest, Packages};
+use crate::artifact::{self, lock::Lock};
+use crate::ast::Span;
+use crate::check::manifest::imports::Remote;
+use crate::diagnostic::Diagnostic;
+use crate::driver::Scratch;
+use crate::modules::{Failure, MAX_BYTES};
+use std::collections::BTreeSet;
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+pub(super) struct Resolve<'a> {
+    pub(super) previous: Option<&'a Lock>,
+}
+
+impl Select for Resolve<'_> {
+    fn select(&self, origin: &str, name: &str, remote: &Remote) -> Result<Revision, Diagnostic> {
+        if let Some(old) = self.previous
+            && old.request(origin, name).is_some()
+        {
+            return old.select(origin, name, remote);
+        }
+        let commit = super::git::selector(remote)?;
+        let mut revision = Revision {
+            source: remote.fetch.clone(),
+            commit,
+            expected: None,
+        };
+        if let Some(package) = self.previous.and_then(|old| old.package(&revision.id())) {
+            revision.expected = Some(package.digest.clone());
+        }
+        Ok(revision)
+    }
+}
+
+pub(crate) fn resolve(path: PathBuf) -> Result<Vec<String>, Failure> {
+    let root = Manifest::load(path)?;
+    let path = root.root().join("mod.lock");
+    let failed = |message: String| failure(&path, "B002", message);
+    let guard = fs::File::open(root.root()).map_err(|err| failed(err.to_string()))?;
+    guard
+        .try_lock()
+        .map_err(|err| failed(format!("cannot lock project directory: {err}")))?;
+    let original = Lock::load(&path)?;
+    let previous = original.as_ref().map(|file| &file.lock);
+    let current = artifact::distribution::current().map_err(|err| failure(&path, "E507", err))?;
+    if let Some(lock) = previous
+        && lock.distribution != current
+    {
+        return Err(failure(
+            &path,
+            "E507",
+            format!(
+                "locked distribution {} {} differs from {} {}",
+                lock.distribution.version,
+                lock.distribution.digest,
+                current.version,
+                current.digest
+            ),
+        ));
+    }
+    let mut builder = Builder::default();
+    builder.visit(root)?;
+    builder.expand(0, &Resolve { previous }, &mut BTreeSet::new())?;
+    let next = builder.packages.records(current)?;
+    let mut bytes = serde_json::to_vec_pretty(&next).map_err(|err| failed(err.to_string()))?;
+    bytes.push(b'\n');
+    if bytes.len() > MAX_BYTES {
+        return Err(failure(
+            &path,
+            "B001",
+            "lockfile byte limit exceeded".into(),
+        ));
+    }
+    Lock::parse(&bytes).map_err(failed)?;
+    let before = original.as_ref().map(|file| file.source.as_bytes());
+    let mut changes = differences(previous, &next);
+    write(&path, &builder.packages, before, &bytes)?;
+    if changes.is_empty() {
+        changes.push("verified mod.lock".into());
+    }
+    Ok(changes)
+}
+
+pub(super) fn write(
+    path: &Path,
+    graph: &Packages,
+    before: Option<&[u8]>,
+    bytes: &[u8],
+) -> Result<(), Failure> {
+    let failed =
+        |err: std::io::Error| failure(path, "B002", format!("cannot stage mod.lock: {err}"));
+    let temp = Scratch::new(graph.root_manifest().root()).map_err(failed)?;
+    let staged = temp.path.join("mod.lock");
+    let mut output = fs::File::create_new(&staged).map_err(failed)?;
+    output.write_all(bytes).map_err(failed)?;
+    output.sync_all().map_err(failed)?;
+    drop(output);
+    for input in &graph.manifests {
+        let expected = artifact::digest(input.source.as_bytes());
+        let (_, actual) =
+            artifact::file_digest(&input.path, input.source.len() as u64 + 1).map_err(failed)?;
+        if actual != expected {
+            return Err(input.failure(Diagnostic::new(
+                "E501",
+                "manifest changed during resolution",
+                Span::default(),
+            )));
+        }
+    }
+    let observed = Lock::load(path)?;
+    if observed.as_ref().map(|file| file.source.as_bytes()) != before {
+        return Err(failure(
+            path,
+            "E503",
+            "mod.lock changed during resolution".into(),
+        ));
+    }
+    if before.is_none() {
+        fs::hard_link(staged, path).map_err(failed)?;
+    } else if before != Some(bytes) {
+        fs::rename(staged, path).map_err(failed)?;
+    }
+    Ok(())
+}
+
+pub(super) fn differences(before: Option<&Lock>, next: &Lock) -> Vec<String> {
+    let mut changes = Vec::new();
+    if before.is_none_or(|old| old.distribution != next.distribution) {
+        changes.push(format!(
+            "distribution {} {}",
+            next.distribution.version, next.distribution.digest
+        ));
+    }
+    for (prefix, from, to) in [
+        ("remove", before, Some(next)),
+        ("select", Some(next), before),
+    ] {
+        if let Some(lock) = from {
+            for request in &lock.requests {
+                if to.and_then(|other| other.request(&request.from, &request.alias))
+                    == Some(request)
+                {
+                    continue;
+                }
+                let target = lock.package(&request.package).expect("validated package");
+                changes.push(format!(
+                    "{prefix} {} {} {} {} {}",
+                    request.from, request.alias, target.source, target.revision, target.digest
+                ));
+            }
+        }
+    }
+    changes
+}
+
+pub(super) fn failure(path: &Path, code: &'static str, message: String) -> Failure {
+    Failure {
+        path: path.to_owned(),
+        source: String::new(),
+        errors: vec![Diagnostic::new(code, message, Span::default())],
+    }
+}

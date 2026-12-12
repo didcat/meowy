@@ -65,6 +65,57 @@ pub(super) fn command() -> Result<Command> {
     Ok(command)
 }
 
+pub(super) fn selector(remote: &crate::check::manifest::imports::Remote) -> Result<String> {
+    if remote.kind == "hash" {
+        return Ok(remote.selector.clone());
+    }
+    let repo = repository(&remote.fetch)?;
+    let name = if remote.kind == "tag" {
+        format!("refs/tags/{}", remote.selector)
+    } else {
+        remote.selector.clone()
+    };
+    let missing = || {
+        Diagnostic::new(
+            "E501",
+            format!("unavailable selector {name} for {}", remote.fetch),
+            remote.span,
+        )
+    };
+    if !repo.join("objects").is_dir() || repo.is_symlink() {
+        return Err(missing());
+    }
+    let lookup = |args: &[&str]| {
+        let result = command()?
+            .current_dir(&repo)
+            .arg("--git-dir=.")
+            .args(args)
+            .output()
+            .map_err(tool)?;
+        if result.status.code().is_none() {
+            return Err(tool("selector lookup terminated abnormally"));
+        }
+        let value = std::str::from_utf8(&result.stdout)
+            .map_err(|_| tool("invalid Git selector output"))?
+            .trim_end();
+        if !result.status.success() || !source::revision(value) {
+            return Err(missing());
+        }
+        Ok(value.to_owned())
+    };
+    let id = lookup(&["show-ref", "--verify", "--hash", "--", &name])?;
+    if remote.kind == "tag" {
+        lookup(&[
+            "rev-parse",
+            "--verify",
+            "--end-of-options",
+            &format!("{id}^{{commit}}"),
+        ])
+    } else {
+        Ok(id)
+    }
+}
+
 pub(super) fn manifest(revision: &Revision, span: Span) -> Result<super::Manifest> {
     let (input, package) = load(revision, span)?;
     let path = input.path.join("mod.mwy");

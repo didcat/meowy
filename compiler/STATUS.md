@@ -353,7 +353,12 @@ selections and ignored stale requests. The bootstrap inventory now
 includes Git and its non-platform libraries. The relocated debug
 bundle ran local and locked Git projects with empty PATH in both
 profiles. The four xtask and four bundle verifier tests and Clippy
-pass. Rebuild the release bundle after dependency commands land.
+pass. `deps resolve` selects exact cached hashes, branches and tags,
+rechecks manifests and stages replacements under a directory lock.
+Seventeen project and 17 native tests and Clippy pass. Fresh output
+matched an independent lock calculation, and both profiles ran.
+The native fixture covers annotated tag peeling, exact branch lookup,
+retained pins, conflicts and pruning.
 
 ## Bootstrap distribution
 
@@ -377,17 +382,14 @@ remain open.
 
 ## Next steps
 
-1. Select exact cached Git hashes, tags and branch metadata. Test
-   annotated tag peeling and missing selectors. Keep ordinary
-   commands read-only.
-2. Implement offline `deps resolve` from the declared graph, preserving
-   locked selections, pruning unused records and atomically writing
-   only verified replacements. Test failures and deterministic bytes.
-3. Implement full and per-alias updates. Resolve unselected roots
-   first so shared requests retain their prior selections. Test
-   distribution changes, conflicts and independent subtrees.
-4. Bind required Git tools to the bundle, verify HTTPS transport and
-   offline projects, refresh evidence and rerun both gates.
+1. Implement full and per-alias offline updates. Resolve unselected
+   roots first so shared requests keep their prior pins. Verify
+   exclusive changes, protected conflicts and distribution adoption.
+2. Exercise missing content, stale snapshots, concurrent writers
+   and unchanged locks on failure. Verify remote facades before
+   replacing the lock and report actual revision and digest changes.
+3. Verify dependency commands in the bundle with empty PATH, map
+   coverage and rerun both gates. HTTPS transport remains open.
 
 ## Validation
 
