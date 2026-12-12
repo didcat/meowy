@@ -107,12 +107,26 @@ above `i128::MAX`. A live result gets a fresh origin. Independent all-overflow
 inputs keep the operation state and make the normal successor bottom. Missing
 or proof-dependent overflow evidence leaves the result unavailable.
 
+## Direct checked integer division
+
+Qualification requires signed quotients truncated toward zero and exact finite
+pair images within the declared width. Finite pairs discard zero divisors and
+signed minimum divided by `-1`. An interval operand yields the full declared
+domain. Independent finite inputs with no valid quotient make the normal
+successor bottom. Missing and proof-dependent histories stay conservative.
+
+LLVM, Clang, LLD and ar match the 23.1.7 bootstrap pin.
+
+The domain transfer is implemented. Finite pairs use checked host arithmetic
+and declared-width filtering. Division with an interval operand reuses the
+validated result bounds. All 11 arithmetic domain tests and formatting passed.
+
 ## Next steps
 
-1. Qualify direct checked integer division in `facts/domain/arithmetic.rs` and
-   the checked binary snapshot path. Verify finite quotients, zero divisors,
-   signed minimum divided by `-1`, full declared domains for interval operands
-   and required P002 and E107 in debug and release.
+1. Qualify and commit direct `/` in `effects/binaries.rs` and the binary snapshot
+   path. Test saved operands, checked completion, missing histories and budgets.
+2. Register and verify required P002 and E107 fixtures in debug and release.
+   Commit their coverage and documentation, run `make test` and update the handoffs.
 
 ## Validation
 

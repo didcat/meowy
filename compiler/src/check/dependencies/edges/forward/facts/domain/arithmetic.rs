@@ -9,10 +9,11 @@ impl Domain {
         flow: &mut Flow,
         span: Span,
     ) -> Result<Self> {
-        let apply: fn(i128, i128) -> i128 = match op {
-            "+" => |a, b| a + b,
-            "-" => |a, b| a - b,
-            "*" => i128::saturating_mul,
+        let apply: fn(i128, i128) -> Option<i128> = match op {
+            "+" => i128::checked_add,
+            "-" => i128::checked_sub,
+            "*" => i128::checked_mul,
+            "/" => i128::checked_div,
             _ => return Err(invalid(span)),
         };
         let ScalarKind::Int { bits, signed } = kind else {
@@ -29,13 +30,11 @@ impl Domain {
             (Integers::Set(left), Integers::Set(right)) => Integers::map_pairs(
                 left,
                 right,
-                |a, b| {
-                    let value = apply(a, b);
-                    (min..=max).contains(&value).then_some(value)
-                },
+                |a, b| apply(a, b).filter(|value| (min..=max).contains(value)),
                 flow,
                 span,
             )?,
+            _ if op == "/" => Some(bounds),
             _ => {
                 let corners = if op == "*" { 4 } else { 2 };
                 if !flow.spend(corners) {
@@ -45,12 +44,17 @@ impl Domain {
                 let (a, b) = left.bounds();
                 let (c, d) = right.bounds();
                 let (low, high) = match op {
-                    "-" => (apply(a, d), apply(b, c)),
+                    "-" => (a - d, b - c),
                     "*" => {
-                        let [ac, ad, bc, bd] = [apply(a, c), apply(a, d), apply(b, c), apply(b, d)];
+                        let [ac, ad, bc, bd] = [
+                            a.saturating_mul(c),
+                            a.saturating_mul(d),
+                            b.saturating_mul(c),
+                            b.saturating_mul(d),
+                        ];
                         (ac.min(ad).min(bc.min(bd)), ac.max(ad).max(bc.max(bd)))
                     }
-                    _ => (apply(a, c), apply(b, d)),
+                    _ => (a + c, b + d),
                 };
 
                 Integers::interval(low.max(min), high.min(max), flow, span)?
@@ -162,7 +166,7 @@ mod tests {
             integer_domain(Integers::Set(vec![256])),
         ] {
             for (left, right) in [(&bad, &good), (&good, &bad), (&Domain::BOTTOM, &bad)] {
-                for op in ["+", "-", "*"] {
+                for op in ["+", "-", "*", "/"] {
                     assert!(
                         left.checked_integer(right, op, kind, &mut flow, span)
                             .unwrap_err()
@@ -175,6 +179,8 @@ mod tests {
     }
 }
 
+#[cfg(test)]
+mod division;
 #[cfg(test)]
 mod multiplication;
 #[cfg(test)]
