@@ -1,0 +1,2 @@
+bits : @"bits"
+items <int32[bits.not(0)]> : []

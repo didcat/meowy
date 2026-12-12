@@ -783,7 +783,12 @@ reports E107 at the original failing expression, even through aliases. Dependenc
 work is charged transitively on each read, including cached values and repeated
 references, against the shared bootstrap bound. Independent required roots reset it.
 Extents within computed-type roots use the same eligibility checks as scratch bindings.
-Direct extents outside those roots retain their existing supported profile.
+In ordinary annotations the same four bit functions accept constant operands,
+including through aliases and receiver calls. For example, with
+`bits : @"bits"` and `low <uint8> : 252`, the capacity in
+`items <int32[bits.not(low)]> : [1, 2, 3]` is three. A signed `bits.not(0)`
+gives a negative capacity and reports E104. See the
+[capacity case](../../docs/conformance/sources/required_bits_capacity.mwy).
 
 The [example](../examples/computed-types.mwy) calculates a capacity of four from an
 eligible immutable `uint8` record field. Scalar scratch produces no runtime locals, and documentation preserves
@@ -1572,9 +1577,10 @@ reset their counters. Runtime initializer evaluation is outside the annotation r
 
 Ordinary list extents without an enclosing constructor create their own root at
 the extent expression. Extents inside required evaluation share its counters.
-The ordinary path retains its existing syntax and constant-input rules; adding a
-budget does not enable helper calls, inline blocks, member projections or retained
-initializer proofs there. Reachability and required-evaluation state restore after
+The ordinary path checks bit function operands under the same constant-input
+rules as arithmetic. Source helper calls, inline blocks, member projections
+and retained initializer proofs remain outside this path.
+Reachability and required-evaluation state restore after
 success or failure. An extent root charges integer evaluation, not the surrounding
 list type or its elements.
 

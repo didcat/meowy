@@ -349,6 +349,36 @@
       "reference": "../reference/compile-time.md#required-evaluation-and-staging"
     },
     {
+      "id": "required_bits_capacity",
+      "phase": "run",
+      "source": "sources/required_bits_capacity.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "3\n33\n"
+      },
+      "reference": "../reference/compile-time.md#required-evaluation-and-staging"
+    },
+    {
+      "id": "required_bits_negative_capacity",
+      "phase": "check",
+      "source": "sources/required_bits_negative_capacity.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E104"
+      },
+      "reference": "../reference/compile-time.md#type-values-and-user-helpers"
+    },
+    {
+      "id": "required_bits_capacity_overflow",
+      "phase": "check",
+      "source": "sources/required_bits_capacity_overflow.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E107"
+      },
+      "reference": "../reference/types.md#numeric-behavior"
+    },
+    {
       "id": "borrow_last_use",
       "phase": "run",
       "source": "sources/borrow_last_use.mwy",

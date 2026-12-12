@@ -1,0 +1,11 @@
+debug : @"debug"
+bits : @"bits"
+mask : bits.and
+invert : bits.not
+
+low <uint8> : 252
+<Items> : <int32[low.(invert).(mask, 3)]>
+items <Items> : [11, 22, 33]
+copy <int32[bits.xor(7, 6) + 2]> : items
+debug.print(copy.size())
+debug.print(copy[3])

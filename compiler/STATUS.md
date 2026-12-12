@@ -203,13 +203,13 @@ The extent form check recognizes resolved bit functions and checks receivers
 and arguments against the ordinary input rules. The unchanged
 `required_bits_extent` fixture passed in both profiles before and after
 promotion. All eight bit tests and 18 tests matching `extent` pass, including
-exact budgets and rejection of effectful inputs. The catalog validates
-580 cases with 20 remaining exceptions.
+exact budgets and rejection of effectful inputs. The catalog, links and
+all five `required_bits_` cases pass, including receiver calls, checked
+overflow and negative capacities in both profiles.
 
 ## Next steps
 
-1. Add independent source coverage for composition and rejection paths,
-   update `docs/COMPUTED_TYPES.md` and run the repository gate.
+1. Run the repository gate across all 583 cases and update the trackers.
 
 ## Validation
 
