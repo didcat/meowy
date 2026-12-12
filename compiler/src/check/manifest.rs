@@ -1,5 +1,5 @@
 mod custom;
-mod imports;
+pub(crate) mod imports;
 mod policy;
 mod rules;
 pub(crate) mod source;
@@ -66,7 +66,7 @@ pub(crate) fn invalid(message: impl Into<String>, span: Span) -> Diagnostic {
     Diagnostic::new("E505", message, span)
 }
 
-pub(crate) fn evaluate(block: &Block) -> Result<Fields> {
+pub(crate) fn evaluate(block: &Block) -> Result<(Fields, imports::Imports)> {
     let mut eval = Evaluation {
         checker: Checker::new(),
         scopes: Vec::new(),
@@ -76,17 +76,18 @@ pub(crate) fn evaluate(block: &Block) -> Result<Fields> {
         },
     };
     let fields = eval.record(block)?;
+    let mut imports = imports::Imports::default();
     for (name, value) in &fields {
         match name.as_str() {
             "export" => {}
             "build" => policy::build(value.fields(name)?)?,
             "test" | "lsp" => tools::validate(name, value)?,
             "gatostyle" => style::validate(value.fields(name)?, None)?,
-            "import" => imports::validate(value.fields(name)?)?,
+            "import" => imports = imports::validate(value.fields(name)?)?,
             _ => unreachable!(),
         }
     }
-    Ok(fields)
+    Ok((fields, imports))
 }
 
 pub(super) struct Evaluation {

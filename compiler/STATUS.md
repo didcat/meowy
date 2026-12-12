@@ -319,16 +319,20 @@ local aliases work at the schema layer. Lock schema 1 restricts
 serialized remote aliases to a narrower spelling. All 19 manifest
 tests and Clippy pass with Git HTTPS source normalization, full SHA-1
 commit IDs, tag and branch selectors without transport access.
+Normalized imports survive evaluation. All eight native project tests,
+19 manifest tests, two filesystem tests and Clippy pass. Both profiles
+reject missing remote selections with E503 before application checking
+without writing a lock. Existing locks still stop at B001.
 
 ## Next steps
 
-1. Retain normalized remote selections and reject missing root locks
-   with E503 in both profiles. Keep existing locks gated until verified.
-2. Resolve path aliases with confinement before and after symlink
+1. Resolve path aliases with confinement before and after symlink
    expansion. Exercise missing paths, name errors and canonical reuse.
-3. Resolve exact alias paths and package contexts with canonical
-   identity, source order, confinement and cycle tests. Check local
-   package facades and dependency-owned configuration.
+2. Retain forwarded module identities for nested members and types.
+   Test qualified names and visibility independently of package loading.
+3. Resolve local package contexts with canonical identity, source
+   order, confinement and cycle tests. Check package facades and
+   dependency-owned configuration.
 4. Test CLI workflows in both profiles, document the supported scope,
    refresh coverage and run the repository gate.
 

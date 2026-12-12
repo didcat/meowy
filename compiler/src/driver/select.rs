@@ -145,8 +145,29 @@ pub(super) fn configure(opts: &mut Options, input: &Manifest) -> Result<Option<P
             Span::default(),
         ));
     }
+    if let Some((name, request)) = input.imports.remotes.first_key_value() {
+        return Err(Diagnostic::new(
+            "E503",
+            format!(
+                "missing root mod.lock selection for {name} from {} ({} {})",
+                request.fetch, request.kind, request.selector
+            ),
+            request.span,
+        ));
+    }
+    if let Some((name, dir)) = input
+        .imports
+        .aliases
+        .iter()
+        .chain(&input.imports.locals)
+        .next()
+    {
+        return Err(Diagnostic::unsupported(
+            format!("local import {name} from {}", dir.path),
+            dir.span,
+        ));
+    }
     for key in [
-        "import",
         "export",
         "build.executor",
         "build.native",

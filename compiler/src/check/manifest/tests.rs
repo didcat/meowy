@@ -1,7 +1,7 @@
 use super::*;
 
 pub(super) fn evaluate_source(source: &str) -> Result<Fields> {
-    evaluate(&crate::parser::parse(source).unwrap())
+    evaluate(&crate::parser::parse(source).unwrap()).map(|(fields, _)| fields)
 }
 
 #[test]

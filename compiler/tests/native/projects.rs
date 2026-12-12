@@ -185,3 +185,32 @@ pub(crate) fn canonical_entry_cannot_import_itself_under_another_spelling() {
     std::os::unix::fs::symlink("main.mwy", case.path.join("alternate.mwy")).unwrap();
     rejects(&case.path, &["check", "main.mwy"], "E506", &case.source);
 }
+
+#[test]
+pub(crate) fn ordinary_commands_require_root_selections_before_source_checking() {
+    let case = Case::new("unknown");
+    let path = case.path.join("mod.mwy");
+    let source = r#"->import:{->geometry:{->fetch:"https://example.com:443/geom.git";->ref:"main"}}
+        ->build:{->entry:"main.mwy"}"#;
+    fs::write(&path, source).unwrap();
+    for action in ["check", "run", "build"] {
+        for profile in ["debug", "release"] {
+            let error = rejects(&case.path, &[action, "--profile", profile], "E503", &path);
+            for expected in [
+                "geometry",
+                "https://example.com/geom.git",
+                "refs/heads/main",
+                "mod.lock",
+            ] {
+                assert!(error.contains(expected), "{error}");
+            }
+            assert_eq!(fs::read_to_string(&path).unwrap(), source);
+            assert!(!case.path.join("mod.lock").exists());
+            assert!(!case.path.join("build").exists());
+        }
+    }
+    fs::write(&path, source.replace("->ref:", "->hash:")).unwrap();
+    rejects(&case.path, &["check"], "E505", &path);
+    fs::write(&path, source.replace("geometry", "json")).unwrap();
+    rejects(&case.path, &["check"], "E508", &path);
+}

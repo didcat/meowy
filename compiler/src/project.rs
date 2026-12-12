@@ -10,6 +10,7 @@ pub(crate) struct Manifest {
     pub(crate) path: PathBuf,
     pub(crate) source: String,
     pub(crate) fields: Fields,
+    pub(crate) imports: manifest::imports::Imports,
 }
 
 impl Manifest {
@@ -19,7 +20,7 @@ impl Manifest {
             source: String::new(),
             errors: vec![error],
         })?;
-        let fields = crate::parser::parse(&source)
+        let (fields, imports) = crate::parser::parse(&source)
             .and_then(|block| manifest::evaluate(&block).map_err(|error| vec![error]))
             .map_err(|errors| Failure {
                 path: path.clone(),
@@ -30,6 +31,7 @@ impl Manifest {
             path,
             source,
             fields,
+            imports,
         };
         input.tool_paths().map_err(|error| input.failure(error))?;
         Ok(input)

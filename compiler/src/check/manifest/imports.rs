@@ -1,16 +1,35 @@
-use super::{Fields, Node, Result, invalid};
+use super::{Fields, Node, Result, invalid, source};
+use crate::ast::Span;
 use crate::diagnostic::Diagnostic;
 use crate::foundation::Module;
+use std::collections::BTreeMap;
 
-pub(super) fn validate(fields: &Fields) -> Result<()> {
-    let aliases = fields
-        .get("aliases")
-        .map(|value| value.fields("import.aliases"))
-        .transpose()?;
-    if let Some(entries) = aliases {
-        for (name, value) in entries {
+#[derive(Default)]
+pub(crate) struct Imports {
+    pub(crate) aliases: BTreeMap<String, Directory>,
+    pub(crate) locals: BTreeMap<String, Directory>,
+    pub(crate) remotes: BTreeMap<String, Remote>,
+}
+
+pub(crate) struct Directory {
+    pub(crate) path: String,
+    pub(crate) span: Span,
+}
+
+pub(crate) struct Remote {
+    pub(crate) fetch: String,
+    pub(crate) kind: String,
+    pub(crate) selector: String,
+    pub(crate) span: Span,
+}
+
+pub(super) fn validate(fields: &Fields) -> Result<Imports> {
+    let mut imports = Imports::default();
+    if let Some(entries) = fields.get("aliases") {
+        for (name, value) in entries.fields("import.aliases")? {
             check_name(name, value)?;
-            directory(&format!("import.aliases.{name}"), value)?;
+            let dir = directory(&format!("import.aliases.{name}"), value)?;
+            imports.aliases.insert(name.clone(), dir);
         }
     }
     for (name, value) in fields {
@@ -18,7 +37,7 @@ pub(super) fn validate(fields: &Fields) -> Result<()> {
             continue;
         }
         check_name(name, value)?;
-        if let Some(alias) = aliases.and_then(|map| map.get(name)) {
+        if let Some(alias) = imports.aliases.get(name) {
             return Err(invalid(
                 format!(
                     "import.{name} conflicts with import.aliases.{name} at {}..{}",
@@ -36,43 +55,59 @@ pub(super) fn validate(fields: &Fields) -> Result<()> {
                     value.span,
                 ));
             }
-            directory(&format!("{path}.path"), local)?;
-            continue;
-        }
-        let source = package
-            .get("fetch")
-            .ok_or_else(|| invalid(format!("missing {path}.path or {path}.fetch"), value.span))?;
-        if super::source::fetch(source.text(&format!("{path}.fetch"))?).is_none() {
-            return Err(invalid(
-                format!("invalid Git HTTPS source at {path}.fetch"),
-                source.span,
-            ));
-        }
-        let mut selectors = 0;
-        for (key, node) in package {
-            match key.as_str() {
-                "fetch" => {}
-                "hash" | "tag" | "ref" => {
-                    selectors += 1;
-                    if super::source::selector(key, node.text(&format!("{path}.{key}"))?).is_none()
-                    {
-                        return Err(invalid(
-                            format!("invalid Git selector at {path}.{key}"),
-                            node.span,
-                        ));
-                    }
-                }
-                _ => return Err(invalid(format!("unknown field {path}.{key}"), node.span)),
-            }
-        }
-        if selectors != 1 {
-            return Err(invalid(
-                format!("{path} requires exactly one hash, tag or ref"),
-                value.span,
-            ));
+            let dir = directory(&format!("{path}.path"), local)?;
+            imports.locals.insert(name.clone(), dir);
+        } else {
+            imports
+                .remotes
+                .insert(name.clone(), remote(&path, package, value.span)?);
         }
     }
-    Ok(())
+    Ok(imports)
+}
+
+pub(super) fn remote(path: &str, package: &Fields, span: Span) -> Result<Remote> {
+    let source = package
+        .get("fetch")
+        .ok_or_else(|| invalid(format!("missing {path}.path or {path}.fetch"), span))?;
+    let fetch = source::fetch(source.text(&format!("{path}.fetch"))?).ok_or_else(|| {
+        invalid(
+            format!("invalid Git HTTPS source at {path}.fetch"),
+            source.span,
+        )
+    })?;
+    let mut selector = None;
+    for (key, node) in package {
+        match key.as_str() {
+            "fetch" => {}
+            "hash" | "tag" | "ref" => {
+                if selector.is_some() {
+                    return Err(invalid(
+                        format!("{path} requires exactly one hash, tag or ref"),
+                        node.span,
+                    ));
+                }
+                let normalized = source::selector(key, node.text(&format!("{path}.{key}"))?)
+                    .ok_or_else(|| {
+                        invalid(format!("invalid Git selector at {path}.{key}"), node.span)
+                    })?;
+                selector = Some((key.clone(), normalized));
+            }
+            _ => return Err(invalid(format!("unknown field {path}.{key}"), node.span)),
+        }
+    }
+    let (kind, selector) = selector.ok_or_else(|| {
+        invalid(
+            format!("{path} requires exactly one hash, tag or ref"),
+            span,
+        )
+    })?;
+    Ok(Remote {
+        fetch,
+        kind,
+        selector,
+        span,
+    })
 }
 
 pub(super) fn check_name(name: &str, value: &Node) -> Result<()> {
@@ -86,7 +121,7 @@ pub(super) fn check_name(name: &str, value: &Node) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn directory(key: &str, value: &Node) -> Result<()> {
+pub(super) fn directory(key: &str, value: &Node) -> Result<Directory> {
     let path = value.relative(key)?;
     if path.starts_with("~/") || path.split('/').any(|part| part.starts_with('$')) {
         return Err(invalid(
@@ -94,7 +129,10 @@ pub(super) fn directory(key: &str, value: &Node) -> Result<()> {
             value.span,
         ));
     }
-    Ok(())
+    Ok(Directory {
+        path: path.to_owned(),
+        span: value.span,
+    })
 }
 
 #[cfg(test)]
