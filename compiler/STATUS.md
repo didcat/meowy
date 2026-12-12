@@ -299,21 +299,24 @@ Facades are deferred. Fourteen manifest tests and Clippy pass with
 build, test, editor and gatostyle settings, including nested selectors,
 overrides and the guide sample. Both profiles report unknown fields
 and aliased debug I/O at the manifest with no application output.
-Valid projects still stop at B001. Selector identity resolution needs
-the graph. Manifest helpers and general evaluation remain open.
-Manifest snapshots retain the original source. Two filesystem tests,
-nine CLI tests and Clippy pass, including nested projects and symlink
-escapes in selected tool paths. All 16 tracked program manifests reach
-the B001 project gate without a schema failure. This does not qualify
-the applications.
+Manifest snapshots retain the original source. Two filesystem tests
+cover nested projects and symlink escapes in selected tool paths.
+Selector identity needs the graph. General evaluation remains open.
+
+Local projects support entry selection, CLI overrides, output under
+the root and manifest input protection. The original manifest case
+checks and runs in both profiles. All 44 selected native tests and
+Clippy pass. Of 16 tracked projects, four reach unsupported executor
+or alias settings. The others reach library and language gaps,
+including E004 on the embedded record type in `composition`.
+No worked project is qualified by these checks.
 
 ## Next steps
 
-1. Apply CLI overrides to the nearest manifest and choose an entry
-   and default output under the project. Keep unsupported policies
-   explicit. Test both profiles and standalone isolation.
-2. Protect manifest and graph inputs, including hard links. Check
-   selection and diagnostic paths in nested projects.
+1. Verify manifest and graph protection including hard links, CLI
+   overrides, nested ownership and failure diagnostics in native tests.
+2. Reject imports of the selected entry with E506. Keep standalone
+   cycle diagnostics intact and test both profiles.
 3. Resolve exact alias paths and package contexts with canonical
    identity, source order, confinement and cycle tests. Check local
    package facades and dependency-owned configuration.

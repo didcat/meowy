@@ -227,6 +227,20 @@ pub fn unavailable_features_and_manifests_are_explicit() {
     assert!(String::from_utf8_lossy(&result.stderr).contains("B001"));
     fs::write(&case.source, "x:1").unwrap();
     fs::write(case.path.join("mod.mwy"), "->build:{->entry:\"main.mwy\"}").unwrap();
+    for profile in ["debug", "release"] {
+        for action in ["check", "run"] {
+            let result = Command::new(env!("CARGO_BIN_EXE_meowy"))
+                .arg(action)
+                .arg(&case.source)
+                .args(["--json", "--profile", profile])
+                .output()
+                .unwrap();
+            assert!(result.status.success(), "{result:?}");
+            assert!(result.stdout.is_empty() && result.stderr.is_empty());
+        }
+    }
+    fs::write(case.path.join("mod.mwy"),
+        r#"->build:{->entry:"main.mwy";->executor:{->allocator:"system";->workers:1;->max_tasks:2;->stack_bytes:65536}}"#).unwrap();
     let result = Command::new(env!("CARGO_BIN_EXE_meowy"))
         .arg("check")
         .arg(&case.source)

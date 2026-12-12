@@ -76,6 +76,7 @@ pub(crate) mod numbers;
 pub(crate) mod panic_sites;
 pub(crate) mod panics;
 pub(crate) mod primary_inputs;
+pub(crate) mod projects;
 pub(crate) mod proof_queries;
 pub(crate) mod published_snapshots;
 pub(crate) mod reborrows;

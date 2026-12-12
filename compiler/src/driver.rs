@@ -1,3 +1,5 @@
+mod select;
+
 use crate::ast::Span;
 use crate::diagnostic::Diagnostic;
 use std::ffi::OsString;
@@ -10,7 +12,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 pub const TARGET: &str = "x86_64-unknown-linux-gnu";
 pub const HELP: &str = "meowy 0.0.0 bootstrap compiler
 
-Usage: meowy <check|build|run> FILE [OPTIONS]
+Usage: meowy <check|build|run> [FILE] [OPTIONS]
        meowy doc <check|build> FILE [OPTIONS]
        meowy help [COMMAND]
        meowy --version
@@ -41,9 +43,9 @@ Bootstrap options:
   --json                   Emit bootstrap JSON diagnostics on stderr
   --emit-llvm PATH          Preserve LLVM IR (build only)
 
-This compiler supports the scalar native milestone. Unsupported language features
-report B001. Project manifests, packages, ownership, and the complete standard
-library are not implemented. See compiler/STATUS.md for the handoff and roadmap.
+When FILE is omitted, check, build and run use build.entry from the nearest
+mod.mwy. Explicit files keep project policy unless --standalone is selected.
+Unavailable bootstrap features report B001. See compiler/STATUS.md.
 ";
 
 pub(crate) static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -63,8 +65,8 @@ pub(crate) struct Options {
     pub(crate) entry: PathBuf,
     pub(crate) output: Option<PathBuf>,
     pub(crate) ir: Option<PathBuf>,
-    pub(crate) release: bool,
-    pub(crate) target: String,
+    pub(crate) release: Option<bool>,
+    pub(crate) target: Option<String>,
     pub(crate) standalone: bool,
     pub(crate) quiet: bool,
     pub(crate) json: bool,
@@ -114,7 +116,7 @@ pub fn run(args: Vec<OsString>) -> i32 {
             return 2;
         }
     };
-    execute(&opts)
+    execute(opts)
 }
 
 pub(crate) fn options(args: Vec<OsString>) -> Result<Options, String> {
@@ -136,8 +138,8 @@ pub(crate) fn options(args: Vec<OsString>) -> Result<Options, String> {
         entry: PathBuf::new(),
         output: None,
         ir: None,
-        release: false,
-        target: TARGET.into(),
+        release: None,
+        target: None,
         standalone: false,
         quiet: false,
         json: false,
@@ -158,16 +160,17 @@ pub(crate) fn options(args: Vec<OsString>) -> Result<Options, String> {
             }
             Some("--profile") => {
                 opts.release = match args.next().and_then(|s| s.into_string().ok()).as_deref() {
-                    Some("debug") => false,
-                    Some("release") => true,
+                    Some("debug") => Some(false),
+                    Some("release") => Some(true),
                     _ => return Err("--profile requires debug or release".into()),
                 };
             }
             Some("--target") => {
-                opts.target = args
-                    .next()
-                    .and_then(|s| s.into_string().ok())
-                    .ok_or("--target requires a target triple")?;
+                opts.target = Some(
+                    args.next()
+                        .and_then(|s| s.into_string().ok())
+                        .ok_or("--target requires a target triple")?,
+                );
             }
             Some("--output") => {
                 if !matches!(action, Action::Build | Action::DocBuild) {
@@ -220,17 +223,18 @@ pub(crate) fn options(args: Vec<OsString>) -> Result<Options, String> {
                 if !opts.entry.as_os_str().is_empty() {
                     return Err("expected one entry file; program arguments must follow --".into());
                 }
+                if arg.is_empty() {
+                    return Err("the entry path cannot be empty".into());
+                }
                 opts.entry = arg.into();
             }
         }
     }
     if opts.entry.as_os_str().is_empty() {
-        return Err(
-            "an explicit .mwy entry file is required; manifest entry selection is not implemented"
-                .into(),
-        );
-    }
-    if opts.entry.extension().is_none_or(|ext| ext != "mwy") {
+        if opts.standalone || matches!(action, Action::DocCheck | Action::DocBuild) {
+            return Err("an explicit .mwy file is required for this command".into());
+        }
+    } else if opts.entry.extension().is_none_or(|ext| ext != "mwy") {
         return Err("the entry must be a .mwy source file".into());
     }
     if action == Action::DocBuild && opts.output.is_none() {
@@ -239,60 +243,12 @@ pub(crate) fn options(args: Vec<OsString>) -> Result<Options, String> {
     Ok(opts)
 }
 
-pub(crate) fn execute(opts: &Options) -> i32 {
-    if opts.target != TARGET || !cfg!(all(target_os = "linux", target_arch = "x86_64")) {
-        report(
-            opts,
-            "",
-            &Diagnostic::new(
-                "E507",
-                format!(
-                    "target '{}' is unavailable; this bootstrap supports {TARGET} on Linux x86-64",
-                    opts.target
-                ),
-                Span::default(),
-            ),
-        );
-        return 1;
-    }
-    let entry = match fs::canonicalize(&opts.entry) {
-        Ok(path) => path,
-        Err(err) => {
-            report(
-                opts,
-                "",
-                &Diagnostic::new(
-                    "E501",
-                    format!("cannot read {}: {err}", opts.entry.display()),
-                    Span::default(),
-                ),
-            );
-            return 1;
-        }
+pub(crate) fn execute(mut options: Options) -> i32 {
+    let (entry, project) = match select::entry(&mut options) {
+        Ok(selection) => selection,
+        Err(code) => return code,
     };
-    if !opts.standalone
-        && let Some(manifest) = entry.parent().and_then(crate::modules::manifest)
-    {
-        let input = match crate::project::Manifest::load(manifest) {
-            Ok(input) => input,
-            Err(failure) => {
-                for error in &failure.errors {
-                    report_at(opts, &failure.path, &failure.source, error);
-                }
-                return 1;
-            }
-        };
-        report_at(
-            opts,
-            &input.path,
-            &input.source,
-            &Diagnostic::unsupported(
-                "project execution (use --standalone only for isolated source)",
-                Span::default(),
-            ),
-        );
-        return 1;
-    }
+    let opts = &options;
     let input = match crate::modules::read(&entry) {
         Ok(source) => source,
         Err(error) => {
@@ -334,17 +290,24 @@ pub(crate) fn execute(opts: &Options) -> i32 {
         return 0;
     }
     let output = opts.output.clone().unwrap_or_else(|| {
-        entry
-            .parent()
+        project
+            .as_ref()
+            .map(|manifest| manifest.root())
+            .or_else(|| entry.parent())
             .unwrap_or(Path::new("."))
             .join("build")
             .join(TARGET)
-            .join(if opts.release { "release" } else { "debug" })
+            .join(if opts.release.unwrap_or_default() {
+                "release"
+            } else {
+                "debug"
+            })
             .join(entry.file_stem().unwrap_or_default())
     });
     for path in std::iter::once(&output).chain(opts.ir.iter()) {
-        for file in &graph.files {
-            if let Err(err) = protect(path, &file.path) {
+        let sources = graph.files.iter().map(|file| &file.path);
+        for file in sources.chain(project.iter().map(|manifest| &manifest.path)) {
+            if let Err(err) = protect(path, file) {
                 eprintln!("meowy: {err}");
                 return 2;
             }
@@ -510,7 +473,7 @@ pub(crate) fn build(ir: &str, output: &Path, opts: &Options) -> Result<(), Strin
     let object = scratch.path.join("main.o");
     let runtime = scratch.path.join("runtime.a");
     let binary = scratch.path.join("program");
-    crate::backend::emit_object(ir, &object, opts.release)
+    crate::backend::emit_object(ir, &object, opts.release.unwrap_or_default())
         .map_err(|err| format!("LLVM object emission failed: {err}"))?;
     fs::write(&runtime, crate::backend::RUNTIME_ARCHIVE)
         .map_err(|err| format!("cannot write runtime: {err}"))?;
