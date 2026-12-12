@@ -34,6 +34,34 @@ pub(crate) fn binary_effects_preserve_widths_signedness_and_raw_result_types() {
 }
 
 #[test]
+pub(crate) fn shift_effects_preserve_projected_value_and_count_types() {
+    let source = r#"b:@"bits";n<int8>:=7;k<usize>:=2;x:{->n;->tag:true};y:{->k;->tag:true};b.shl(x,y);x.(b.shr,y)"#;
+    let (checker, reports) = checked(source, false);
+    let value = Class::Scalar(ScalarKind::Int {
+        bits: 8,
+        signed: true,
+    });
+    let count = Class::Scalar(ScalarKind::Int {
+        bits: 64,
+        signed: false,
+    });
+
+    assert_eq!(checker.binaries.len(), 2);
+    for (&id, op) in &checker.binaries {
+        let (_, Effect::Binary(binary)) = &reports.effects[&id] else {
+            panic!()
+        };
+        assert_eq!(binary.op, op.op);
+        assert_eq!(binary.types.inputs, [value, count]);
+        assert_eq!(binary.types.result, value);
+        assert_eq!(binary.projected, [true, true]);
+        assert!(binary.plan.checked && binary.operation && binary.result);
+        assert!(binary.integer_bitwise().is_none());
+        assert!(binary.checked_integer().is_none());
+    }
+}
+
+#[test]
 pub(crate) fn binary_effects_preserve_projection_plans_control_and_independent_owners() {
     let source = "flag:false;a:{->1;->tag:true};b:{->2;->tag:false};|flag|a+b;f<int32>:(x<int32>,y<int32>){->x+y}";
     crate::compile(source).unwrap();

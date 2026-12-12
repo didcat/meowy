@@ -69,6 +69,20 @@ pub(crate) fn mapped_checks_preserve_arithmetic_causes_and_operand_order() {
 }
 
 #[test]
+pub(crate) fn mapped_shift_panics_retain_count_order_and_call_site() {
+    let call = r#"{d.print("value");->x}.(shift,{d.print("count");->k})"#;
+    let source = format!(
+        r#"d:@"debug";b:@"bits";shift:b.shr;f<int8>:(x<int8>,k<usize>){{->{call}}};f(-3,256);d.print("late")"#
+    );
+    check(
+        &source,
+        call,
+        "panic[P007]: shift count 256 must be less than bit width 8",
+        b"value\ncount\n",
+    );
+}
+
+#[test]
 pub(crate) fn mapped_checks_preserve_nested_bounds_prefixes_and_capacity_effects() {
     check(
         "d:@\"debug\";f<null>:(i<int32>){xs:[[1]];v:xs[i][{d.print(\"never\");->1}]};f(2)",

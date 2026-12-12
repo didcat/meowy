@@ -231,14 +231,16 @@ All 196 computed type tests, six shift call tests and Clippy pass. A skipped
 shift guard charges only the short-circuit operator and the left boolean.
 The inline hint retains lexical bit function identities and ignores the
 count when choosing a width. All 12 scalar record tests, 14 bit tests and
-Clippy pass, including local aliases and shadowed names.
+Clippy pass, including local aliases and shadowed names. Native source
+probes pass for shift results, E108, P007 and computed capacities in both
+profiles. Projected effect reports, mapped P007, cleanup propagation and
+all four native bit tests pass, including the exact stopped-call P006 span.
 
 ## Next steps
 
-1. Verify mapped P007 sites, cleanup propagation and operand order with
-   native tests. Check the effect reports for projected shift operands.
-2. Add source cases for values, static errors and runtime failure,
-   update the compiler documentation and run the complete gate.
+1. Add required source cases for values, computed capacities, E108 and P007.
+   Regenerate coverage and run the cases in both profiles.
+2. Update the compiler documentation and run the complete gate.
 
 ## Validation
 

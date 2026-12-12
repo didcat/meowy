@@ -107,6 +107,12 @@ pub(crate) fn returned_panics_drive_cleanup_with_owned_original_causes() {
             "bounded list is full (length 1, capacity 1)",
         ),
         (
+            r#"d:@"debug";b:@"bits";f<uint8>:(k<usize>){->b.shl(1,k)};f(8);d.print("late")"#,
+            "b.shl(1,k)",
+            7,
+            "shift count 8 must be less than bit width 8",
+        ),
+        (
             r#"d:@"debug";f<never>:(){d.panic("inner")};d.panic("outer {f()} tail")"#,
             r#"d.panic("inner")"#,
             6,
