@@ -1,3 +1,5 @@
+mod tree;
+
 use crate::artifact::lock::Package;
 use crate::ast::Span;
 use crate::check::Result;
@@ -63,8 +65,8 @@ pub(super) fn command() -> Result<Command> {
 
 pub(super) fn check(package: &Package, span: Span) -> Result<()> {
     let result = repository(&package.source)
-        .and_then(|path| Objects::read(&path, |git| git.root(&package.revision)));
-    result.map_err(|mut error| {
+        .and_then(|path| Objects::read(&path, |git| tree::Tree::read(git, &package.revision)));
+    let tree = result.map_err(|mut error| {
         error.span = span;
         error.message = format!(
             "{} at {}: {}",
@@ -72,8 +74,19 @@ pub(super) fn check(package: &Package, span: Span) -> Result<()> {
         );
         error
     })?;
+    let digest = tree.digest();
+    if digest != package.digest {
+        return Err(Diagnostic::new(
+            "E504",
+            format!(
+                "{} at {} expected {}, found {digest}",
+                package.source, package.revision, package.digest
+            ),
+            span,
+        ));
+    }
     Err(Diagnostic::unsupported(
-        "locked Git tree verification",
+        "mounting verified Git packages",
         span,
     ))
 }

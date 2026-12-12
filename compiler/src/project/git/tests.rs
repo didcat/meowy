@@ -107,3 +107,81 @@ pub(super) fn missing_or_malformed_protocol_output_is_not_a_source_diagnostic() 
         "E501"
     );
 }
+
+pub(super) fn entry(mode: &str, name: &[u8], id: &str) -> Vec<u8> {
+    let mut bytes = format!("{mode} ").into_bytes();
+    bytes.extend(name);
+    bytes.push(0);
+    for pair in id.as_bytes().as_chunks::<2>().0 {
+        bytes.push(u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap());
+    }
+    bytes
+}
+
+pub(super) fn digest(dir: &Scratch, data: &[u8]) -> Result<String> {
+    let tree = put(dir, "tree", data);
+    let id = commit(dir, &tree);
+    Objects::read(&dir.path, |git| tree::Tree::read(git, &id)).map(|tree| tree.digest())
+}
+
+#[test]
+pub(super) fn tree_digest_covers_exact_blob_bytes_modes_and_unsigned_utf8_order() {
+    let dir = repository_fixture();
+    let x = put(&dir, "blob", b"x");
+    for (tree, expected) in [
+        (
+            vec![],
+            "66d75c09a27d99f1e01864c1cb596068e86c763a6efd3afbbb4ea9f5ac33a324",
+        ),
+        (
+            entry("100644", b"a", &x),
+            "e0dfa6e56b351e70106ff0be5ac8587847f7cebb795edd1c6efb4d01d714dca8",
+        ),
+        (
+            entry("100755", b"a", &x),
+            "7a2e30c3fa4a02fbe47a2894e7b3cba65a8655f5d3e08c6a475a9c782f4f23de",
+        ),
+    ] {
+        assert_eq!(digest(&dir, &tree).unwrap(), format!("sha256:{expected}"));
+    }
+    let binary = put(&dir, "blob", b"\0\xff");
+    let sub = put(&dir, "tree", &entry("100644", b"z", &binary));
+    let repo = [
+        entry("100755", b"lib-1", &put(&dir, "blob", b"bin\r\n")),
+        entry("40000", b"lib", &sub),
+        entry(
+            "100644",
+            b"mod.lock",
+            &put(&dir, "blob", b"ignored but included"),
+        ),
+        entry("100644", "é".as_bytes(), &put(&dir, "blob", b"")),
+    ]
+    .concat();
+    assert_eq!(
+        digest(&dir, &repo).unwrap(),
+        "sha256:8a5a5d9bad2912b02e6f1e86253382eae94d43c8cd3df83cb16173811d0e06eb"
+    );
+}
+
+#[test]
+pub(super) fn malformed_or_unavailable_tree_members_never_produce_a_digest() {
+    let dir = repository_fixture();
+    let x = put(&dir, "blob", b"x");
+    let a = entry("100644", b"a", &x);
+    for invalid in [
+        entry("120000", b"link", &x),
+        entry("160000", b"submodule", &x),
+        entry("100664", b"unknown", &x),
+        entry("40000", b"wrong_type", &x),
+        entry("100644", b".", &x),
+        entry("100644", b"..", &x),
+        entry("100644", b"foo/bar", &x),
+        entry("100644", b"\xff", &x),
+        entry("100644", b"", &x),
+        entry("100644", b"missing", &"f".repeat(40)),
+        [a.clone(), a.clone()].concat(),
+        a[..a.len() - 1].to_owned(),
+    ] {
+        assert_eq!(digest(&dir, &invalid).unwrap_err().code, "E501");
+    }
+}

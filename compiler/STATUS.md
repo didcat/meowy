@@ -320,7 +320,11 @@ no replacement objects or lazy transport and a 256 MiB read budget.
 Nine project and eight native tests and Clippy passed with isolated
 repositories. Three object tests and Clippy also pass after
 distinguishing malformed protocol output (B002) from absent objects
-(E501). Verified commits still need whole-tree checks.
+(E501). The new tree walker checks raw lengths, modes and path
+components and feeds sorted records to SHA-256. Five Git tests, a
+native lock test and Clippy pass. Both profiles reject a wrong digest
+with E504, matching independent hashing of the repository. A valid
+digest reaches B001 pending snapshot loading.
 
 ## Bootstrap distribution
 
@@ -344,9 +348,9 @@ remain open.
 
 ## Next steps
 
-1. Traverse raw Git trees. Check file modes, UTF-8, gitlinks,
-   symlinks and duplicate paths. Compare SHA-256 against independent
-   vectors and report E504 for a mismatched lock digest.
+1. Materialize verified blobs in private scratch space. Prove exact
+   modes, bytes, teardown and digest mismatches. Retain one snapshot
+   per source and commit.
 2. Load remote packages from verified snapshots. Keep relative
    imports, aliases and path subpackages inside their repository.
    Check transitive root selections, sharing and distinct revisions.
