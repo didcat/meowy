@@ -5,6 +5,7 @@ use domain::Values;
 use std::cmp::Ordering;
 
 mod boundaries;
+mod projected;
 
 #[test]
 pub(crate) fn checked_addition_keeps_saved_left_values_and_successful_pairs() {
@@ -19,7 +20,8 @@ pub(crate) fn checked_addition_keeps_saved_left_values_and_successful_pairs() {
         let (_, Effect::Binary(op)) = &reports.effects[&point] else {
             panic!()
         };
-        assert!(op.plan.checked && op.direct_checked_integer().is_some());
+        assert!(op.plan.checked && op.checked_integer().is_some());
+        assert_eq!(op.plan.primary, [false; 2]);
         let span = Span::default();
         let low = Domain::integer(low, &mut checker.flow, span).unwrap();
         let high = Domain::integer(high, &mut checker.flow, span).unwrap();

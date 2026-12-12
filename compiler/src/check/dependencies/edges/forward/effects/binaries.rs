@@ -58,6 +58,20 @@ impl Observed {
             "^" => BitOp::Xor,
             _ => return None,
         };
+        Some((op, self.scalar_integer_signature()?))
+    }
+
+    pub(in super::super) fn checked_integer(&self) -> Option<ScalarKind> {
+        if !matches!(self.op, "+" | "-" | "*" | "/" | "%")
+            || self.op != "+" && self.plan.primary != [false; 2]
+        {
+            return None;
+        }
+
+        self.scalar_integer_signature()
+    }
+
+    pub(self) fn scalar_integer_signature(&self) -> Option<ScalarKind> {
         let Class::Scalar(kind @ ScalarKind::Int { .. }) = self.types.result else {
             return None;
         };
@@ -68,19 +82,6 @@ impl Observed {
                 .into_iter()
                 .zip(self.plan.primary)
                 .all(|(seen, primary)| !seen || primary)
-            && signature(self.op, self.types, self.plan))
-        .then_some((op, kind))
-    }
-
-    pub(in super::super) fn direct_checked_integer(&self) -> Option<ScalarKind> {
-        let Class::Scalar(kind @ ScalarKind::Int { .. }) = self.types.result else {
-            return None;
-        };
-
-        (matches!(self.op, "+" | "-" | "*" | "/" | "%")
-            && self.plan.primary == [false; 2]
-            && self.projected == [false; 2]
-            && self.fields == [None; 2]
             && signature(self.op, self.types, self.plan))
         .then_some(kind)
     }

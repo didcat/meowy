@@ -31,7 +31,7 @@ impl Snapshots {
         };
         let [left, right] = op.inputs;
         let bitwise = op.integer_bitwise();
-        let arithmetic = op.direct_checked_integer();
+        let arithmetic = op.checked_integer();
         if input.point != point
             || (bitwise.is_none() && arithmetic.is_none() && !op.direct_scalar_comparison())
             || !op.result
@@ -68,7 +68,9 @@ impl Snapshots {
                 if !flow.spend(8) {
                     return Err(budget(span));
                 }
-                let (_, kind) = bitwise.ok_or_else(|| invalid(span))?;
+                let kind = arithmetic
+                    .or(bitwise.map(|(_, kind)| kind))
+                    .ok_or_else(|| invalid(span))?;
                 let primary = observations
                     .primaries
                     .get(&port)

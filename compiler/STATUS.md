@@ -140,11 +140,14 @@ The projection-only fixtures now omit the addition observation explicitly.
 New exclusion fixtures cover float and ineligible record operands.
 All 665 scalar fact tests and formatting passed before enabling the transfer.
 
+Projected addition now uses the saved primary helper and the direct checked
+sum transfer. All 669 scalar fact tests, formatting and Clippy passed. The
+previous compiler also reports E207 when a left literal defaults to `int32`
+beside an inline right `int8` primary. The interval fixture uses a typed offset.
+
 ## Next steps
 
-1. Qualify and commit projected `+` in `effects/binaries.rs` and binary snapshots.
-   Test saved operands, clipped sums and independent all-overflow completion.
-2. Test independent projection and checked completion, missing or dependent
+1. Test independent projection and checked completion, missing or dependent
    histories and atomic budgets. Verify P002 conformance in debug and release.
    Commit the boundary tests and source evidence by scope, then run `make test`
    and update the handoffs.

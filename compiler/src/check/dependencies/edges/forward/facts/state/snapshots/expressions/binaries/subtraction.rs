@@ -18,7 +18,7 @@ pub(crate) fn checked_subtraction_uses_the_left_value_saved_before_the_right_wri
         let (_, Effect::Binary(op)) = &reports.effects[&point] else {
             panic!()
         };
-        assert!(op.plan.checked && op.direct_checked_integer().is_some());
+        assert!(op.plan.checked && op.checked_integer().is_some());
 
         let span = Span::default();
         let low = Domain::integer(low, &mut checker.flow, span).unwrap();
