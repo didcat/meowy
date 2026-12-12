@@ -1,0 +1,36 @@
+debug : @"debug"
+
+n <int8> := -7
+d <int8> := 9
+saved : {
+    -> n
+    -> tag : false
+    n = 8
+} * {
+    -> d
+    -> tag : true
+    d = 1
+}
+debug.print(saved)
+debug.print(n)
+debug.print(d)
+
+wide <uint64> := 18446744073709551615
+row : {
+    -> wide
+    -> tag : false
+}
+copy : row
+wide = 1
+debug.print(wide * copy)
+debug.print(wide)
+
+wide = 18446744073709551615
+debug.print("before wide overflow")
+debug.print(copy * {
+    -> wide
+    -> tag : true
+    wide = 1
+    debug.print(wide)
+})
+debug.print("unreachable")

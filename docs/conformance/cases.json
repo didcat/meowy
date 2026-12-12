@@ -2016,6 +2016,18 @@
       "reference": "../reference/types.md#numeric-behavior"
     },
     {
+      "id": "projected_multiplication_checked_result",
+      "phase": "run",
+      "source": "sources/projected_multiplication_checked_result.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "-63\n8\n1\n18446744073709551615\n1\nbefore wide overflow\n1\n",
+        "panic": "P002",
+        "exit": 1
+      },
+      "reference": "../reference/types.md#numeric-behavior"
+    },
+    {
       "id": "direct_division_checked_result",
       "phase": "run",
       "source": "sources/direct_division_checked_result.mwy",

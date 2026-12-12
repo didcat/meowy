@@ -163,11 +163,14 @@ Projected multiplication is enabled on the shared checked path. The new tests
 exercise saved operands, clipped signed and unsigned hulls, and wide products.
 All 686 scalar fact tests, formatting and Clippy passed.
 
+The projected multiplication fixture matched stdout and P002 in debug and
+release. Direct multiplication, projected addition and projected subtraction
+regressions passed in both profiles. The catalog and local links passed.
+
 ## Next steps
 
-1. Verify and commit the P002 native fixture for full-width unsigned overflow
-   in debug and release, with conformance coverage. Run `make test` and record
-   the results in the roadmap and handoffs.
+1. Run `make test` across the projected multiplication series and record the
+   observed results in the roadmap and handoffs.
 
 ## Validation
 

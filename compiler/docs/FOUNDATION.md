@@ -2654,6 +2654,14 @@ result, the normal successor becomes bottom and the operation state is retained.
 [Saved operands and runtime overflow](../../docs/conformance/sources/direct_multiplication_checked_result.mwy) ·
 [Constant multiplication overflow](../../docs/conformance/sources/direct_multiplication_constant_overflow.mwy)
 
+Projected integer `*` uses the primary retained at each operand's projection
+stage. Inline blocks and eligible immutable records preserve their saved values
+through later writes. The checked transfer retains representable finite products
+and clips interval hulls even when a `uint64` product exceeds `i128::MAX`.
+Independent all-overflow inputs preserve the projection and operation histories
+and make the normal successor bottom.
+[Projected products across writes and full-width overflow](../../docs/conformance/sources/projected_multiplication_checked_result.mwy)
+
 Direct integer `/` uses the saved operands in order. Finite pairs contribute
 representable quotients truncated toward zero. Pairs with a zero divisor or a
 signed minimum divided by `-1` are discarded. An interval operand gives the
