@@ -1443,6 +1443,46 @@
       "reference": "../reference/memory.md#lifetimes"
     },
     {
+      "id": "generic_send_exclusive",
+      "phase": "run",
+      "source": "sources/generic_send_exclusive.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "9\n"
+      },
+      "reference": "../reference/tasks-and-channels.md#capability-rules"
+    },
+    {
+      "id": "generic_sync_exclusive",
+      "phase": "check",
+      "source": "sources/generic_sync_exclusive.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E210"
+      },
+      "reference": "../reference/tasks-and-channels.md#capability-rules"
+    },
+    {
+      "id": "generic_send_shared",
+      "phase": "check",
+      "source": "sources/generic_send_shared.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E210"
+      },
+      "reference": "../reference/tasks-and-channels.md#capability-rules"
+    },
+    {
+      "id": "generic_alias_erased_bound",
+      "phase": "check",
+      "source": "sources/generic_alias_erased_bound.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E210"
+      },
+      "reference": "../reference/stdlib/memory.md#storage-and-values"
+    },
+    {
       "id": "module_type_completion",
       "phase": "run",
       "source": "sources/modules/module_type_completion/main.mwy",

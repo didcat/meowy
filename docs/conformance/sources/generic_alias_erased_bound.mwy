@@ -1,0 +1,3 @@
+memory : @"memory"
+<Tag<:T : memory.Copy>> : <int32>
+tag <Tag<&!int32>> : 1

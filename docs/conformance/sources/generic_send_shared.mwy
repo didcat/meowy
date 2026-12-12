@@ -1,0 +1,3 @@
+tasks : @"tasks"
+<Transfer<:T : tasks.Send>> : <T>
+<View<:Element : tasks.Send>> : <Transfer<&Element>>

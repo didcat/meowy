@@ -291,15 +291,15 @@ Four symbolic body tests, three native function tests and Clippy pass.
 The generated API page retains declared capability spellings in the
 template and its binder sections. The 33 documentation and 35 generic
 library tests, 12 native documentation tests and Clippy pass.
-The 620-case catalog and links validate. Four new Copy cases pass in
-both profiles for projected keys, repeated reads, E210 and E303.
+The 624-case catalog and links validate. Eight required cases pass in
+both profiles for projected keys, duplicate reads, escaping references,
+erased parameters and structural transfer requirements.
 
 ## Next steps
 
-1. Require source cases for erased constraints, Send and Sync. Verify results
-   in both profiles and regenerate the evidence inventory.
-2. Document the subset in `docs/COMPUTED_TYPES.md`, check the example
-   and run the complete repository gate.
+1. Document the subset in `docs/COMPUTED_TYPES.md` and verify its
+   example in both profiles.
+2. Run the repository gate and review the three callable blockers.
 
 ## Validation
 

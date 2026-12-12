@@ -1,0 +1,4 @@
+tasks : @"tasks"
+relay <:T : tasks.Sync> : (value <T>) { -> value }
+n := 7
+p : relay(&!n)

@@ -1,0 +1,6 @@
+tasks : @"tasks"
+relay <:T : tasks.Send> : (value <T>) { -> value }
+n := 7
+p : relay(&!n)
+*p = 9
+@"debug".print(n)
