@@ -1,7 +1,7 @@
 use super::{Checker, Constant, Result, Spec, Value};
 use crate::ast::{self, ExprKind, Span, TypeKind};
 use crate::diagnostic::Diagnostic;
-use crate::foundation::{Descriptor, Item, Module};
+use crate::foundation::{Capability, Descriptor, Item, Module};
 use crate::hir::{self, Type};
 use std::collections::BTreeMap;
 
@@ -144,6 +144,9 @@ impl Checker {
                     });
                 }
                 Value::Module(module) => {
+                    if let Some(capability) = Capability::resolve(module, member) {
+                        return Ok(Spec::Capability(capability));
+                    }
                     if let Some(ty) = Descriptor::resolve(module, member) {
                         return Ok(Spec::Descriptor(ty));
                     }
@@ -334,6 +337,14 @@ impl Checker {
     pub(crate) fn spec_type(&mut self, spec: Spec, span: Span) -> Result<Type> {
         match spec {
             Spec::Generic(_) => Err(Self::error("E212", "generic type requires arguments", span)),
+            Spec::Capability(capability) => Err(Self::error(
+                "E207",
+                format!(
+                    "use `{}` as a generic requirement instead of a storage type",
+                    capability.name()
+                ),
+                span,
+            )),
             Spec::Descriptor(ty) => Err(Self::error(
                 "E223",
                 format!(
@@ -549,6 +560,59 @@ impl Checker {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    pub(crate) fn capability_names_and_aliases_follow_the_lexical_type_namespace() {
+        let source = r#"m:@"memory";t:@"tasks";tasks:t;<Clone>:<m.Copy>;<Move>:<tasks.Send>;<Share>:<t.Sync>;<Also>:<Clone>;Clone:7"#;
+        let tree = crate::parser::parse(source).unwrap();
+        let mut checker = Checker::new();
+        checker.block_start(&tree, None, None, false).unwrap();
+        for stmt in &tree.stmts {
+            checker.stmt(stmt).unwrap();
+        }
+        for (name, expected) in [
+            ("Clone", Capability::Copy),
+            ("Move", Capability::Send),
+            ("Share", Capability::Sync),
+            ("Also", Capability::Copy),
+        ] {
+            let spec = checker.named_spec(name, tree.span).unwrap();
+            assert!(matches!(spec, Spec::Capability(found) if found == expected));
+            assert_eq!(
+                super::super::documentation::spec_name(&spec),
+                expected.name()
+            );
+        }
+        assert!(matches!(
+            checker.value("Clone", tree.span).unwrap(),
+            Value::Local { .. }
+        ));
+        assert!(checker.functions.is_empty());
+        assert_eq!(checker.locals.len(), 1);
+    }
+
+    #[test]
+    pub(crate) fn capabilities_do_not_grant_storage_or_privileges_to_same_spelled_values() {
+        let source =
+            r#"m:@"memory";t:@"tasks";-><Dup>:<m.Copy>;-><Transfer>:<t.Send>;-><Share>:<t.Sync>"#;
+        let program = crate::compile(source).unwrap();
+        assert!(program.locals.is_empty() && program.body.stmts.is_empty());
+        for (source, code) in [
+            (r#"m:@"memory";v<m.Copy>:1"#, "E207"),
+            (r#"t:@"tasks";<Share>:<t.Sync>;v<Share>:true"#, "E207"),
+            (r#"t:@"tasks";<Record>:<{member<t.Send>}>"#, "E207"),
+            (r#"memory:{->Copy:true};<Alias>:<memory.Copy>"#, "E202"),
+            (r#"m:@"memory";{m:7;<Alias>:<m.Copy>}"#, "E202"),
+            (r#"m:@"memory";<Alias>:<m.Send>"#, "B001"),
+            (r#"t:@"tasks";<Alias>:<t.Copy>"#, "B001"),
+        ] {
+            assert_eq!(
+                crate::compile(source).unwrap_err()[0].code,
+                code,
+                "{source}"
+            );
+        }
+    }
 
     #[test]
     pub(crate) fn metatype_aliases_resolve_without_runtime_types_or_storage() {

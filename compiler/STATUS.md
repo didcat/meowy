@@ -271,16 +271,18 @@ three pinned callback cases retain their exact B001 blockers.
 Task-module imports and aliases have compile-time identities and no
 runtime storage. All 38 identity tests, 35 module tests and Clippy pass.
 Task operations such as `checkpoint` still report B001.
+Capability identities survive local and exported aliases. Five name,
+203 type-value and 38 identity tests and Clippy pass. Both profiles
+execute a two-file alias example, reject shadowed module members with
+E202 and reject capability storage with E207.
 
 ## Next steps
 
-1. Add foundation and type-namespace identities, including aliases,
-   lexical shadowing and explicit rejection of runtime storage.
-2. Derive capabilities for concrete and symbolic data. Check constrained
+1. Derive capabilities for concrete and symbolic data. Check constrained
    alias applications, including nested and erased arguments.
-3. Enforce function requirements before cache lookup. Exercise copying,
+2. Enforce function requirements before cache lookup. Exercise copying,
    field and dereference reads, and exclusive reference counterexamples.
-4. Check symbolic signatures, add required source and native cases,
+3. Check symbolic signatures, add required source and native cases,
    regenerate coverage and run the repository gate.
 
 ## Validation

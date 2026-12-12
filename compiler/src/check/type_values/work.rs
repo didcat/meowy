@@ -87,7 +87,9 @@ impl Work {
 
     pub(crate) fn logical_spec(&mut self, spec: &Spec) -> Result<()> {
         match spec {
-            Spec::Meta | Spec::Descriptor(_) | Spec::Generic(_) => self.logical.charge(1, 1),
+            Spec::Meta | Spec::Capability(_) | Spec::Descriptor(_) | Spec::Generic(_) => {
+                self.logical.charge(1, 1)
+            }
             Spec::Data(ty) => self.logical_type(ty),
             Spec::Function { params, result } => {
                 self.logical.charge(1, 1)?;

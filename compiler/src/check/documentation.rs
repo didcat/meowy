@@ -308,6 +308,7 @@ pub(crate) fn spec_name(spec: &Spec) -> String {
                 .join(",")
         ),
         Spec::Meta => "core.Type".into(),
+        Spec::Capability(capability) => capability.name().into(),
         Spec::Descriptor(ty) => ty.name().into(),
         Spec::Data(ty) => crate::documentation::model::type_name(ty),
         Spec::Function { params, result } => format!(

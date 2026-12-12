@@ -12,6 +12,32 @@ pub(crate) enum Module {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Capability {
+    Copy,
+    Send,
+    Sync,
+}
+
+impl Capability {
+    pub(crate) fn resolve(module: Module, member: &str) -> Option<Self> {
+        match (module, member) {
+            (Module::Memory, "Copy") => Some(Self::Copy),
+            (Module::Tasks, "Send") => Some(Self::Send),
+            (Module::Tasks, "Sync") => Some(Self::Sync),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Self::Copy => "memory.Copy",
+            Self::Send => "tasks.Send",
+            Self::Sync => "tasks.Sync",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum BitOp {
     And,
     Or,
