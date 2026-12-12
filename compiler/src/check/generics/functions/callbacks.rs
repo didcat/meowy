@@ -184,6 +184,65 @@ pointer <(int32) -> int32> : id
     }
 
     #[test]
+    pub(crate) fn specialized_callers_share_only_the_same_target_and_erasure_mode() {
+        let source =
+            format!("{PREFIX}apply(&id,1);apply(&alias,2);apply(&inc,3);apply(&pointer,4)");
+        let program = crate::compile(&source).unwrap();
+        assert_eq!(program.functions.len(), 5);
+        let mut checker = Checker::new();
+        checker
+            .block(&crate::parser::parse(&source).unwrap(), None, None)
+            .unwrap();
+        let targets = checker
+            .invocations
+            .values()
+            .filter(|call| call.owner == 0)
+            .map(|call| call.function)
+            .collect::<Vec<_>>();
+        assert_eq!(targets, [2, 2, 3, 4]);
+        assert_eq!(checker.instances.len(), 3);
+        for call in checker.invocations.values() {
+            let target = checker.functions[call.function].as_ref().unwrap();
+            assert_eq!(call.args.len(), 1);
+            assert_eq!(target.params.len(), call.args.len());
+        }
+    }
+
+    #[test]
+    pub(crate) fn callback_purity_follows_concrete_calls_and_preserves_the_argument_span() {
+        let prefix = format!(
+            "{PREFIX}<Unary>:<(int32)->int32>;pure<:F:c.Call<Unary>&c.Pure><int32>:(f<&F>,n<int32>){{->f(n)}};d:@\"debug\";"
+        );
+        for (body, cause) in [
+            ("run<int32>:(n<int32>){d.print(n);->n}", "debug.print"),
+            ("run<int32>:(n<int32>){d.panic(\"stop\")}", "debug.panic"),
+            (
+                "noisy<int32>:(n<int32>){d.print(n);->n};run<int32>:(n<int32>){->noisy(n)}",
+                "noisy",
+            ),
+            ("run<int32>:(n<int32>){->pointer(n)}", "function pointer"),
+            ("run<int32>:(n<int32>){->apply(&inc,n)}", "apply"),
+            (
+                "run<(int32)->int32>;next<(int32)->int32>;run<int32>:(x<int32>){->next(x)};next<int32>:(x<int32>){d.print(x);->run(x)}",
+                "next",
+            ),
+        ] {
+            let source = format!("{prefix}{body};pure(&run,1)");
+            let error = crate::compile(&source).unwrap_err().remove(0);
+            assert_eq!(error.code, "E210", "{source}: {error:?}");
+            assert!(error.message.contains(cause), "{error:?}");
+            assert_eq!(&source[error.span.start..error.span.end], "&run");
+        }
+        for body in [
+            "run<int32>:(x<int32>){v:=x;p:&!v;*p=x+1;->v}",
+            "run<int32>:(x<int32>){->pure(&inc,x)}",
+            "run<int32>:(x<int32>){debug<null>:(){d.print(1)};->x}",
+        ] {
+            crate::compile(&format!("{prefix}{body};pure(&run,1)")).unwrap();
+        }
+    }
+
+    #[test]
     pub(crate) fn callback_inputs_check_the_signature_value_and_access_mode() {
         for (body, code) in [
             ("f<int32>:(x<int8>){->7};apply(&f,2)", "E210"),

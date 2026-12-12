@@ -15,11 +15,36 @@ impl Checker {
     pub(in crate::check) fn inferred_instance(
         &mut self,
         function: &Function,
-        args: &[&Expr],
+        args: &mut Vec<&Expr>,
         span: Span,
         inputs: &mut Vec<Input>,
     ) -> Result<Value> {
         let types = self.infer_arguments(function, args, span, Some(inputs))?;
+        let mut runtime = 0;
+        for (index, param) in function.signature.params.iter().enumerate() {
+            let Some((slot, _)) = function.callback(param) else {
+                args[runtime] = args[index];
+                runtime += 1;
+                continue;
+            };
+            if function.signature.bounds[slot].contains(&super::Capability::Pure)
+                && let Argument::Callable { id, .. } = &types[slot]
+            {
+                let binder = &function.binders[slot].name;
+                if !self.flow.spend(binder.len() + 1) {
+                    return Err(super::Diagnostic::unsupported(
+                        "callback proof budget exhausted",
+                        span,
+                    ));
+                }
+                self.purity.push(crate::check::purity::Requirement {
+                    target: *id,
+                    binder: binder.clone(),
+                    span: args[index].span,
+                });
+            }
+        }
+        args.truncate(runtime);
         self.generic_instance(function, types, span)
     }
 

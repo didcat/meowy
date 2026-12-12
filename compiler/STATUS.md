@@ -309,15 +309,22 @@ The specialization key retains ordered data and callable arguments.
 All 27 generic function tests and Clippy pass. Data calls share a cache
 entry across explicit and inferred arguments. Both remaining callback
 blockers still reproduce in debug and release.
+Resolved callback identities now bind in the specialization scope.
+The original `pure_item` prints `3` without its exception in both
+profiles. Both profiles preserve effect order, reject transitive output
+and run a pure mutual recursion group. The promoted case, all 43
+generic tests, three purity tests, five native generic tests, Clippy,
+catalog and links pass. Thirteen exceptions remain.
 
 ## Next steps
 
-1. Bind known callback arguments in the specialized scope. Verify
-   argument order, native output, effect rejection and the exact
-   fixtures before removing any exception.
-2. Add immutable scalar capture environments with creation-time copies.
-   Exercise shadowing, snapshots, scope and call behavior.
-3. Check generated signatures, update required cases and documentation,
+1. Resolve read-only scalar captures in declaration order. Distinguish
+   parameter shadowing, local bindings, static names and unsupported owners.
+2. Store creation-time snapshots and pass them to direct calls as
+   checked inputs. Verify last use, mutation after creation and recursion.
+3. Forward environments through callback specializations and test
+   `capturing_callable` independently before promotion.
+4. Check generated signatures, update required cases and documentation,
    regenerate coverage and run the repository gate.
 
 ## Validation

@@ -77,6 +77,47 @@ debug.print(n)
 }
 
 #[test]
+pub(crate) fn known_callbacks_preserve_runtime_argument_order_and_effects() {
+    Case::new(
+        r#"
+debug : @"debug"
+core : @"core"
+<Unary> : <(int32) -> int32>
+call <:F : core.Call<Unary>, :T><T> : (n <int32>, f <&F>, v <T>) { f(n); -> v }
+apply <:F : core.CallOnce<Unary>><int32> : (f <F>, v <int32>) { -> f(v) }
+log <int32> : (x <int32>) { debug.print(x); -> x }
+inc <int32> : (x <int32>) { -> x + 1 }
+ptr <Unary> : inc
+debug.print(call({ debug.print("first"); -> 7 }, &log, { debug.print("last"); -> "done" }))
+debug.print(apply(inc, 2))
+debug.print(apply(ptr, 3))
+"#,
+    )
+    .runs(b"first\nlast\n7\ndone\n3\n4\n");
+}
+
+#[test]
+pub(crate) fn pure_callbacks_accept_completed_recursive_groups() {
+    Case::new(
+        r#"
+c : @"core"
+apply <:F : c.Call<(int32) -> int32> & c.Pure><int32> : (f <&F>, x <int32>) {
+    -> f(x)
+}
+first <(int32) -> int32>
+second <(int32) -> int32>
+first <int32> : (n <int32>) 'result {
+    | n == 0 | { 'result -> 1; 'result.leave() }
+    -> second(n - 1)
+}
+second <int32> : (n <int32>) { -> first(n - 1) }
+@"debug".print(apply(&first, 4))
+"#,
+    )
+    .runs(b"1\n");
+}
+
+#[test]
 pub(crate) fn explicit_wrapper_exposes_a_concrete_function() {
     Case::new(
         r#"

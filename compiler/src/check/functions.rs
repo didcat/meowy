@@ -401,7 +401,7 @@ impl Checker {
         {
             return self.list_method(value, name, args, span);
         }
-        let args: Vec<_> = receiver.into_iter().chain(args.iter()).collect();
+        let mut args: Vec<_> = receiver.into_iter().chain(args.iter()).collect();
         let mut inputs = Vec::new();
         let value = if let ExprKind::Specialize { value, types } = &callee.kind
             && let Some(Value::Generic(function)) = self.hint_symbol(value)
@@ -412,7 +412,7 @@ impl Checker {
                 Diagnostic::unsupported("indirect calls and callable fields", callee.span)
             })?;
             if let Value::Generic(function) = symbol {
-                self.inferred_instance(&function, &args, span, &mut inputs)?
+                self.inferred_instance(&function, &mut args, span, &mut inputs)?
             } else {
                 symbol
             }

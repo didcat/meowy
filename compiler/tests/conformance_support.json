@@ -12,7 +12,6 @@
     "proof_integer_guard_exclusion": "indirect calls and callable fields is not supported by this bootstrap compiler",
     "proof_integer_guard_range": "indirect calls and callable fields is not supported by this bootstrap compiler",
     "proof_skipped_assert": "module member `proof.assert` is not supported by this bootstrap compiler",
-    "pure_item": "generic callback arguments is not supported by this bootstrap compiler",
     "slice_equality": "indirect calls and callable fields is not supported by this bootstrap compiler",
     "temporary_borrow": "value arguments in generic calls is not supported by this bootstrap compiler"
   }

@@ -84,26 +84,54 @@ impl Checker {
     ) -> Result<Value> {
         let mut scope = Scope::default();
         for (param, argument) in function.binders.iter().zip(&types) {
-            let ty = argument
-                .data()
-                .ok_or_else(|| Diagnostic::unsupported("generic callback arguments", span))?;
-            crate::borrow_contract::type_weight(ty, &mut self.flow, span)?;
-            scope
-                .types
-                .insert(param.name.clone(), Spec::Data(ty.clone()));
+            let spec = match argument {
+                Argument::Data(ty) => Spec::Data(ty.clone()),
+                Argument::Callable { params, result, .. } => Spec::Function {
+                    params: params.clone(),
+                    result: result.clone(),
+                },
+            };
+            Self::charge_spec(&spec, &mut self.flow, span)?;
+            scope.types.insert(param.name.clone(), spec);
         }
         for (name, spec) in &function.signature.types {
             Self::charge_spec(spec, &mut self.flow, span)?;
             scope.types.insert(name.clone(), spec.clone());
         }
 
+        let mut runtime = Vec::new();
+        for (param, pattern) in function.params.iter().zip(&function.signature.params) {
+            let Some((slot, _)) = function.callback(pattern) else {
+                runtime.push(param);
+                continue;
+            };
+            let Argument::Callable {
+                id,
+                erased,
+                params,
+                result,
+            } = &types[slot]
+            else {
+                return Err(Diagnostic::unsupported("generic callback arguments", span));
+            };
+            let pure = function.signature.bounds[slot].contains(&super::Capability::Pure);
+            scope.values.insert(
+                param.name.clone(),
+                Value::Function {
+                    id: *id,
+                    erased: *erased || !pure,
+                    params: params.clone(),
+                    result: Some(result.clone()),
+                },
+            );
+        }
         let caller = std::mem::replace(&mut self.scopes, vec![scope]);
         let docs = self.documentation.take();
         let control = std::mem::replace(&mut self.control, false);
         let owner = self.owner;
         let reach = self.reach;
         let depth = self.frames.len();
-        let result = self.instantiate(function, types, span);
+        let result = self.instantiate(function, types, &runtime, span);
         self.frames.truncate(depth);
         self.reach = reach;
         self.owner = owner;
@@ -117,6 +145,7 @@ impl Checker {
         &mut self,
         function: &Function,
         types: Vec<Argument>,
+        runtime: &[&super::Param],
         span: Span,
     ) -> Result<Value> {
         let (params, expected) = self.construction_root(span, |checker| {
@@ -131,8 +160,16 @@ impl Checker {
                 }
                 None => None,
             };
-            let params = function
-                .params
+            for pattern in &function.signature.params {
+                if let Some((index, mode)) = function.callback(pattern) {
+                    let work = checker.type_work.as_mut().unwrap();
+                    if mode.is_some() {
+                        work.logical.charge(1, 1)?;
+                    }
+                    work.logical_spec(&checker.scopes[0].types[&function.binders[index].name])?;
+                }
+            }
+            let params = runtime
                 .iter()
                 .map(|param| checker.source_function(&param.ty, true))
                 .collect::<Result<Vec<_>>>()?;
@@ -154,9 +191,9 @@ impl Checker {
         } else {
             let id = self.functions.len();
             self.functions.push(None);
-            let inputs = function
-                .params
+            let inputs = runtime
                 .iter()
+                .copied()
                 .zip(params.iter().cloned())
                 .collect::<Vec<_>>();
             let work = self.type_work.take();
