@@ -198,7 +198,7 @@ use<:F:core.CallOnce<(Pair<int8>,uint16)->int8>>:(f<F>){->f}
 pub(crate) fn constrained_declarations_still_require_lexical_imports() {
     for (source, code) in [
         ("<A<:T:memory.Copy>>:<int8>", "E201"),
-        ("f<:T:memory.Copy>:(x<T>){->x}", "B001"),
+        ("f<:T:memory.Copy>:(x<T>){->x}", "E201"),
     ] {
         parse(source).unwrap();
         assert_eq!(crate::compile(source).unwrap_err()[0].code, code);

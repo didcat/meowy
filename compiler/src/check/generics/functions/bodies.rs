@@ -1,4 +1,4 @@
-use super::{Binder, Checker, Diagnostic, Param, Pattern, Result, Signature, StmtKind};
+use super::{Binder, Capability, Checker, Diagnostic, Param, Pattern, Result, Signature, StmtKind};
 use crate::ast::{Block, Expr, ExprKind, Span};
 use crate::check::type_values::Work;
 use crate::hir::Type;
@@ -12,23 +12,9 @@ struct Binding {
 struct Body<'a> {
     checker: &'a mut Checker,
     binders: &'a [Binder],
+    bounds: &'a [Vec<Capability>],
     scopes: Vec<BTreeMap<String, Binding>>,
     work: Work,
-}
-
-impl Pattern {
-    pub(self) fn copyable(&self) -> bool {
-        match self {
-            Self::Param(_) => false,
-            Self::Scalar(ty) => ty.is_copy(),
-            Self::Reference(_, mutable) => !mutable,
-            Self::List(element, _) => element.copyable(),
-            Self::Record { primary, fields } => {
-                primary.copyable() && fields.values().all(|(field, _)| field.copyable())
-            }
-            Self::Union(members) => members.iter().all(Self::copyable),
-        }
-    }
 }
 
 impl Checker {
@@ -42,6 +28,7 @@ impl Checker {
         let mut body = Body {
             checker: self,
             binders,
+            bounds: &signature.bounds,
             scopes: vec![BTreeMap::new()],
             work: Work::default(),
         };
@@ -175,7 +162,7 @@ impl Body<'_> {
                     .rev()
                     .find_map(|scope| scope.get_mut(name))
                 {
-                    if binding.moved && !binding.ty.copyable() {
+                    if binding.moved && !binding.ty.satisfies(Capability::Copy, self.bounds) {
                         return Err(Checker::error(
                             "E210",
                             format!("repeated use of `{name}` requires memory.Copy"),

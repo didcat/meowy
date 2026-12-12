@@ -98,8 +98,9 @@ impl Checker {
         choices
             .into_iter()
             .zip(&function.binders)
-            .map(|(choice, binder)| {
-                choice.map(|choice| choice.ty).ok_or_else(|| {
+            .enumerate()
+            .map(|(index, (choice, binder))| {
+                let choice = choice.ok_or_else(|| {
                     if let Some(span) = unavailable {
                         return super::Diagnostic::unsupported(
                             "generic inference from skipped block structure",
@@ -114,7 +115,9 @@ impl Checker {
                         ),
                         span,
                     )
-                })
+                })?;
+                function.check_argument(index, &choice.ty, args[choice.input].span)?;
+                Ok(choice.ty)
             })
             .collect()
     }
@@ -157,7 +160,7 @@ impl Function {
                 }
             }
             (Pattern::Reference(inner, false), Type::Reference(ty))
-            | (Pattern::Reference(inner, true), Type::Exclusive(ty)) => {
+            | (Pattern::Reference(inner, _), Type::Exclusive(ty)) => {
                 self.match_input(inner, ty, choices, input, literal, span)?;
             }
             (Pattern::List(inner, size), Type::List { element, capacity }) if size == capacity => {

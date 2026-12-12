@@ -30,7 +30,11 @@ impl Checker {
         ))
     }
 
-    pub(self) fn argument_hints(&mut self, args: &[TypeExpr]) -> Option<Vec<Type>> {
+    pub(self) fn argument_hints(
+        &mut self,
+        function: &Function,
+        args: &[TypeExpr],
+    ) -> Option<Vec<Type>> {
         let docs = self.documentation.take();
         let saved = self.type_work.replace(Work {
             ordinary: true,
@@ -39,7 +43,8 @@ impl Checker {
         });
         let types = args
             .iter()
-            .map(|arg| self.source_type(arg, true).ok())
+            .enumerate()
+            .map(|(index, arg)| self.explicit_argument(function, index, arg).ok())
             .collect();
         self.type_work = saved;
         self.documentation = docs;
@@ -75,7 +80,7 @@ impl Checker {
             if explicit.len() != function.binders.len() {
                 return None;
             }
-            self.argument_hints(explicit)?
+            self.argument_hints(&function, explicit)?
         } else {
             let args = receiver.into_iter().chain(args).collect::<Vec<_>>();
             self.infer_arguments(&function, &args, span, None).ok()?

@@ -1,4 +1,4 @@
-use super::{Checker, Parameters, Result, Spec};
+use super::{Capability, Checker, Parameters, Result, Spec};
 use crate::ast::{Binder, Block, ExprKind, Param, Span, Stmt, StmtKind, TypeExpr};
 use crate::check::{Value, dependencies::BindingIdentity};
 use crate::diagnostic::Diagnostic;
@@ -14,6 +14,7 @@ mod patterns;
 pub(super) use patterns::Pattern;
 
 pub(super) struct Signature {
+    bounds: Vec<Vec<Capability>>,
     pub(super) params: Vec<Pattern>,
     pub(super) result: Option<Pattern>,
     types: BTreeMap<String, Spec>,
@@ -211,10 +212,7 @@ impl Checker {
         exported: bool,
         header: Span,
     ) -> Result<Signature> {
-        if let Some(bound) = binders.iter().flat_map(|param| &param.constraints).next() {
-            return Err(Diagnostic::unsupported("generic type binders", bound.span));
-        }
-        let names = Parameters::new(binders)?;
+        let mut names = Parameters::new(binders)?;
         if exported && result.is_none() && binders.len() != 1 {
             return Err(Self::error(
                 "E214",
@@ -224,6 +222,7 @@ impl Checker {
         }
 
         self.construction_root(header, |checker| {
+            names.resolve(checker, "generic type binders")?;
             let mut types = BTreeMap::new();
             if let Some(result) = result {
                 checker.alias_body(result, &names, &mut types, true)?;
@@ -250,6 +249,7 @@ impl Checker {
                 .map(|param| checker.pattern(&param.ty, &vars, &types))
                 .collect::<Result<_>>()?;
             Ok(Signature {
+                bounds: names.bounds,
                 params,
                 result,
                 types,

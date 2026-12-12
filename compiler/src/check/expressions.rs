@@ -511,6 +511,9 @@ impl Checker {
             ExprKind::Unary { op, value } if op == "&" => self
                 .address_hint(value)
                 .map(|ty| Type::Reference(Box::new(ty))),
+            ExprKind::Unary { op, value } if op == "&!" => self
+                .address_hint(value)
+                .map(|ty| Type::Exclusive(Box::new(ty))),
             ExprKind::Unary { op, value } if op == "*" => match self.hint(value)? {
                 Type::Reference(ty) | Type::Exclusive(ty) => Some(*ty),
                 _ => None,

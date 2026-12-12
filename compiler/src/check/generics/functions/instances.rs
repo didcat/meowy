@@ -1,7 +1,38 @@
-use super::{Checker, Diagnostic, Function, Result, Span, Spec, Type, TypeExpr, Value};
+use super::{Checker, Diagnostic, Function, Pattern, Result, Span, Spec, Type, TypeExpr, Value};
 use crate::check::Scope;
 
+impl Function {
+    pub(super) fn check_argument(&self, index: usize, ty: &Type, span: Span) -> Result<()> {
+        let bounds = &self.signature.bounds[index];
+        if !bounds.is_empty() {
+            Pattern::concrete(ty).require(&self.binders[index], bounds, None, span)?;
+        }
+        Ok(())
+    }
+}
+
 impl Checker {
+    pub(super) fn explicit_argument(
+        &mut self,
+        function: &Function,
+        index: usize,
+        arg: &TypeExpr,
+    ) -> Result<Type> {
+        let spec = self.source_spec(arg, true)?;
+        match &spec {
+            Spec::Data(ty) => function.check_argument(index, ty, arg.span)?,
+            Spec::Capability(_) => {
+                return Err(Self::error(
+                    "E212",
+                    "expected a type argument, found a capability",
+                    arg.span,
+                ));
+            }
+            _ => (),
+        }
+        self.spec_type(spec, arg.span)
+    }
+
     pub(in crate::check) fn explicit_instance(
         &mut self,
         function: &Function,
@@ -25,7 +56,8 @@ impl Checker {
         self.construction_root(span, |checker| {
             let types = args
                 .iter()
-                .map(|ty| checker.source_type(ty, true))
+                .enumerate()
+                .map(|(index, arg)| checker.explicit_argument(function, index, arg))
                 .collect::<Result<_>>()?;
             checker.generic_instance(function, types, span)
         })
@@ -144,6 +176,62 @@ mod tests {
     use super::*;
     use crate::check::required::MAX_TYPES;
     use crate::check::tests::{accepts, rejects};
+
+    #[test]
+    pub(crate) fn function_bounds_apply_per_binder_at_declaration_and_at_the_call() {
+        let prelude = r#"m:@"memory";t:@"tasks";<Dup>:<m.Copy>;<Two<:T:Dup>>:<{a<T>;b<T>}>;"#;
+        for body in [
+            "twice<:K:Dup><Two<K>>:(k<K>){->a:k;->b:k};s:twice(1);d:twice<boolean>(true)",
+            "dup<:T:Dup>:(x<T>){y:x;->x};{<Dup>:<int32>;v:dup(7)}",
+            "f<:K:Dup&t.Send,:V><K>:(x<K>,y<V>){a:x;->x};n:=1;v:f(7,&!n)",
+            "f<:K:Dup,:V><K[2]>:(x<K[2]>,y<V>){a:x;->x};v:f([1,2],true)",
+            "f<:K:Dup><K><null>:(x<K><null>){a:x;->x};v:f<string>(null)",
+            "f<:T:t.Send>:(x<T>){->x};n:=7;p:f(&!n);*p=8",
+            "f<:T:t.Send>:(x<T>){->x};n:=7;p:&!n;q:f(p);*q=8",
+            "f<:T:t.Sync><&T>:(x<&T>){->x};n:=7;p:f(&!n);v:*p;n=8",
+        ] {
+            accepts(&format!("{prelude}{body}"));
+        }
+        for (body, code) in [
+            ("f<:T:t.Send>:(x<T>){a:x;->x}", "E210"),
+            ("f<:K:Dup,:V><V>:(x<K>,y<V>){a:y;->y}", "E210"),
+            ("f<:A,:B:Dup><A>:(x<A>,y<B>){a:x;->x}", "E210"),
+            ("f<:K:Dup><int32>:(x<int32>){->x};v:f<&!int32>(7)", "E210"),
+            ("f<:T:t.Sync>:(x<T>){->x};n:=7;p:f(&!n)", "E210"),
+            ("f<:T:Dup>:(x<T>){->x};n:=7;p:&!n;q:f(p)", "E210"),
+            ("f<:T:Dup>:(x<T>){->x};n:=7;q:f(&!n)", "E210"),
+            (
+                "f<:T:m.Copy>:(x<T>){->x};s:@\"strings\";v:f<s.Owned>(1)",
+                "E210",
+            ),
+            ("f<:T:t.Send>:(x<T>){->x};v:f<m.Copy>(7)", "E212"),
+            ("f<:T:t.Send><int32>:(x<int32>){->x};v:f(7)", "E212"),
+            ("f<:T:int32>:(x<T>){->x}", "E210"),
+            ("f<:T:Missing>:(x<T>){->x}", "E202"),
+        ] {
+            rejects(&format!("{prelude}{body}"), code);
+        }
+    }
+
+    #[test]
+    pub(crate) fn invalid_capabilities_publish_no_invocation_or_function() {
+        for (input, at) in [("id(&!n)", "&!n"), ("id<&!int32>(&!n)", "&!int32")] {
+            let source = format!(r#"m:@"memory";id<:T:m.Copy>:(x<T>){{->x}};n:=1;{input}"#);
+            let mut checker = Checker::new();
+            let error = checker
+                .block(&crate::parser::parse(&source).unwrap(), None, None)
+                .unwrap_err();
+            assert_eq!(error.code, "E210");
+            assert!(
+                error
+                    .message
+                    .contains("`&!int32` for `T` must satisfy memory.Copy")
+            );
+            assert_eq!(&source[error.span.start..error.span.end], at);
+            assert!(checker.functions.is_empty() && checker.instances.is_empty());
+            assert!(checker.invocations.is_empty() && checker.type_work.is_none());
+        }
+    }
 
     #[test]
     pub(crate) fn explicit_arguments_and_specialized_signatures_share_one_construction_limit() {

@@ -279,13 +279,17 @@ Aliases check concrete and symbolic arguments separately, including
 record primaries, exclusive references, nested and erased parameters.
 All 31 generic tests, seven generic parser tests and Clippy pass. Both
 profiles execute the constrained record and diagnose missing Copy and
-Send with E210. Missing imports give E201 on aliases. Constrained
-functions remain B001.
+Send with E210. Missing imports give E201 on aliases and functions.
+Direct functions check explicit and inferred requirements before
+specialization. Exclusive arguments retain their type and can reborrow
+as shared. The 33 generic, seven parser and 14 reference tests and
+Clippy pass. Borrowed dereference and field reads remain B001.
 
 ## Next steps
 
-1. Enforce function requirements before cache lookup. Exercise copying,
-   field and dereference reads, and exclusive reference counterexamples.
+1. Check copies from references in `generics/functions/bodies.rs`.
+   Verify the `copy` and `copy_key` examples, undeclared Copy, field
+   selection and reborrow lifetime diagnostics in both profiles.
 2. Check symbolic signatures, add required source and native cases,
    regenerate coverage and run the repository gate.
 
