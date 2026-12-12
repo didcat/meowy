@@ -310,13 +310,15 @@ Clippy pass. Of 16 tracked projects, four reach unsupported executor
 or alias settings. The others reach library and language gaps,
 including E004 on the embedded record type in `composition`.
 No worked project is qualified by these checks.
+Five native project tests and Clippy pass, including hard links to
+every input, invalid child projects, target overrides and usage errors.
 
 ## Next steps
 
-1. Verify manifest and graph protection including hard links, CLI
-   overrides, nested ownership and failure diagnostics in native tests.
-2. Reject imports of the selected entry with E506. Keep standalone
+1. Reject imports of the selected entry with E506. Keep standalone
    cycle diagnostics intact and test both profiles.
+2. Validate manifest import names, local paths and remote selectors,
+   testing collisions and invalid declarations before resolution.
 3. Resolve exact alias paths and package contexts with canonical
    identity, source order, confinement and cycle tests. Check local
    package facades and dependency-owned configuration.

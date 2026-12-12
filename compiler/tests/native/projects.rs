@@ -37,3 +37,108 @@ pub(crate) fn selects_entry_from_nearest_project_with_independent_overrides() {
     assert!(output.join("debug/main").is_file());
     assert!(!src.join("build").exists());
 }
+
+pub(crate) fn rejects(dir: &Path, args: &[&str], code: &str, file: &Path) -> String {
+    let result = command(dir, args);
+    assert_eq!(result.status.code(), Some(1), "{args:?}: {result:?}");
+    assert!(result.stdout.is_empty(), "{args:?}: {result:?}");
+    let error = String::from_utf8(result.stderr).unwrap();
+    assert!(
+        error.contains(&format!("\"code\":\"{code}\"")),
+        "{args:?}: {error}"
+    );
+    assert!(
+        error.contains(&format!("\"path\":\"{}\"", file.display())),
+        "{args:?}: {error}"
+    );
+    error
+}
+
+#[test]
+pub(crate) fn nearest_project_owns_invalid_policy_and_explicit_files_keep_it() {
+    let case = Case::new("->7");
+    let inner = case.path.join("nested");
+    let src = inner.join("src");
+    fs::create_dir_all(&src).unwrap();
+    fs::write(case.path.join("mod.mwy"), r#"->build:{->entry:"main.mwy"}"#).unwrap();
+    fs::write(src.join("file.mwy"), "->12").unwrap();
+    assert_eq!(command(&src, &["run"]).status.code(), Some(7));
+    let path = inner.join("mod.mwy");
+    let source = "#é#\n->build:{->entry:\"src/file.mwy\";->jobs:0}";
+    fs::write(&path, source).unwrap();
+    for args in [&["check"][..], &["run", "file.mwy"], &["build", "file.mwy"]] {
+        let error = rejects(&src, args, "E505", &path);
+        assert!(error.contains(&format!("\"start\":{}", source.find("->jobs").unwrap())));
+        assert!(!inner.join("build").exists());
+    }
+    assert_eq!(
+        command(&src, &["run", "file.mwy", "--standalone"])
+            .status
+            .code(),
+        Some(12)
+    );
+    fs::write(&path, r#"->build:{->entry:"missing.mwy"}"#).unwrap();
+    rejects(&src, &["check"], "E501", &path);
+    assert_eq!(command(&src, &["run", "file.mwy"]).status.code(), Some(12));
+}
+
+#[test]
+pub(crate) fn command_line_target_can_override_a_valid_unavailable_manifest_target() {
+    let case = Case::new("->0");
+    let path = case.path.join("mod.mwy");
+    fs::write(
+        &path,
+        r#"->build:{->entry:"main.mwy";->target:"aarch64-unknown-linux-gnu"}"#,
+    )
+    .unwrap();
+    rejects(&case.path, &["run"], "E507", &path);
+    assert!(
+        command(&case.path, &["run", "--target", meowy::driver::TARGET])
+            .status
+            .success()
+    );
+    fs::write(&path, r#"->build:{->cpu:"unavailable"}"#).unwrap();
+    rejects(
+        &case.path,
+        &["check", "main.mwy", "--target", meowy::driver::TARGET],
+        "E507",
+        &path,
+    );
+}
+
+#[test]
+pub(crate) fn missing_entry_is_usage_and_forbidden_manifest_effects_never_run() {
+    let case = Case::new(r#"@"debug".print("entry")"#);
+    let path = case.path.join("mod.mwy");
+    assert_eq!(command(&case.path, &["run"]).status.code(), Some(2));
+    fs::write(&path, "->build:{}").unwrap();
+    assert_eq!(command(&case.path, &["check"]).status.code(), Some(2));
+    fs::write(
+        &path,
+        r#"io:@"debug";emit:io.print;emit("config");->build:{->entry:"main.mwy"}"#,
+    )
+    .unwrap();
+    for profile in ["debug", "release"] {
+        let error = rejects(&case.path, &["run", "--profile", profile], "E505", &path);
+        assert!(error.contains("debug.print"));
+    }
+    assert!(!case.path.join("build").exists());
+}
+
+#[test]
+pub(crate) fn every_project_input_is_protected_through_hard_links() {
+    let case = Case::new(r#"d:@"./dep.mwy";->d.code"#);
+    fs::write(case.path.join("dep.mwy"), "->code:3").unwrap();
+    fs::write(case.path.join("mod.mwy"), r#"->build:{->entry:"main.mwy"}"#).unwrap();
+    for name in ["main", "dep", "mod"] {
+        let path = case.path.join(format!("{name}.mwy"));
+        let before = fs::read(&path).unwrap();
+        fs::hard_link(&path, case.path.join(name)).unwrap();
+        for flag in ["--output", "--emit-llvm"] {
+            let output = command(&case.path, &["build", flag, name]);
+            assert_eq!(output.status.code(), Some(2), "{name}: {output:?}");
+            assert_eq!(fs::read(&path).unwrap(), before);
+            assert_eq!(fs::read(case.path.join(name)).unwrap(), before);
+        }
+    }
+}
