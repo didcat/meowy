@@ -86,15 +86,16 @@ impl Checker {
                 }
                 Ok(ty)
             }
-            ExprKind::Binary { op, left, right }
-                if matches!(op.as_str(), "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^") =>
-            {
-                let context = self
-                    .required_hint(left)
-                    .or_else(|| self.required_hint(right))
-                    .map(|ty| Self::primary_type(&ty));
+            ExprKind::Binary { op, left, right } if Self::integer_binary(op) => {
+                let (context, count_ty) = self.integer_hints(op, left, right);
                 let a =
                     self.block_integer_form(left, context.as_ref().or(expected), depth + 1, count)?;
+                if let Some(ty) = count_ty {
+                    if let Some(b) = self.block_integer_form(right, Some(&ty), depth + 1, count)? {
+                        Self::shift_count_type(&b, right.span)?;
+                    }
+                    return Ok(a);
+                }
                 let b = self.block_integer_form(
                     right,
                     a.as_ref().or(context.as_ref()).or(expected),

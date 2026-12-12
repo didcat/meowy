@@ -19,9 +19,7 @@ impl Checker {
                 ExprKind::Unary { op, value } if matches!(op.as_str(), "-" | "~") => {
                     pending.push((value, depth + 1));
                 }
-                ExprKind::Binary { op, left, right }
-                    if matches!(op.as_str(), "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^") =>
-                {
+                ExprKind::Binary { op, left, right } if Self::integer_binary(op) => {
                     pending.push((right, depth + 1));
                     pending.push((left, depth + 1));
                 }
@@ -112,17 +110,13 @@ impl Checker {
                 let value = self.integer_operand(value, context.as_ref())?;
                 self.unary_value(op, value, expr.span)
             }
-            ExprKind::Binary { op, left, right }
-                if matches!(op.as_str(), "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^") =>
-            {
+            ExprKind::Binary { op, left, right } if Self::integer_binary(op) => {
                 self.charge_integer(expr)?;
-                let context = self
-                    .required_hint(left)
-                    .or_else(|| self.required_hint(right))
-                    .map(|ty| Self::primary_type(&ty))
-                    .or_else(|| expected.map(Self::primary_type));
+                let (context, count_ty) = self.integer_hints(op, left, right);
+                let context = context.or_else(|| expected.map(Self::primary_type));
                 let left = self.integer_operand(left, context.as_ref())?;
-                let right = self.integer_operand(right, Some(&left.ty))?;
+                let right_ty = count_ty.as_ref().unwrap_or(&left.ty);
+                let right = self.integer_operand(right, Some(right_ty))?;
                 self.binary_values(op, left, right, expr.span)
             }
             _ => {

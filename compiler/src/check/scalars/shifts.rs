@@ -18,17 +18,23 @@ impl Checker {
                 span,
             ));
         };
-        if count.ty != Self::SHIFT_COUNT {
-            return Err(Self::error(
-                "E212",
-                format!("shift count requires usize, found {:?}", count.ty),
-                count.span,
-            ));
-        }
+        Self::shift_count_type(&count.ty, count.span)?;
         if self.reach != FALSE
             && let Some(Constant::Int(value)) = self.constant(count)
         {
             Self::valid_shift_count(value, *bits, span)?;
+        }
+
+        Ok(())
+    }
+
+    pub(in crate::check) fn shift_count_type(ty: &Type, span: Span) -> Result<()> {
+        if *ty != Self::SHIFT_COUNT {
+            return Err(Self::error(
+                "E212",
+                format!("shift count requires usize, found {ty:?}"),
+                span,
+            ));
         }
 
         Ok(())

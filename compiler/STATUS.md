@@ -226,15 +226,16 @@ Native probes in both profiles confirm signed and unsigned results, operand
 order and P007 for count 256. Required scalar evaluation and retained
 initializer inputs now include shifts. Twelve bit and 13 initializer tests
 pass, including original E108 sites, eligibility, proof marks and exact work.
+Required block operands and comparisons now use independent count hints.
+All 196 computed type tests, six shift call tests and Clippy pass. A skipped
+shift guard charges only the short-circuit operator and the left boolean.
 An inline primary such as `-> bits.shr(n, k)` lacks a width hint for a
 neighboring untyped literal.
 
 ## Next steps
 
-1. Complete required block operands and comparison forms. Check skipped
-   invalid counts and type errors without charging skipped evaluation.
-2. Qualify width inference from resolved inline bit calls and verify shadowing.
-3. Add native source cases for values, static errors and runtime failure,
+1. Qualify width inference from resolved inline bit calls and verify shadowing.
+2. Add native source cases for values, static errors and runtime failure,
    update the compiler documentation and run the complete gate.
 
 ## Validation

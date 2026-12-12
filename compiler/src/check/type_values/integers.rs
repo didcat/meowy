@@ -8,6 +8,21 @@ impl Checker {
         matches!(op, "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^") || Self::is_shift(op)
     }
 
+    pub(super) fn integer_hints(
+        &mut self,
+        op: &str,
+        left: &ast::Expr,
+        right: &ast::Expr,
+    ) -> (Option<Type>, Option<Type>) {
+        let first = self.required_hint(left).map(|ty| Self::primary_type(&ty));
+        if Self::is_shift(op) {
+            return (first, Some(Self::SHIFT_COUNT));
+        }
+
+        let common = first.or_else(|| self.required_hint(right).map(|ty| Self::primary_type(&ty)));
+        (common, None)
+    }
+
     pub(crate) fn required_integer(&mut self, expr: &ast::Expr, ty: &Type) -> Result<i128> {
         self.scalar_input(expr)?;
         let Value::Static {
@@ -91,16 +106,16 @@ impl Checker {
                 }
                 ty
             }
-            ExprKind::Binary { op, left, right }
-                if matches!(op.as_str(), "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^") =>
-            {
-                let context = self
-                    .required_hint(left)
-                    .or_else(|| self.required_hint(right))
-                    .map(|ty| Self::primary_type(&ty));
+            ExprKind::Binary { op, left, right } if Self::integer_binary(op) => {
+                let (context, count_ty) = self.integer_hints(op, left, right);
                 let a = self.integer_form(left, context.as_ref().or(expected), depth + 1, count)?;
-                let b = self.integer_form(right, Some(&a), depth + 1, count)?;
-                Self::integer_operands(op, &a, &b, expr.span)?;
+                let right_ty = count_ty.as_ref().unwrap_or(&a);
+                let b = self.integer_form(right, Some(right_ty), depth + 1, count)?;
+                if count_ty.is_some() {
+                    Self::shift_count_type(&b, right.span)?;
+                } else {
+                    Self::integer_operands(op, &a, &b, expr.span)?;
+                }
                 a
             }
             _ => return Err(self.type_unavailable(expr)?),

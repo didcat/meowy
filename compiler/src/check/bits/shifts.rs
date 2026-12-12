@@ -84,6 +84,48 @@ pub(crate) fn required_shifts_keep_checked_inputs_and_original_failures() {
 }
 
 #[test]
+pub(crate) fn required_shift_operands_keep_counts_independent_in_blocks_and_guards() {
+    for body in [
+        "n<uint8>:b.shl({->129},{->1});ok:n==2",
+        "k<usize>:1;n<int8>:b.shr({->-3},k);ok:n == -2",
+        "k<usize>:1;ok:b.shl(1,k)==2",
+        "v<uint8>:1;ok:b.shl(v,{->1})>v",
+        "v<int8>:-3;ok:b.shr({->v},1) == -2",
+        "v<uint8>:1;ok:true||(b.shr(v,8)==0)",
+        "v<uint8>:1;ok:true||(b.shl(v,{->1/0})==0)",
+    ] {
+        accepts(&format!(r#"b:@"bits";<T>:{{{body};|ok|-><int32>}};v<T>:7"#));
+    }
+    for (body, code) in [
+        ("v<uint8>:1;ok:b.shr(v,{->8})==0", "E108"),
+        ("v<uint8>:1;ok:b.shl(v,8)>0", "E108"),
+        ("v<uint8>:1;k<int32>:1;ok:false&&(b.shr(v,k)==0)", "E212"),
+        ("v<uint8>:1;k<int32>:1;ok:false&&(b.shl({->v},k)>0)", "E212"),
+        ("v<uint8>:1;ok:b.shl(v,{->1/0})>0", "E107"),
+    ] {
+        rejects(&format!(r#"b:@"bits";<T>:{{{body};-><int32>}}"#), code);
+    }
+}
+
+#[test]
+pub(crate) fn skipped_shift_guards_charge_only_the_evaluated_prefix() {
+    let mut checker = Checker::new();
+    for source in [
+        r#"true||(@"bits".shl(1,32)==0)"#,
+        r#"false&&(@"bits".shr({->1},{->1/0})>0)"#,
+    ] {
+        let expr = expression(source);
+        checker
+            .required_root(expr.span, |checker| {
+                checker.type_boolean(&expr, None)?;
+                assert_eq!(checker.type_work.as_ref().unwrap().logical.steps, 2);
+                Ok(())
+            })
+            .unwrap();
+    }
+}
+
+#[test]
 pub(crate) fn required_shift_calls_charge_once_and_reject_proof_inputs() {
     let mut checker = Checker::new();
     for stmt in crate::parser::parse(r#"b:@"bits";seed<uint8>:129"#)
