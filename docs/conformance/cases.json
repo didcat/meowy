@@ -983,6 +983,32 @@
       ]
     },
     {
+      "id": "project_shadow_main",
+      "phase": "check",
+      "source": "sources/projects/shadow/main.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E508"
+      },
+      "reference": "../reference/modules-and-ffi.md#local-path-aliases",
+      "companions": [
+        "sources/projects/shadow/mod.mwy"
+      ]
+    },
+    {
+      "id": "project_effect_main",
+      "phase": "check",
+      "source": "sources/projects/effect/main.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E505"
+      },
+      "reference": "../reference/modules-and-ffi.md#the-project-manifest",
+      "companions": [
+        "sources/projects/effect/mod.mwy"
+      ]
+    },
+    {
       "id": "module_private_value",
       "phase": "check",
       "source": "sources/modules/module_private_value/main.mwy",

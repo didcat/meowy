@@ -1,0 +1,3 @@
+debug : @"debug"
+log : debug.print
+log("not allowed")

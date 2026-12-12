@@ -321,9 +321,9 @@ checks pass. The unchanged 639-case catalog passed with 627 required,
 
 ## Next steps
 
-1. Add source cases for lock requirements and manifest validation.
-   Five project cases pass in both profiles, including nested package
-   calls and rejection of direct access to package internals.
+1. Cover tool and build settings and remote requests. Seven project
+   cases pass in both profiles, including E505 on forbidden manifest
+   I/O and E508 on a foundational name collision.
 2. Document verified package workflows, refresh coverage and run
    the full gate before lock reader and store integration.
 
