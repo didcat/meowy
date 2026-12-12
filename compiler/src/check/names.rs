@@ -118,67 +118,61 @@ impl Checker {
         self.spec_type(spec, expr.span)
     }
 
+    pub(super) fn named_spec(&mut self, name: &str, span: Span) -> Result<Spec> {
+        if let Some((module, member)) = name.split_once('.') {
+            match self.value(module, span)? {
+                Value::FileModule { id, .. } => return self.module_type(id, member, span),
+                Value::Module(Module::Core) => {
+                    if member == "Type" {
+                        return Ok(Spec::Meta);
+                    }
+                    return Self::primitive(member).map(Spec::Data).ok_or_else(|| {
+                        if ["int128", "uint128", "Type", "error", "any"].contains(&member) {
+                            Diagnostic::unsupported(format!("type `core.{member}`"), span)
+                        } else {
+                            Self::error("E202", format!("unknown core type `{member}`"), span)
+                        }
+                    });
+                }
+                Value::Module(module) => {
+                    if let Some(ty) = Descriptor::resolve(module, member) {
+                        return Ok(Spec::Descriptor(ty));
+                    }
+                    if let Some(Item::Type(ty)) = module.item(member) {
+                        return Ok(Spec::Data(Type::Foundation(ty)));
+                    }
+                    if module.partial() {
+                        return Err(Diagnostic::unsupported(
+                            format!("type member `{}.{member}`", module.name()),
+                            span,
+                        ));
+                    }
+                }
+                _ => (),
+            }
+            return Err(Self::error("E202", format!("unknown type `{name}`"), span));
+        }
+
+        self.scopes
+            .iter()
+            .rev()
+            .find_map(|scope| scope.types.get(name))
+            .cloned()
+            .ok_or_else(|| {
+                if ["int128", "uint128", "Type", "error", "any"].contains(&name) {
+                    Diagnostic::unsupported(format!("type `{name}`"), span)
+                } else {
+                    Self::error("E202", format!("unknown type `{name}`"), span)
+                }
+            })
+    }
+
     pub(crate) fn source_spec_inner(&mut self, expr: &ast::TypeExpr, charge: bool) -> Result<Spec> {
         match &expr.kind {
             TypeKind::Apply { .. } => {
                 Err(Diagnostic::unsupported("generic type arguments", expr.span))
             }
-            TypeKind::Name(name) => {
-                if let Some((module, member)) = name.split_once('.') {
-                    if let Value::FileModule { id, .. } = self.value(module, expr.span)? {
-                        return self.module_type(id, member, expr.span);
-                    }
-                    if let Value::Module(module) = self.value(module, expr.span)?
-                        && module == Module::Core
-                    {
-                        if member == "Type" {
-                            return Ok(Spec::Meta);
-                        }
-                        return Self::primitive(member).map(Spec::Data).ok_or_else(|| {
-                            if ["int128", "uint128", "Type", "error", "any"].contains(&member) {
-                                Diagnostic::unsupported(format!("type `core.{member}`"), expr.span)
-                            } else {
-                                Self::error(
-                                    "E202",
-                                    format!("unknown core type `{member}`"),
-                                    expr.span,
-                                )
-                            }
-                        });
-                    }
-                    if let Value::Module(module) = self.value(module, expr.span)? {
-                        if let Some(ty) = Descriptor::resolve(module, member) {
-                            return Ok(Spec::Descriptor(ty));
-                        }
-                        if let Some(Item::Type(ty)) = module.item(member) {
-                            return Ok(Spec::Data(Type::Foundation(ty)));
-                        }
-                        if module.partial() {
-                            return Err(Diagnostic::unsupported(
-                                format!("type member `{}.{member}`", module.name()),
-                                expr.span,
-                            ));
-                        }
-                    }
-                    return Err(Self::error(
-                        "E202",
-                        format!("unknown type `{name}`"),
-                        expr.span,
-                    ));
-                }
-                self.scopes
-                    .iter()
-                    .rev()
-                    .find_map(|scope| scope.types.get(name))
-                    .cloned()
-                    .ok_or_else(|| {
-                        if ["int128", "uint128", "Type", "error", "any"].contains(&name.as_str()) {
-                            Diagnostic::unsupported(format!("type `{name}`"), expr.span)
-                        } else {
-                            Self::error("E202", format!("unknown type `{name}`"), expr.span)
-                        }
-                    })
-            }
+            TypeKind::Name(name) => self.named_spec(name, expr.span),
             TypeKind::Function { params, result } => {
                 let params = params
                     .iter()

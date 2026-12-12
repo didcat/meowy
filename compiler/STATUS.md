@@ -253,17 +253,17 @@ substitution is available.
 Named applications retain their argument types, including nested angles
 and computed imports. Parser backtracking preserves task tokens and
 documentation marks. All 44 parser, 34 module and 17 documentation tests
-pass.
+pass. All 3,441 checker tests pass after extracting shared type lookup
+and declaration checks.
 
 ## Next steps
 
-1. Share named type lookup and declaration checks across ordinary and
-   generic aliases. Recheck type roots, exports, resolution and budgets.
-2. Retain checked templates in the type namespace. Reject duplicate
-   binders and validate definition-site types and positional arity.
-3. Substitute caller arguments under one construction root. Verify nested
+1. Retain checked templates through the shared `named_spec` and
+   `declare_type_with` paths. Reject duplicate binders and validate
+   definition-site types and positional arity.
+2. Substitute caller arguments under one construction root. Verify nested
    applications, lexical scope, exact shapes and expansion limits.
-4. Add reference-linked source cases and documentation. Regenerate coverage
+3. Add reference-linked source cases and documentation. Regenerate coverage
    and run `make test` across the complete series.
 
 ## Validation

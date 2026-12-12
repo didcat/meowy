@@ -408,6 +408,18 @@ impl Checker {
         span: Span,
         charge: bool,
     ) -> Result<()> {
+        self.declare_type_with(name, exported, span, |checker| {
+            checker.source_spec(ty, charge)
+        })
+    }
+
+    pub(super) fn declare_type_with(
+        &mut self,
+        name: &str,
+        exported: bool,
+        span: Span,
+        resolve: impl FnOnce(&mut Self) -> Result<Spec>,
+    ) -> Result<()> {
         if exported
             && (self.owner != 0
                 || self.scopes.len() != self.module.depth
@@ -424,7 +436,7 @@ impl Checker {
                 span,
             ));
         }
-        let spec = self.source_spec(ty, charge)?;
+        let spec = resolve(self)?;
         if exported {
             Self::charge_spec(&spec, &mut self.flow, span)?;
         }
