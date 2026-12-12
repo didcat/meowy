@@ -128,6 +128,32 @@ debug.print(same.b)
 }
 
 #[test]
+pub(crate) fn nested_closures_use_the_saved_records_through_ordinary_and_generic_calls() {
+    Case::new(
+        r#"
+debug : @"debug"
+c : @"core"
+apply <:F : c.Call<(int32) -> int32> & c.Pure><int32> : (f <&F>, x <int32>) { -> f(x) }
+offset := 3
+add : (x <int32>) { -> x + offset }
+alias : add
+offset = 10
+another : (x <int32>) { -> x + offset }
+offset = 20
+wrap : (x <int32>) { -> alias(x) + another(x) + offset }
+offset = 30
+relay : (x <int32>) { -> apply(&wrap, x) }
+debug.print(wrap(4))
+debug.print(apply(&wrap, 4))
+debug.print(relay(4))
+debug.print(apply(&relay, 4))
+debug.print(offset)
+"#,
+    )
+    .runs(b"41\n41\n41\n41\n30\n");
+}
+
+#[test]
 pub(crate) fn pure_callbacks_accept_completed_recursive_groups() {
     Case::new(
         r#"

@@ -8,6 +8,7 @@ mod discover;
 #[derive(Clone)]
 pub(super) struct Field {
     pub(self) origin: FunctionId,
+    pub(self) holder: FunctionId,
     pub(self) source: LocalId,
     pub(self) name: String,
     pub(self) ty: Type,
@@ -20,7 +21,28 @@ impl Field {
     }
 
     pub(self) fn record(&self) -> String {
-        format!("$environment{}", self.origin)
+        format!("$environment{}", self.holder)
+    }
+
+    pub(self) fn emission(&self, checker: &Checker, id: FunctionId) -> Result<Stmt> {
+        let value = if self.origin == id {
+            Expr {
+                kind: ExprKind::Name(self.name.clone()),
+                span: self.span,
+            }
+        } else {
+            self.read(checker, self.span)?
+        };
+        Ok(Stmt {
+            span: self.span,
+            kind: StmtKind::Emit {
+                label: None,
+                name: Some(self.slot()),
+                ty: None,
+                mutable: false,
+                value,
+            },
+        })
     }
 
     pub(self) fn read(&self, checker: &Checker, span: Span) -> Result<Expr> {
@@ -90,20 +112,8 @@ impl Checker {
         let name = format!("$environment{id}");
         let stmts = fields
             .iter()
-            .map(|field| Stmt {
-                span: field.span,
-                kind: StmtKind::Emit {
-                    label: None,
-                    name: Some(field.slot()),
-                    ty: None,
-                    mutable: false,
-                    value: Expr {
-                        kind: ExprKind::Name(field.name.clone()),
-                        span: field.span,
-                    },
-                },
-            })
-            .collect();
+            .map(|field| field.emission(self, id))
+            .collect::<Result<_>>()?;
         let stmt = Stmt {
             span,
             kind: StmtKind::Bind {
@@ -123,7 +133,11 @@ impl Checker {
         let docs = self.documentation.take();
         let result = self.stmt_body(&stmt);
         self.documentation = docs;
-        result
+        let result = result?;
+        for field in self.environments.get_mut(&id).unwrap() {
+            field.holder = id;
+        }
+        Ok(result)
     }
 
     pub(super) fn environment_parameters(
@@ -195,6 +209,7 @@ mod tests {
             0,
             vec![Field {
                 origin: 0,
+                holder: 0,
                 source: 0,
                 name: "n".into(),
                 ty: Type::Int {

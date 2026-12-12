@@ -2,7 +2,10 @@ use super::{
     Block, Checker, Diagnostic, Expr, ExprKind, Field, Result, Span, Stmt, StmtKind, Type, Value,
 };
 use crate::ast::{Param, StringPart};
-use crate::foundation::{Item, Module};
+use crate::{
+    foundation::{Item, Module},
+    hir::{FunctionId, LocalId},
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -15,7 +18,7 @@ enum Name {
 struct Scan<'a, 'c> {
     checker: &'c mut Checker,
     scopes: Vec<BTreeMap<&'a str, Name>>,
-    seen: BTreeSet<&'a str>,
+    seen: BTreeSet<(FunctionId, LocalId)>,
     fields: Vec<Field>,
 }
 
@@ -88,18 +91,38 @@ impl<'a> Scan<'a, '_> {
         if self.binding(name).is_some() {
             return Ok(());
         }
+        let value = self
+            .checker
+            .scopes
+            .iter()
+            .rev()
+            .find_map(|scope| scope.values.get(name));
+        if let Some(Value::Function { id, .. }) = value
+            && let Some(fields) = self.checker.environments.get(id)
+        {
+            for field in fields {
+                if !self.checker.flow.spend(field.name.len() + 1) {
+                    return Err(Diagnostic::unsupported(
+                        "closure capture budget exhausted",
+                        span,
+                    ));
+                }
+                if self.seen.insert((field.origin, field.source)) {
+                    self.fields.push(Field {
+                        span,
+                        ..field.clone()
+                    });
+                }
+            }
+            return Ok(());
+        }
         let Some(Value::Local {
             id,
             ty,
             owner,
             mutable,
             ..
-        }) = self
-            .checker
-            .scopes
-            .iter()
-            .rev()
-            .find_map(|scope| scope.values.get(name))
+        }) = value
         else {
             return Ok(());
         };
@@ -117,7 +140,8 @@ impl<'a> Scan<'a, '_> {
                 span,
             ));
         }
-        if self.seen.insert(name) {
+        let origin = self.checker.functions.len();
+        if self.seen.insert((origin, *id)) {
             if !self.checker.flow.spend(name.len() + 1) {
                 return Err(Diagnostic::unsupported(
                     "closure capture budget exhausted",
@@ -125,7 +149,8 @@ impl<'a> Scan<'a, '_> {
                 ));
             }
             self.fields.push(Field {
-                origin: self.checker.functions.len(),
+                origin,
+                holder: origin,
                 source: *id,
                 name: name.to_owned(),
                 ty: ty.clone(),
@@ -258,6 +283,59 @@ impl<'a> Scan<'a, '_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    pub(crate) fn nested_snapshots_keep_original_slots_and_update_their_holders() {
+        let source = r#"
+n := 1
+a : (x <int32>) { -> n + x }
+alias : a
+n = 2
+b : (x <int32>) { -> a(x) + alias(x) + n }
+n = 3
+c : (x <int32>) { -> b(x) + a(x) + n }
+value : c(4)
+"#;
+        let mut checker = Checker::new();
+        checker
+            .block(&crate::parser::parse(source).unwrap(), None, None)
+            .unwrap();
+        for id in 0..3 {
+            let fields = &checker.environments[&id];
+            assert_eq!(fields.len(), id + 1);
+            assert!(
+                fields
+                    .iter()
+                    .all(|field| field.holder == id && field.source == 0)
+            );
+            assert!(fields.iter().map(|field| field.origin).eq(0..=id));
+            assert_eq!(checker.functions[id].as_ref().unwrap().params.len(), id + 2);
+        }
+        crate::compile(source).unwrap();
+    }
+
+    #[test]
+    pub(crate) fn nested_capture_checks_preserve_shadowing_and_purity_boundaries() {
+        let outer = "offset:=3;add:(x<int32>){->x+offset};offset=10;";
+        crate::compile(&format!(
+            "{outer}g:(x<int32>){{add:(x<int32>){{->x-1}};->add(x)}};ptr<(int32)->int32>:g"
+        ))
+        .unwrap();
+        let source = format!("{outer}g:(x<int32>){{->add(x)}};ptr<(int32)->int32>:g");
+        assert_eq!(crate::compile(&source).unwrap_err()[0].code, "E207");
+        let source = r#"
+c : @"core"
+apply <:F : c.Call<(int32) -> int32> & c.Pure><int32> : (f <&F>, n <int32>) { -> f(n) }
+offset := 3
+noisy : (x <int32>) { @"debug".print(offset); -> x }
+wrap : (x <int32>) { -> noisy(x) }
+apply(&wrap, 4)
+"#;
+        let error = crate::compile(source).unwrap_err().remove(0);
+        assert_eq!(error.code, "E210");
+        assert!(error.message.contains("noisy"));
+        assert_eq!(&source[error.span.start..error.span.end], "&wrap");
+    }
 
     #[test]
     pub(crate) fn snapshots_deduplicate_first_uses_and_skip_lexical_shadows() {

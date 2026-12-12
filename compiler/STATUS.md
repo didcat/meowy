@@ -288,13 +288,20 @@ Both profiles execute the original list capture sources. Additional
 probes retain the captured integer width, evaluate a list prefix once,
 reject an incompatible width with E207 and preserve local shadowing.
 All 22 list-context, four capture and 25 native list tests and Clippy
-pass. A closure calling an earlier closure still lacks its saved inputs.
+pass. Nested closures now collect the earlier callable's saved fields
+alongside their own inputs. Both profiles combine distinct snapshots,
+preserve shadowing and identify the actual printing closure in E210.
+The six capture, three purity and seven native generic tests and Clippy
+pass. Two different known pointers with identical signatures incorrectly
+conflict on one generic binder. Explicit pointer arguments still hit B001.
 
 ## Next steps
 
-1. Check nested uses of saved callables without re-reading the original
-   variable. Exercise the callback through a second closure and an alias.
-2. Add required source cases and documentation, regenerate coverage and
+1. Match pointer types by signature in `generics/functions/callbacks.rs`
+   while retaining each position's target. Verify both argument orders.
+2. Check full explicit pointer arguments and preserve erasure, purity and
+   capture restrictions. Exercise typed aliases and direct items.
+3. Add required source cases and documentation, regenerate coverage and
    run the complete repository gate.
 
 ## Validation
