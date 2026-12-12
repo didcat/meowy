@@ -5,6 +5,9 @@ use crate::foundation::{BitOp, Item};
 #[cfg(test)]
 mod required;
 
+#[cfg(test)]
+mod shifts;
+
 impl Checker {
     pub(crate) fn bits_arguments<'a>(
         &mut self,

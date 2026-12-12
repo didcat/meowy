@@ -221,14 +221,18 @@ constant folding for all widths, projected values and counts, and E108
 for an invalid constant count even when the value is dynamic.
 Graph capture and effect reports require the correct count and result types
 and a checked completion edge. The shift, binary stage and binary effect
-tests and Clippy pass. Source calls are still gated.
+tests and Clippy pass. All ten bit tests pass after source registration.
+Native probes in both profiles confirm signed and unsigned results, operand
+order and P007 for count 256. Shift calls in computed scratch still report
+B001, and a retained invalid initializer on a dead path reports E211.
+An inline primary such as `-> bits.shr(n, k)` lacks a width hint for a
+neighboring untyped literal.
 
 ## Next steps
 
-1. Resolve both functions through the bit registry. Test calls, aliases,
-   dispatch, literal context, stopping operands and exact spans.
-2. Integrate required expressions and retained initializer inputs. Check
-   skipped paths, diagnostics and work limits.
+1. Integrate required expressions and retained initializer inputs. Check
+   skipped paths, E108 and work limits.
+2. Qualify width inference from resolved inline bit calls and verify shadowing.
 3. Add native source cases for values, static errors and runtime failure,
    update the compiler documentation and run the complete gate.
 

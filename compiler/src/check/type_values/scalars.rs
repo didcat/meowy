@@ -18,7 +18,10 @@ impl Checker {
             ExprKind::Unary { op, .. } if op == "-" && signed => 2,
             ExprKind::Unary { op, .. } if matches!(op.as_str(), "-" | "~") => 1,
             ExprKind::Binary { op, .. }
-                if matches!(op.as_str(), "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^") =>
+                if matches!(
+                    op.as_str(),
+                    "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^" | "shl" | "shr"
+                ) =>
             {
                 1
             }

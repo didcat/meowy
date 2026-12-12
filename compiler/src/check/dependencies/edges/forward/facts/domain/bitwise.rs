@@ -14,7 +14,7 @@ impl Domain {
             BitOp::And => |a, b| a & b,
             BitOp::Or => |a, b| a | b,
             BitOp::Xor => |a, b| a ^ b,
-            BitOp::Not => return Err(invalid(span)),
+            BitOp::Not | BitOp::Shl | BitOp::Shr => return Err(invalid(span)),
         };
         if !matches!(kind, ScalarKind::Int { .. }) {
             return Err(invalid(span));

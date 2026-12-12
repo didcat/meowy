@@ -519,6 +519,8 @@ impl Checker {
             ExprKind::Binary { left, right, op } => {
                 if ["==", "!=", "<", ">", "<=", ">=", "&&", "||"].contains(&op.as_str()) {
                     Some(Type::Bool)
+                } else if Self::is_shift(op) {
+                    self.hint(left).map(|ty| Self::primary_type(&ty))
                 } else {
                     self.hint(left)
                         .or_else(|| self.hint(right))

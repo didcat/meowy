@@ -267,11 +267,14 @@ impl Checker {
         }
         let boolean = ["&&", "||"].contains(&op);
         let equality = ["==", "!="].contains(&op);
+        let shift = Self::is_shift(op);
         let compare = ["==", "!=", "<", ">", "<=", ">="].contains(&op);
         let hint = if boolean { None } else { self.hint(left) };
         let stopped = hint == Some(Type::Never);
         let context = if boolean {
             Some(Type::Bool)
+        } else if shift {
+            hint.as_ref().or(expected).map(Self::primary_type)
         } else {
             let operand = |ty| {
                 let ty = if equality {
@@ -324,7 +327,9 @@ impl Checker {
         } else {
             FALSE
         };
-        let right_context = if equality {
+        let right_context = if shift {
+            Self::SHIFT_COUNT
+        } else if equality {
             left.ty.clone()
         } else {
             Self::primary_type(&left.ty)

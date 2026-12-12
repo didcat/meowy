@@ -16,6 +16,8 @@ pub(crate) enum BitOp {
     Or,
     Xor,
     Not,
+    Shl,
+    Shr,
 }
 
 impl BitOp {
@@ -25,6 +27,8 @@ impl BitOp {
             Self::Or => "bits.or",
             Self::Xor => "bits.xor",
             Self::Not => "bits.not",
+            Self::Shl => "bits.shl",
+            Self::Shr => "bits.shr",
         }
     }
 
@@ -34,6 +38,8 @@ impl BitOp {
             Self::Or => "|",
             Self::Xor => "^",
             Self::Not => "~",
+            Self::Shl => "shl",
+            Self::Shr => "shr",
         }
     }
 }
@@ -121,6 +127,8 @@ impl Module {
             (Self::Bits, "or") => Some(Item::Bits(BitOp::Or)),
             (Self::Bits, "xor") => Some(Item::Bits(BitOp::Xor)),
             (Self::Bits, "not") => Some(Item::Bits(BitOp::Not)),
+            (Self::Bits, "shl") => Some(Item::Bits(BitOp::Shl)),
+            (Self::Bits, "shr") => Some(Item::Bits(BitOp::Shr)),
             (Self::Proof, "can_copy") => Some(Item::CanCopy),
             (Self::Memory, "Allocator") => Some(Item::Type(FoundationType::Allocator)),
             (Self::Memory, "AllocationFailure") => {
