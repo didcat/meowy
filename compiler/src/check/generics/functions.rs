@@ -3,6 +3,14 @@ use crate::ast::{Binder, ExprKind, Param, Span, Stmt, StmtKind, TypeExpr};
 use crate::diagnostic::Diagnostic;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod patterns;
+use patterns::Pattern;
+
+pub(super) struct Signature {
+    pub(super) params: Vec<Pattern>,
+    pub(super) result: Option<Pattern>,
+}
+
 impl Checker {
     pub(in crate::check) fn declare_generic(&mut self, stmt: &Stmt) -> Result<()> {
         let StmtKind::GenericFunction {
@@ -23,7 +31,22 @@ impl Checker {
             ));
         };
         let header = Span::new(stmt.span.start, body.span.start);
-        self.generic_signature(binders, ty.as_ref(), params, *exported, header)?;
+        let signature = self.generic_signature(binders, ty.as_ref(), params, *exported, header)?;
+        if let [stmt] = body.stmts.as_slice()
+            && let StmtKind::Emit {
+                name: None, value, ..
+            } = &stmt.kind
+            && let Some(name) = value.spelling()
+            && let Some(index) = params.iter().position(|p| p.name == name)
+            && let Some(expected) = &signature.result
+            && !expected.accepts(&signature.params[index])
+        {
+            return Err(Self::error(
+                "E207",
+                "parameter cannot initialize the generic result",
+                value.span,
+            ));
+        }
         Err(Diagnostic::unsupported("generic type binders", header))
     }
 
@@ -34,7 +57,7 @@ impl Checker {
         params: &[Param],
         exported: bool,
         header: Span,
-    ) -> Result<BTreeMap<String, Spec>> {
+    ) -> Result<Signature> {
         let names = Self::binder_names(binders)?;
         if exported && result.is_none() && binders.len() != 1 {
             return Err(Self::error(
@@ -60,7 +83,21 @@ impl Checker {
                 }
                 checker.alias_body(&param.ty, &names, &mut types, true)?;
             }
-            Ok(types)
+            let vars = binders
+                .iter()
+                .enumerate()
+                .map(|(index, binder)| (binder.name.as_str(), Pattern::Param(index)))
+                .collect();
+            let result = match result {
+                Some(ty) => Some(checker.pattern(ty, &vars, &types)?),
+                None if binders.len() == 1 => Some(Pattern::Param(0)),
+                None => None,
+            };
+            let params = params
+                .iter()
+                .map(|param| checker.pattern(&param.ty, &vars, &types))
+                .collect::<Result<_>>()?;
+            Ok(Signature { params, result })
         })
     }
 }
@@ -105,12 +142,21 @@ mod tests {
             panic!()
         };
         let header = Span::new(stmt.span.start, body.span.start);
-        let types = checker
+        let signature = checker
             .generic_signature(binders, ty.as_ref(), params, true, header)
             .unwrap();
-        assert!(matches!(types["Slot"], Spec::Generic(_)));
-        assert!(matches!(types["boolean"], Spec::Data(Type::Bool)));
-        assert!(!types.contains_key("K") && !types.contains_key("V"));
+        assert_eq!(
+            signature.params,
+            [
+                Pattern::Param(0),
+                Pattern::Param(1),
+                Pattern::Scalar(Type::Bool)
+            ]
+        );
+        let Some(Pattern::Record { fields, .. }) = signature.result else {
+            panic!()
+        };
+        assert_eq!(fields["value"], (Pattern::Param(0), false));
         assert!(checker.functions.is_empty() && checker.locals.is_empty());
         assert!(checker.type_work.is_none());
         assert!(matches!(

@@ -260,7 +260,9 @@ walks result annotations, parameter types and bodies. All 45 parser and
 exact B001 blockers in both profiles.
 The signature pass checks binder uniqueness, result completeness and
 parameter types before body checking. All 11 generic tests and Clippy
-pass. Bodies and calls are still gated.
+pass. Twelve generic tests and Clippy pass after expanding symbolic
+signatures. They distinguish type variables, retain lexical list sizes,
+and reject incompatible direct returns before specialization.
 
 ## Next steps
 
