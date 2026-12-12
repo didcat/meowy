@@ -172,11 +172,14 @@ Projected division now enters the shared checked path. Its saved operand,
 finite quotient, interval and failure tests passed. All 691 scalar fact tests,
 formatting and Clippy passed.
 
+The projected zero-divisor and signed-overflow fixtures matched stdout and
+P002 in debug and release. Direct division regressions passed in both profiles.
+The catalog and local links passed validation.
+
 ## Next steps
 
-1. Verify and commit P002 fixtures for zero divisors and signed minimum divided
-   by `-1` in debug and release, with conformance coverage. Run `make test`
-   and record the results in the roadmap and handoffs.
+1. Run `make test` across the projected division series and record the observed
+   results in the roadmap and handoffs.
 
 ## Validation
 

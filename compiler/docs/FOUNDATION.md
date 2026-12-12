@@ -2670,6 +2670,15 @@ the normal successor becomes bottom and the operation state is retained.
 [Saved operands and runtime division by zero](../../docs/conformance/sources/direct_division_checked_result.mwy) ·
 [Constant division overflow](../../docs/conformance/sources/direct_division_constant_overflow.mwy)
 
+Projected integer `/` uses the saved primary in either operand position. The
+saved dividend and divisor retain their order through inline tail writes and
+later writes to the sources of eligible immutable records. The checked transfer
+keeps representable finite quotients, and an interval operand gives the full
+declared result domain. Independent finite inputs with no quotient make the
+normal successor bottom and retain the projection and operation histories.
+[Saved operands and zero divisor](../../docs/conformance/sources/projected_division_checked_result.mwy) ·
+[Signed overflow across writes](../../docs/conformance/sources/projected_division_signed_overflow.mwy)
+
 Direct integer `%` uses the saved operands in order. Finite pairs contribute
 remainders with the dividend's sign, including zero for signed minimum `% -1`.
 Pairs with zero divisors are discarded. An interval operand gives the full

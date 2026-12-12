@@ -2050,6 +2050,30 @@
       "reference": "../reference/types.md#numeric-behavior"
     },
     {
+      "id": "projected_division_checked_result",
+      "phase": "run",
+      "source": "sources/projected_division_checked_result.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "-3\n11\n-2\n9223372036854775807\n18446744073709551615\nbefore division by zero\nleft\n",
+        "panic": "P002",
+        "exit": 1
+      },
+      "reference": "../reference/types.md#numeric-behavior"
+    },
+    {
+      "id": "projected_division_signed_overflow",
+      "phase": "run",
+      "source": "sources/projected_division_signed_overflow.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "before signed overflow\n9\n1\n",
+        "panic": "P002",
+        "exit": 1
+      },
+      "reference": "../reference/types.md#numeric-behavior"
+    },
+    {
       "id": "direct_remainder_checked_result",
       "phase": "run",
       "source": "sources/direct_remainder_checked_result.mwy",
