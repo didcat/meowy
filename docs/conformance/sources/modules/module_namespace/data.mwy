@@ -1,0 +1,5 @@
+@"debug".print("data")
+private : 21
+-> 4
+-> n : 7
+-> next <int32> : (n <int32>) { -> n + 1 }

@@ -1,0 +1,8 @@
+api : @"./api.mwy"
+also : @"./data.mwy"
+values : api.data
+copy <int32> : api.data
+debug : @"debug"
+debug.print(copy)
+debug.print(api.data.next(also.n))
+debug.print(values.next(api.data.n))

@@ -332,13 +332,15 @@ callable identities and their existing runtime data slots. Unit
 checks for modules, exports and numeric lookup, 23 native file tests,
 six imported input tests, three alias tests and Clippy pass. Nested
 calls, privacy and typed numeric field copies run in both profiles.
+Two new required namespace cases pass in debug and release. The
+637-case inventory, coverage report and local links validate.
 
 ## Next steps
 
-1. Add source cases for runtime fields and calls through public
-   facades, including private member rejection in both profiles.
-2. Resolve nested exported types through forwarded modules. Test
-   qualified names and visibility independently of package loading.
+1. Resolve nested exported types through forwarded modules. Test
+   generic and metatype names and visibility independently of packages.
+2. Load package facades with original manifest spans. Check unused
+   graph members without running their initialization.
 3. Resolve local package contexts with canonical identity, source
    order, confinement and cycle tests. Check package facades and
    dependency-owned configuration.

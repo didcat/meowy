@@ -855,6 +855,34 @@
       ]
     },
     {
+      "id": "module_namespace",
+      "phase": "run",
+      "source": "sources/modules/module_namespace/main.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "data\n4\n8\n8\n"
+      },
+      "reference": "../reference/modules-and-ffi.md#files-and-exports",
+      "companions": [
+        "sources/modules/module_namespace/api.mwy",
+        "sources/modules/module_namespace/data.mwy"
+      ]
+    },
+    {
+      "id": "module_namespace_private",
+      "phase": "check",
+      "source": "sources/modules/module_namespace/private.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E201"
+      },
+      "reference": "../reference/modules-and-ffi.md#files-and-exports",
+      "companions": [
+        "sources/modules/module_namespace/api.mwy",
+        "sources/modules/module_namespace/data.mwy"
+      ]
+    },
+    {
       "id": "module_private_value",
       "phase": "check",
       "source": "sources/modules/module_private_value/main.mwy",
