@@ -55,6 +55,8 @@ pub(crate) fn pure_compounds_reuse_contextual_operator_rules() {
 #[test]
 pub(crate) fn pure_constant_leaves_retain_types_and_lexical_identity() {
     for source in [
+        "byte<uint8>:1;f<null>:(){values<uint8[1]><uint16[1]>:[byte+1]}",
+        "byte<uint8>:1;f<null>:(){values<uint8[1]><uint16[1]>:[{byte<uint16>:2;->byte}]};p<()->null>:f",
         "byte<uint8>:254;values<uint8[1]><uint16[1]>:[byte+1]",
         "flag:false;values<boolean[1]><int32[1]>:[!flag]",
         "f<null>:(){true:false;values<boolean[1]><int32[1]>:[true&&(1/0==0)]}",
@@ -71,8 +73,8 @@ pub(crate) fn pure_constant_leaves_retain_types_and_lexical_identity() {
     );
     rejects("byte<uint8>:1;values:[byte,1+1]", "E207");
     rejects(
-        "byte<uint8>:1;f<null>:(){values<uint8[1]><uint16[1]>:[byte+1]}",
-        "B001",
+        "byte<uint8>:1;f<null>:(){values<uint16[1]><string[1]>:[byte+1]}",
+        "E207",
     );
 }
 

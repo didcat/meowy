@@ -227,6 +227,23 @@ later<uint8[2]><uint16[2]>:[1+1,mark()]
 }
 
 #[test]
+pub(crate) fn captured_operands_select_the_matching_list_width() {
+    Case::new("outer<int8>:1;f<null>:(){values<int8[1]><int16[1]>:[outer+1]}").runs(b"");
+    Case::new(
+        r#"
+outer <int8> := 1
+f <null> : () {
+    values <int8[1]><int16[1]> : [outer + 1]
+    | values <int8[1]> | @"debug".print(values[1])
+}
+outer = 9
+f()
+"#,
+    )
+    .runs(b"2\n");
+}
+
+#[test]
 pub fn compound_list_candidates_preserve_ambiguity_and_source_errors() {
     for (source, code) in [
         ("values<int8[1]><int16[1]>:[1+1]", "E207"),
@@ -243,8 +260,8 @@ pub fn compound_list_candidates_preserve_ambiguity_and_source_errors() {
             "E207",
         ),
         (
-            "outer<int8>:1;f<null>:(){values<int8[1]><int16[1]>:[outer+1]}",
-            "B001",
+            "outer<int8>:1;f<null>:(){values<uint8[1]><int16[1]>:[outer+1]}",
+            "E207",
         ),
     ] {
         let case = Case::new(source);

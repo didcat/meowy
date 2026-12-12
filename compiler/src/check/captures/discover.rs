@@ -237,8 +237,12 @@ impl<'a> Scan<'a, '_> {
                 self.expr(value, false)?;
                 self.block(block, true)?;
             }
-            ExprKind::List(_)
-            | ExprKind::TypeQuery(_)
+            ExprKind::List(values) => {
+                for value in values {
+                    self.expr(value, false)?;
+                }
+            }
+            ExprKind::TypeQuery(_)
             | ExprKind::TypeValue(_)
             | ExprKind::Label(_)
             | ExprKind::Import(_)

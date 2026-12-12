@@ -131,6 +131,24 @@ pub fn dynamic_suffix_arithmetic_keeps_runtime_overflow_checks() {
 }
 
 #[test]
+pub(crate) fn list_elements_read_the_saved_scalar_once_after_effects() {
+    Case::new("x:=1;f<null>:(){values<int32[1]><string[1]>:[{0;->x}]}").runs(b"");
+    Case::new(
+        r#"
+x := 1
+d : @"debug"
+f <null> : () {
+    values <int32[1]><string[1]> : [{ d.print("once"); -> x }]
+    | values <int32[1]> | d.print(values[1])
+}
+x = 2
+f()
+"#,
+    )
+    .runs(b"once\n1\n");
+}
+
+#[test]
 pub fn dynamic_suffix_unknown_values_do_not_enable_unsupported_inference() {
     for (source, code) in [
         (
@@ -146,7 +164,7 @@ pub fn dynamic_suffix_unknown_values_do_not_enable_unsupported_inference() {
             "E207",
         ),
         (
-            "x:=1;f<null>:(){values<int32[1]><string[1]>:[{0;->x}]}",
+            "x:=1;f<null>:(){values<int32[1]><string[1]>:[{x=2;->x}]}",
             "B001",
         ),
         (

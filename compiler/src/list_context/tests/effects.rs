@@ -41,6 +41,7 @@ pub(crate) fn effect_prefixes_choose_context_after_once_only_checking() {
 #[test]
 pub(crate) fn effectful_suffix_unknown_locals_keep_their_primitive_types() {
     for source in [
+        "x:=1;f<null>:(){values<int32[1]><string[1]>:[{0;->x}]}",
         "f<null>:(x<uint8>,flag<boolean>,text<string>,real<float32>,empty<null>){a<uint8[1]><uint16[1]>:[{0;->x}];b<boolean[1]><int32[1]>:[{0;->flag}];c<string[1]><int32[1]>:[{0;->text}];d<float32[1]><float64[1]>:[{0;->real}];e<null[1]><int32[1]>:[{0;->empty}]}",
         "read<uint8>:(){->1};values<uint8[1]><uint16[1]>:[{x:read();->x+1}]",
         "d:@\"debug\";values<int32[1]><string[1]>:[{x:=1;d.print(1);->x}]",
@@ -53,7 +54,7 @@ pub(crate) fn effectful_suffix_unknown_locals_keep_their_primitive_types() {
     for (source, code) in [
         ("x<uint8>:=1;values<uint16[1]><string[1]>:[{0;->x}]", "E207"),
         (
-            "x:=1;f<null>:(){values<int32[1]><string[1]>:[{0;->x}]}",
+            "x:=1;f<null>:(){values<int32[1]><string[1]>:[{x=2;->x}]}",
             "B001",
         ),
         (

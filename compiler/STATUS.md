@@ -284,19 +284,17 @@ snapshot, and different closures retain distinct values. Eligible immutable
 inputs preserve type evidence. Mutable and effectful inputs remain E211.
 Mutable environments, non-copyable captures and escaping views remain open.
 
-After splitting pointer, boolean and environment forwarding work and
-reserving list traversal separately, the integer eligibility change
-still needs eight existing test files, the exception and generated
-coverage together. Splitting them leaves required checks at odds with
-the same `Type::Int` branch in an intermediate commit.
+Both profiles execute the original list capture sources. Additional
+probes retain the captured integer width, evaluate a list prefix once,
+reject an incompatible width with E207 and preserve local shadowing.
+All 22 list-context, four capture and 25 native list tests and Clippy
+pass. A closure calling an earlier closure still lacks its saved inputs.
 
 ## Next steps
 
-1. Traverse list literal elements in `captures/discover.rs` and verify
-   the original contextual examples in both profiles before promotion.
-2. Check nested uses of saved callables without re-reading the original
+1. Check nested uses of saved callables without re-reading the original
    variable. Exercise the callback through a second closure and an alias.
-3. Add required source cases and documentation, regenerate coverage and
+2. Add required source cases and documentation, regenerate coverage and
    run the complete repository gate.
 
 ## Validation
