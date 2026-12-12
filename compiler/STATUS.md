@@ -249,67 +249,49 @@ checking and arbitrary computed bodies remain open.
 
 ## Generic functions
 
-The first scope is direct functions that move inputs into results, including the single-parameter
-shorthand and multi-parameter record constructors. Validate bodies before
-use. Preserve lexical type and value identities, exact widths, runtime
-argument order and the existing borrow and call analysis.
+Direct templates check parameter moves and structural results at
+declaration time. Explicit and inferred calls retain lexical types,
+borrow checking, ordered effects and a common type construction budget.
+Documentation resolves symbolic parameters before specialization.
+Skipped blocks with complex structure and no other evidence, arbitrary
+generic bodies and constrained callbacks remain open.
+[Supported cases](docs/COMPUTED_TYPES.md#direct-generic-functions)
 
-Direct local and exported templates check symbolic parameter, result,
-move and call obligations before use. Definition-scope types survive
-caller shadowing. Explicit and inferred calls share specializations by
-declaration and normalized input types. Typed evidence precedes literal
-defaults. Result hints do not specialize or evaluate bodies.
+## Generic capabilities
 
-Arguments without a static hint are checked once in source order. The
-checker retains their points and coercions. Skipped blocks can supply a
-single primary without reviving runtime reach. More complex skipped
-structures with no other evidence remain B001. All 25 generic tests and
-Clippy pass. Both profiles preserve ordered effects, last-use reborrows,
-P006 before and after an inferred input and E212 for conflicting blocks.
-
-The catalog requires E210 for `unconstrained_callable`. Three constrained
-callable cases still have B001 blockers. Direct file exports execute.
-An exported alias requires a signature (E214). A template cannot become a
-function pointer via an annotation (E207). The 22 export and 25 generic
-tests, two native cases in both profiles and Clippy pass.
-Generic parameter and field links now use the checked declaration. All
-33 documentation library tests, 13 native tests and Clippy pass. The
-rendered page retains `value<T>` beside integer and boolean calls.
-Both profiles diagnose an attempt to link a body-local name with E802.
-Structural type arguments use isolated lookup with no computed type or
-capacity evaluation. Three hint tests, 203 type-value tests and Clippy
-pass. Both profiles infer the correct width for a nested type argument.
-Inline lookup tracks template declarations and direct arguments that
-determine a numeric result. All 14 scalar record tests, 26 generic tests
-and Clippy pass. Nine width probes execute correctly in both profiles.
-Type arguments and the specialized signature share one construction
-budget on first use and cache hits. Four instance tests and Clippy pass.
-Both profiles accept twelve nested pair levels and report E220 at the
-call for thirteen. The 616-case catalog, reference inventory and local
-links validate. All fourteen new direct function cases pass in both
-profiles including inline widths, borrows, module exports and P006.
-The [direct call example](docs/COMPUTED_TYPES.md#direct-generic-functions)
-prints `255` and `-1` in both profiles. Local links pass.
+Qualify `memory.Copy`, `tasks.Send` and `tasks.Sync` for structural
+aliases and direct functions. Resolve every requirement lexically before
+specialization. Reject absent evidence with E210, including erased
+arguments, and preserve ordinary borrow rules. This covers capability
+checks only. Source task execution and callable constraints remain open.
 
 ## Next steps
 
-1. Run the complete repository gate and review the remaining B001 cases.
-2. Review per-binder capability syntax and lexical lookup in the type
-   contract. Keep constrained aliases and functions explicit until checked.
+1. Retain per-binder requirements in the AST and import walk. Exercise
+   nested function signatures, source spans and malformed conjunctions.
+2. Add foundation and type-namespace identities, including aliases,
+   lexical shadowing and explicit rejection of runtime storage.
+3. Derive capabilities for concrete and symbolic data. Check constrained
+   alias applications, including nested and erased arguments.
+4. Enforce function requirements before cache lookup. Exercise copying,
+   field and dereference reads, and exclusive reference counterexamples.
+5. Check symbolic signatures, add required source and native cases,
+   regenerate coverage and run the repository gate.
 
 ## Validation
 
-The structural alias gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,145 library tests, 932 native tests and 86 Python tests. The
-catalog validates 602 fixtures and 37 reference records. In debug and release,
-586 required cases passed with 16 pinned gaps and zero failures. The integer
+The direct generic function gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
+It passed 4,168 library tests, 935 native tests and 86 Python tests. The
+catalog validates 616 fixtures and 37 reference records. In debug and release,
+601 required cases passed with 15 pinned gaps and zero failures. The integer
 guard proof queries are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
 unary scalar analysis, binary bitwise analysis, direct and projected checked
 integer arithmetic, inline primary width inference, bit calls in list
 capacities, integer shifts, type constructors, direct helper effect
-diagnostics, helper control scopes and structural aliases await human review.
+diagnostics, helper control scopes, structural aliases and direct generic
+functions await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation

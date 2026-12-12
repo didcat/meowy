@@ -4,8 +4,8 @@
 
 ## Active work
 
-The compiler is adding direct generic functions, declaration checks and
-specialization for explicit and inferred type arguments.
+The compiler is checking per-parameter `memory.Copy`, `tasks.Send` and
+`tasks.Sync` constraints on generic aliases and functions.
 [Compiler handoff](compiler/STATUS.md#next-steps)
 
 The target is at least 80% of the full v0.0.1 scope, including libraries,
@@ -24,22 +24,23 @@ release gates and human review remain open.
 
 | Area | Current state and outstanding work |
 | --- | --- |
-| Compiler | The bootstrap builds native Linux x86-64 programs. Type constructors produce unions and bounded lists. Structural generic aliases support multiple parameters, nesting and explicit exports. Scalar checks cover storage, projections, guards, integer arithmetic and inline literal widths. Executable proof queries and transitive proof-dependency checks remain open. |
+| Compiler | The bootstrap builds native Linux x86-64 programs. Type constructors produce unions and bounded lists. Structural aliases and direct generic functions support multiple parameters and file exports. Direct calls accept explicit or inferred types. Scalar checks cover storage, projections, guards, integer arithmetic and inline literal widths. Executable proof queries and transitive proof-dependency checks remain open. |
 | Documentation tools | Checked links, signatures, examples and file graphs are supported. Multi-file documentation commands and indexes remain open. |
 | Editors | Vim and Neovim cover numeric names, explicit ascriptions, dispatch receivers and task-group syntax. Task-group execution is pending. |
 | Standard library | Bitwise logic, checked shifts and the numeric, boolean and null forms of `core.literal` execute. Proof queries and Net/HTTP need further compiler and library work. |
 | Runtime and release | Runtime checks cover cleanup, contexts and scheduling. Deferred-action lowering, minimum-platform testing and distribution qualification remain open. |
 
-The full v0.0.1 release and human acceptance of the scalar analysis remain open.
+The full v0.0.1 release and human acceptance of scalar analysis and generic
+functions remain open.
 The [implementation plan](COMPILER.md) and [language reference index](docs/README.md)
 define the remaining scope.
 
 ## Verification
 
-`make test LOG_DIR=build/verification-structural-generics` passed all
-14 groups on LLVM 23.1.7. It passed 4,145 library tests, 932 native tests and 86
+`make test LOG_DIR=build/verification-direct-generic-functions` passed all
+14 groups on LLVM 23.1.7. It passed 4,168 library tests, 935 native tests and 86
 Python tests.
 The runtime passed 100 regular cases plus subprocess probes in each of debug,
-release and sanitizer builds. In debug and release, 586 required conformance
-cases passed, 16 pinned gaps remained and zero failed. Two gaps track integer
+release and sanitizer builds. In debug and release, 601 required conformance
+cases passed, 15 pinned gaps remained and zero failed. Two gaps track integer
 guard proof queries.
