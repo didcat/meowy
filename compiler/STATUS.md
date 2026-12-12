@@ -295,12 +295,15 @@ module ordering, nonzero application status and panic behavior.
 The full 635-case catalog passes in both profiles with 623 required
 cases, twelve exact B001 gaps and no failures. The new source cases
 cover invalid entry primaries and completed mixed module results.
+Materialized UTF-8 bytes share the required evaluation counters.
+Six budget, 204 type-value and 37 query tests and Clippy pass, including
+the exact byte limit, atomic failure and active helper spans.
 
 ## Next steps
 
-1. Extend the shared required-evaluation budget for materialized text,
-   then evaluate immutable manifest records and scalar values. Check
-   schema names, types, supported build policy and disallowed effects.
+1. Evaluate immutable manifest records and scalar values with source
+   spans and shared budgets. Validate configuration names, types,
+   supported build policy and disallowed effects.
 2. Discover the nearest manifest, apply CLI overrides and choose the
    default output under the project. Preserve standalone operation and
    protect all inputs including hard links.

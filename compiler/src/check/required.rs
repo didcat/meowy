@@ -5,6 +5,7 @@ pub(crate) const MAX_STEPS: usize = 1_000_000;
 pub(crate) const MAX_CALLS: usize = 256;
 pub(crate) const MAX_TYPES: usize = 65_536;
 pub(crate) const MAX_SLOTS: usize = 1_048_576;
+pub(crate) const MAX_TEXT: usize = 16_777_216;
 
 #[derive(Default)]
 pub(crate) struct Budget {
@@ -12,6 +13,7 @@ pub(crate) struct Budget {
     pub(crate) steps: usize,
     pub(crate) types: usize,
     pub(crate) slots: usize,
+    pub(crate) text: usize,
     pub(super) calls: Vec<Span>,
     pub(super) failure: Option<Diagnostic>,
 }
@@ -27,6 +29,16 @@ impl Budget {
         types: usize,
         slots: usize,
     ) -> Result<(), Diagnostic> {
+        self.materialize(steps, types, slots, 0)
+    }
+
+    pub(crate) fn materialize(
+        &mut self,
+        steps: usize,
+        types: usize,
+        slots: usize,
+        text: usize,
+    ) -> Result<(), Diagnostic> {
         if let Some(error) = &self.failure {
             return Err(error.clone());
         }
@@ -34,6 +46,7 @@ impl Budget {
             self.steps.checked_add(steps),
             self.types.checked_add(types),
             self.slots.checked_add(slots),
+            self.text.checked_add(text),
         ];
         for (value, limit, name) in [
             (
@@ -44,6 +57,7 @@ impl Budget {
             (next[0], MAX_STEPS, "evaluation steps"),
             (next[1], MAX_TYPES, "constructed type nodes"),
             (next[2], MAX_SLOTS, "constructed aggregate slots"),
+            (next[3], MAX_TEXT, "materialized text bytes"),
         ] {
             if value.is_none_or(|value| value > limit) {
                 let stack = if self.calls.is_empty() {
@@ -69,6 +83,7 @@ impl Budget {
         self.steps = next[0].unwrap();
         self.types = next[1].unwrap();
         self.slots = next[2].unwrap();
+        self.text = next[3].unwrap();
         Ok(())
     }
 }
@@ -76,6 +91,42 @@ impl Budget {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    pub(crate) fn text_budget_counts_bytes_and_rejects_combined_charges_atomically() {
+        let root = Span::new(40, 70);
+        let call = Span::new(51, 54);
+        let mut budget = Budget {
+            root,
+            calls: vec![call],
+            ..Budget::default()
+        };
+        let text = "é🐈";
+        budget.materialize(2, 0, 1, MAX_TEXT - text.len()).unwrap();
+        budget.materialize(1, 1, 1, text.len()).unwrap();
+        assert_eq!(budget.text, 16_777_216);
+        let error = budget.materialize(1, 2, 3, 1).unwrap_err();
+        assert_eq!((error.code, error.span), ("E220", root));
+        assert!(
+            error
+                .message
+                .contains("materialized text bytes limit 16777216")
+        );
+        assert!(error.message.contains("51..54"));
+        assert_eq!(
+            (budget.steps, budget.types, budget.slots, budget.text),
+            (3, 1, 2, MAX_TEXT)
+        );
+        assert_eq!(budget.charge(0, 0).unwrap_err().message, error.message);
+
+        let mut fresh = Budget::default();
+        fresh.materialize(0, 0, 0, 1).unwrap();
+        assert_eq!(
+            fresh.materialize(0, 0, 0, usize::MAX).unwrap_err().code,
+            "E220"
+        );
+        assert_eq!(fresh.text, 1);
+    }
 
     #[test]
     pub(crate) fn logical_budget_limits_preserve_root_and_first_failure() {
