@@ -190,6 +190,7 @@ impl Checker {
             *id
         } else {
             let id = self.functions.len();
+            self.forward_captures(id, &key.1, span)?;
             self.functions.push(None);
             let inputs = runtime
                 .iter()

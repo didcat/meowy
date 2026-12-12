@@ -292,14 +292,17 @@ Mutable and effectful initializers still give E211. Three capture tests,
 13 required-boolean tests, 35 native cases and Clippy pass. The imported
 pointer case and all eight export tests also pass. The survey exposed
 old integer capture expectations in checker, list and native tests.
+Generic instances forward distinct snapshots and deduplicate repeated
+arguments for the same closure. Four capture and six native generic
+tests and Clippy pass, including two closures of the same variable
+created on opposite sides of a write.
 
 ## Next steps
 
-1. Verify inferred and annotated numeric captures, including emitted
-   slots and contextual list expressions. Run the original B001 sources
-   in both profiles before promoting each group.
-2. Forward environments through callback specializations and test
-   `capturing_callable` independently before promotion.
+1. Verify integer captures and required inputs, including emitted slots.
+   Test `capturing_callable` independently before promotion.
+2. Traverse contextual list elements and verify the old B001 inputs in
+   both profiles before migrating their regressions.
 3. Add required source cases and documentation, regenerate coverage and
    run the complete repository gate.
 

@@ -1,6 +1,7 @@
-use super::{Checker, Diagnostic, Result, Value};
+use super::{Checker, Diagnostic, Result, Value, generics::Argument};
 use crate::ast::{Block, Expr, ExprKind, Span, Stmt, StmtKind};
 use crate::hir::{self, FunctionId, LocalId, PointId, Type};
+use std::collections::BTreeSet;
 
 mod discover;
 
@@ -47,6 +48,39 @@ impl Field {
 }
 
 impl Checker {
+    pub(super) fn forward_captures(
+        &mut self,
+        id: FunctionId,
+        args: &[Argument],
+        span: Span,
+    ) -> Result<()> {
+        let mut forwarded = Vec::new();
+        let mut seen = BTreeSet::new();
+        for arg in args {
+            let Argument::Callable { id: target, .. } = arg else {
+                continue;
+            };
+            let Some(fields) = self.environments.get(target) else {
+                continue;
+            };
+            for field in fields {
+                if !self.flow.spend(field.name.len() + 1) {
+                    return Err(Diagnostic::unsupported(
+                        "callback environment budget exhausted",
+                        span,
+                    ));
+                }
+                if seen.insert((field.origin, field.source)) {
+                    forwarded.push(field.clone());
+                }
+            }
+        }
+        if !forwarded.is_empty() {
+            self.environments.insert(id, forwarded);
+        }
+        Ok(())
+    }
+
     pub(super) fn capture_snapshot(
         &mut self,
         id: FunctionId,
@@ -207,6 +241,39 @@ mod tests {
         };
         checker.entry_reports(&program, tree.span).unwrap();
         crate::backend::emit_ir(&program).unwrap();
+    }
+
+    #[test]
+    pub(crate) fn repeated_callback_arguments_share_one_environment_per_specialization() {
+        let source = r#"
+c : @"core"
+both <:F : c.Call<() -> boolean>><boolean> : (a <&F>, b <&F>) {
+    a()
+    -> b()
+}
+flag := true
+read : () { -> flag }
+again : read
+flag = false
+yes : both(&read, &again)
+no : () { -> flag }
+other : both(&no, &no)
+"#;
+        let tree = crate::parser::parse(source).unwrap();
+        let mut checker = Checker::new();
+        checker.block(&tree, None, None).unwrap();
+        assert_eq!(checker.instances.len(), 2);
+        assert_eq!(checker.environments.len(), 4);
+        for (id, expected) in [(0, 0), (1, 0), (2, 2), (3, 2)] {
+            let fields = &checker.environments[&id];
+            assert_eq!(fields.len(), 1);
+            assert_eq!(fields[0].origin, expected);
+            assert_eq!(checker.functions[id].as_ref().unwrap().params.len(), 1);
+        }
+        for call in checker.invocations.values() {
+            assert_eq!(call.args.len(), 1);
+        }
+        crate::compile(source).unwrap();
     }
 
     #[test]

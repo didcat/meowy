@@ -97,6 +97,37 @@ debug.print(apply(ptr, 3))
 }
 
 #[test]
+pub(crate) fn callback_environments_preserve_distinct_creation_times_and_shared_targets() {
+    Case::new(
+        r#"
+debug : @"debug"
+c : @"core"
+<Read> : <c.Call<() -> boolean>>
+both <:A : Read & c.Pure, :B : Read & c.Pure><{ a <boolean>; b <boolean> }> : (f <&A>, g <&B>) {
+    -> a : f()
+    -> b : g()
+}
+flag := true
+first : () { -> flag }
+alias : first
+flag = false
+second : () { -> flag }
+flag = true
+pair : both(&alias, &second)
+debug.print(pair.a)
+debug.print(pair.b)
+reverse : both(&second, &first)
+debug.print(reverse.a)
+debug.print(reverse.b)
+same : both(&alias, &first)
+debug.print(same.a)
+debug.print(same.b)
+"#,
+    )
+    .runs(b"true\nfalse\nfalse\ntrue\ntrue\ntrue\n");
+}
+
+#[test]
 pub(crate) fn pure_callbacks_accept_completed_recursive_groups() {
     Case::new(
         r#"
