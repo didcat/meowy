@@ -1,0 +1,5 @@
+memory : @"memory"
+<Slot<:K, :V>> : <{ key <K>; value <V> }>
+read <:K : memory.Copy, :V><V> : (source <&Slot<K, V>>) {
+    -> source.value
+}

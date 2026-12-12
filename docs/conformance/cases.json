@@ -1403,6 +1403,46 @@
       "reference": "../reference/compile-time.md#evaluation-budgets"
     },
     {
+      "id": "generic_copy_key",
+      "phase": "run",
+      "source": "sources/generic_copy_key.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "3\n"
+      },
+      "reference": "../reference/types.md#per-parameter-constraints"
+    },
+    {
+      "id": "generic_copy_references",
+      "phase": "run",
+      "source": "sources/generic_copy_references.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "true\n7\n8\n"
+      },
+      "reference": "../reference/memory.md#copies-moves-and-borrows"
+    },
+    {
+      "id": "generic_copy_other_field",
+      "phase": "check",
+      "source": "sources/generic_copy_other_field.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E210"
+      },
+      "reference": "../reference/types.md#per-parameter-constraints"
+    },
+    {
+      "id": "generic_copy_escape",
+      "phase": "check",
+      "source": "sources/generic_copy_escape.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E303"
+      },
+      "reference": "../reference/memory.md#lifetimes"
+    },
+    {
       "id": "module_type_completion",
       "phase": "run",
       "source": "sources/modules/module_type_completion/main.mwy",

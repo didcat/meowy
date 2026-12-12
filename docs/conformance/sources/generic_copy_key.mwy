@@ -1,0 +1,17 @@
+memory : @"memory"
+tasks : @"tasks"
+<Clone> : <memory.Copy>
+
+#| A pair of [[<K>]] and [[<V>]]. |#
+<Pair<#| Key [[<Clone>]]. |# :K : Clone & tasks.Send, :V : tasks.Sync>> : <{
+    key <K>
+    value <V>
+}>
+
+#| Return [[source.key]] as [[<K>]]. |#
+-> copy_key<:K : Clone & tasks.Send, :V : tasks.Sync><K> : (source <&Pair<K, V>>) {
+    -> source.key
+}
+entry <Pair<uint8, string>> : { -> key : 3; -> value : "ok" }
+key : copy_key(&entry)
+@"debug".print(key)

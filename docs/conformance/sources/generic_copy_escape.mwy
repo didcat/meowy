@@ -1,0 +1,9 @@
+memory : @"memory"
+copy <:T : memory.Copy> : (value <&T>) { -> *value }
+
+escape : {
+    local : 7
+    view : &local
+    -> copy(&view)
+}
+@"debug".print(*escape)

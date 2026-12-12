@@ -1,0 +1,14 @@
+memory : @"memory"
+duplicate <:T : memory.Copy><{ left <T>; right <T> }> : (value <T>) {
+    -> left : value
+    -> right : value
+}
+
+copy <:T : memory.Copy> : (value <&T>) { -> *value }
+n := 7
+pair : duplicate(&n)
+debug : @"debug"
+debug.print(pair.left == &n)
+debug.print(copy(pair.right))
+n = 8
+debug.print(n)
