@@ -264,12 +264,13 @@ their declaration.
 The generated HTML preserves symbolic fields and binder names across
 different applications. The native page and facade tests pass, including
 use-site E202 and E212 spans. All six required generic alias cases pass
-in both profiles. Catalog validation covers 602 fixtures.
+in both profiles. Catalog validation covers 602 fixtures. The guide
+example prints `7` in both profiles. Coverage and local links validate.
 
 ## Next steps
 
-1. Update evidence and the compiler overview, then run `make test` across
-   the complete series.
+1. Check the generic alias guide example, generated coverage and full
+   `make test` gate. Inspect the remaining conformance blockers.
 
 ## Validation
 

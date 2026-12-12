@@ -424,6 +424,8 @@ implementation work.
   comments, escaped strings, and nested interpolation.
 - Lexical value and type namespaces, primitive type aliases, ordinary shadowing,
   and aliases of the resolved `core` and `debug` intrinsics.
+- [Structural generic aliases](docs/COMPUTED_TYPES.md#structural-generic-aliases)
+  with positional type arguments, nested applications and explicit type exports.
 - Null, booleans, signed/unsigned 8–64-bit integers, `isize`/`usize`, float32/64,
   and borrowed literal strings. Numeric operations preserve the operand types.
 - Immutable and mutable local bindings; checked integer arithmetic, comparisons,

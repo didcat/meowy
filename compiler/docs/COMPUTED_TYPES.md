@@ -48,6 +48,38 @@ decimal fallback, subject to existing required-evaluation limits.
 `core.literal(number)` bypasses both numeric-name and numeric-root member lookup;
 its literal evaluation keeps the existing logical charges and budgets.
 
+## Structural generic aliases
+
+An alias can bind several type parameters. The checker substitutes each
+argument by position and uses the resulting structural type for ordinary
+assignment, field access, predicates and type comparisons.
+
+```meowy
+<Pair<:T>> : <{ first <T>; second <T> }>
+pair <Pair<uint8>> : {
+    -> first : 3
+    -> second : 7
+}
+copy <{ second <uint8>; first <uint8> }> : pair
+@"debug".print(copy.second)
+```
+
+This prints `7`. The [nested record example](../../docs/conformance/sources/generic_alias_shapes.mwy)
+uses four parameters and a pair as one argument. A named union occupies
+one argument. Type parameters shadow outer type names within the alias.
+Other names keep their [definition scope](../../docs/conformance/sources/generic_alias_scope.mwy).
+Aliases can also appear in type constructors and [file exports](MODULES.md#exported-type-aliases).
+
+Duplicate binders report E203. The wrong argument count reports E212.
+Specialization preserves field permissions, integer widths and ordinary
+type construction limits. Documentation links can target the declaration
+and its parameters without constructing a concrete instance.
+
+The bootstrap accepts up to 64 unconstrained parameters. The supported
+bodies use names, applications, unions, records, references and bounded
+lists with literal capacities. Generic functions, constraints and arbitrary
+computed bodies remain open.
+
 ## Parameterized type constructors
 
 A local function with an explicit `core.Type` result can construct a type with
