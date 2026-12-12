@@ -142,3 +142,46 @@ pub(crate) fn every_project_input_is_protected_through_hard_links() {
         }
     }
 }
+
+#[test]
+pub(crate) fn an_import_of_the_selected_application_entry_has_its_own_diagnostic() {
+    let case = Case::new(r#"m:@"./dep.mwy""#);
+    let dep = case.path.join("dep.mwy");
+    let manifest = case.path.join("mod.mwy");
+    fs::write(&manifest, r#"->build:{->entry:"main.mwy"}"#).unwrap();
+    fs::write(&dep, "#é#\nentry:@\"./main.mwy\"").unwrap();
+    for profile in ["debug", "release"] {
+        let error = rejects(&case.path, &["run", "--profile", profile], "E506", &dep);
+        assert!(
+            error.contains("main.mwy") && error.contains("\"start\":11"),
+            "{error}"
+        );
+    }
+    rejects(
+        &case.path,
+        &["check", "main.mwy", "--standalone"],
+        "E502",
+        &dep,
+    );
+    fs::write(&dep, "->n:1").unwrap();
+    fs::write(case.path.join("other.mwy"), r#"m:@"./main.mwy""#).unwrap();
+    assert!(
+        command(&case.path, &["check", "other.mwy"])
+            .status
+            .success()
+    );
+    fs::write(&dep, r#"m:@"./other.mwy""#).unwrap();
+    rejects(&case.path, &["check", "other.mwy"], "E506", &dep);
+    fs::write(&dep, r#"m:@"./dep.mwy""#).unwrap();
+    rejects(&case.path, &["check"], "E502", &dep);
+    assert!(!case.path.join("build").exists());
+}
+
+#[cfg(unix)]
+#[test]
+pub(crate) fn canonical_entry_cannot_import_itself_under_another_spelling() {
+    let case = Case::new(r#"entry:@"./alternate.mwy""#);
+    fs::write(case.path.join("mod.mwy"), "").unwrap();
+    std::os::unix::fs::symlink("main.mwy", case.path.join("alternate.mwy")).unwrap();
+    rejects(&case.path, &["check", "main.mwy"], "E506", &case.source);
+}

@@ -68,7 +68,15 @@ impl Graph {
                 Span::default(),
             )],
         })?;
-        load::Loader::new(&entry).load(&entry, source)
+        load::Loader::new(&entry, None).load(&entry, source)
+    }
+
+    pub(crate) fn project(
+        entry: &Path,
+        source: &str,
+        manifest: &crate::project::Manifest,
+    ) -> Result<Self, Failure> {
+        load::Loader::new(entry, Some(manifest)).load(entry, source)
     }
 
     pub(crate) fn file(&self, span: Span) -> &File {

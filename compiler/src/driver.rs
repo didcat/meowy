@@ -260,7 +260,11 @@ pub(crate) fn execute(mut options: Options) -> i32 {
     if matches!(opts.action, Action::DocCheck | Action::DocBuild) {
         return crate::documentation::execute(opts, source, &entry);
     }
-    let graph = match crate::modules::Graph::load(&entry, source) {
+    let graph = match &project {
+        Some(input) => crate::modules::Graph::project(&entry, source, input),
+        None => crate::modules::Graph::load(&entry, source),
+    };
+    let graph = match graph {
         Ok(graph) => graph,
         Err(failure) => {
             for error in &failure.errors {

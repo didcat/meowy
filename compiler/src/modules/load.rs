@@ -1,11 +1,13 @@
 use super::{Failure, File, Graph, MAX_BYTES, MAX_DEPTH, MAX_EDGES, MAX_FILES, MAX_SOURCE};
 use crate::ast::Span;
 use crate::diagnostic::Diagnostic;
+use crate::project::Manifest;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub(crate) struct Loader {
+pub(crate) struct Loader<'a> {
+    pub(crate) project: Option<&'a Manifest>,
     pub(crate) graph: Graph,
     pub(crate) ids: BTreeMap<PathBuf, usize>,
     pub(crate) active: Vec<usize>,
@@ -14,9 +16,10 @@ pub(crate) struct Loader {
     pub(crate) edges: usize,
 }
 
-impl Loader {
-    pub(crate) fn new(entry: &Path) -> Self {
+impl<'a> Loader<'a> {
+    pub(crate) fn new(entry: &Path, project: Option<&'a Manifest>) -> Self {
         Self {
+            project,
             graph: Graph {
                 files: Vec::new(),
                 order: Vec::new(),
@@ -79,6 +82,16 @@ impl Loader {
             }
             self.edges += 1;
             let target = self.resolve(id, &name, span)?;
+            if self.project.is_some() && target == self.graph.files[0].path {
+                return Err(self.graph.files[id].failure(Diagnostic::new(
+                    "E506",
+                    format!(
+                        "import {name:?} selects the application entry {}",
+                        target.display()
+                    ),
+                    span,
+                )));
+            }
             let target_id = if let Some(target_id) = self.ids.get(&target).copied() {
                 if self.active.contains(&target_id) {
                     let mut chain = self
