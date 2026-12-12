@@ -1,6 +1,7 @@
 use super::{Constant, Fields, Kind, Node, Result, invalid};
 
-pub(super) fn validate(fields: &Fields, scoped: bool) -> Result<()> {
+pub(super) fn validate(fields: &Fields, parent: Option<&Fields>) -> Result<()> {
+    let scoped = parent.is_some();
     for (name, value) in fields {
         let path = format!("gatostyle.{name}");
         match name.as_str() {
@@ -11,17 +12,21 @@ pub(super) fn validate(fields: &Fields, scoped: bool) -> Result<()> {
             "format" => layout(value.fields(&path)?)?,
             "rules" => super::rules::validate(value.fields(&path)?)?,
             "custom" => {
-                value.fields(&path)?;
+                let base = parent
+                    .and_then(|root| root.get("custom"))
+                    .map(|v| v.fields(&path))
+                    .transpose()?;
+                super::custom::validate(value.fields(&path)?, base)?;
             }
             "exclude" if !scoped => paths(value, &path)?,
             "paths" if scoped => paths(value, "gatostyle.overrides.paths")?,
             "overrides" if !scoped => {
                 for item in value.list(&path)? {
-                    let fields = item.fields(&path)?;
-                    if !fields.contains_key("paths") {
+                    let options = item.fields(&path)?;
+                    if !options.contains_key("paths") {
                         return Err(invalid("missing gatostyle.overrides.paths", item.span));
                     }
-                    validate(fields, true)?;
+                    validate(options, Some(fields))?;
                 }
             }
             _ => return Err(invalid(format!("unexpected field {path}"), value.span)),

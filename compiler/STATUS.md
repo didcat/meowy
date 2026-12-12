@@ -284,43 +284,28 @@ parser, required budgets, source spans, canonical imports and safe
 output replacement. Check-only commands must never run initialization.
 Remote selection, lock verification and deployment policy remain
 separate requirements of the same roadmap milestone.
-Single-file int32 primaries now reach the process status through a
-separate output slot on normal completion. The five panic outcome
-tests, seven native CLI tests and Clippy pass, including negative
-status, truncation, mixed records and later panics in both profiles.
-The CLI checks the application primary for E506 and retrieves the
-final module binding after initialization. All 4,203 library and 948
-native tests and Clippy pass. Both profiles preserve entry spans,
-module ordering, nonzero application status and panic behavior.
-The full 635-case catalog passes in both profiles with 623 required
-cases, twelve exact B001 gaps and no failures. The new source cases
-cover invalid entry primaries and completed mixed module results.
-Materialized UTF-8 bytes share the required evaluation counters.
-Six budget, 204 type-value and 37 query tests and Clippy pass, including
-the exact byte limit, atomic failure and active helper spans.
-Entry and module reads now use one bounded UTF-8 reader. Nearest
-manifest lookup retains broken links for diagnosis. All 37 module,
-nine native CLI and 21 file graph tests and Clippy pass.
-The manifest evaluator handles immutable scalar, list and record
-inputs and defers facade blocks. Four evaluator, eight numeric and
-nine CLI tests and Clippy pass. Both profiles report E505 for unknown
-root fields and aliased debug I/O at the manifest, with no application
-output. Valid projects still stop at B001 pending schema and selection.
-The standalone conformance runner cannot yet exercise project policy.
-Build schema validation covers the entry, profile, target, CPU,
-optimization, jobs, native paths, executor and link fields. Six
-manifest tests and Clippy pass. Toolchain compatibility still needs
-the effective root policy after overrides. All eight manifest tests
-and Clippy pass with schema 1 test and editor checks, including the
-guide sample. Canonical symlink checks belong to the filesystem loader.
-Twelve manifest tests and Clippy pass with gatostyle presets, layout
-and path overrides, including all 13 built-in rule option schemas.
-Callee selector syntax is checked. Symbol resolution needs the graph.
+The CLI checks the entry primary for E506 and preserves int32 status
+on normal completion, including the final module binding. Both
+profiles preserve source spans, module order and panic behavior.
+The last full Rust run passed 4,203 library and 948 native tests.
+The 635-case standalone catalog passed with 623 required, twelve
+pinned B001 gaps and no failures per profile. Project commands need
+separate native coverage.
+
+The driver and loader share bounded UTF-8 reads and nearest manifest
+discovery. Immutable configuration records, lists and scalars use
+lexical lookup and charge copies to the shared required budgets.
+Facades are deferred. Fourteen manifest tests and Clippy pass with
+build, test, editor and gatostyle settings, including nested selectors,
+overrides and the guide sample. Both profiles report unknown fields
+and aliased debug I/O at the manifest with no application output.
+Valid projects still stop at B001. Selector identity resolution needs
+the graph. Manifest helpers and general evaluation remain open.
 
 ## Next steps
 
-1. Validate custom selectors and partial overrides, testing nested
-   combinators and E505 at the invalid option.
+1. Load a shared manifest snapshot in `project`. Check symlink
+   confinement for test, editor and style paths with filesystem tests.
 2. Discover the nearest manifest, apply CLI overrides and choose the
    default output under the project. Preserve standalone operation and
    protect all inputs including hard links.

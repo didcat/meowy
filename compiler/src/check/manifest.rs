@@ -1,3 +1,4 @@
+mod custom;
 mod policy;
 mod rules;
 mod style;
@@ -78,7 +79,7 @@ pub(crate) fn evaluate(block: &Block) -> Result<Fields> {
             "export" => {}
             "build" => policy::build(value.fields(name)?)?,
             "test" | "lsp" => tools::validate(name, value)?,
-            "gatostyle" => style::validate(value.fields(name)?, false)?,
+            "gatostyle" => style::validate(value.fields(name)?, None)?,
             _ => {
                 value.fields(name)?;
             }
