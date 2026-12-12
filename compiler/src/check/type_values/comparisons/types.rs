@@ -53,6 +53,13 @@ impl Checker {
                 Ok(true)
             }
             ExprKind::TypeValue(_) | ExprKind::TypeQuery(_) => Ok(true),
+            ExprKind::Call { callee, args } => {
+                let Some(helper) = self.helper_callee(callee) else {
+                    return Ok(false);
+                };
+                self.helper_form(&helper, args, expr.span, depth + 1, count)?;
+                Ok(true)
+            }
             ExprKind::Group(value) => self.type_operand_form(value, depth + 1, count),
             ExprKind::Name(_) | ExprKind::Field { .. } => {
                 let number = self.numeric_receiver(expr)?;

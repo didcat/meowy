@@ -1,25 +1,90 @@
-use crate::ast::{Expr, Span};
+use crate::ast::{Expr, ExprKind, Span};
 use crate::check::{Checker, Result, Scope, Spec, Value, helpers::Helper};
 use crate::hir::Type;
+use std::sync::Arc;
+
+impl Helper {
+    pub(self) fn check_arity(&self, args: &[Expr], span: Span) -> Result<()> {
+        if args.len() != self.params.len() {
+            return Err(Checker::error(
+                "E212",
+                format!(
+                    "type helper argument count mismatch, expected {}, found {}",
+                    self.params.len(),
+                    args.len()
+                ),
+                span,
+            ));
+        }
+        Ok(())
+    }
+}
 
 impl Checker {
+    pub(in crate::check) fn helper_callee(&self, mut callee: &Expr) -> Option<Arc<Helper>> {
+        while let ExprKind::Group(inner) = &callee.kind {
+            callee = inner;
+        }
+        let name = self.value_name(callee)?;
+        let Value::Helper(helper) = self.value(name, callee.span).ok()? else {
+            return None;
+        };
+        Some(helper)
+    }
+
+    pub(super) fn helper_form(
+        &mut self,
+        helper: &Helper,
+        args: &[Expr],
+        span: Span,
+        depth: usize,
+        count: &mut usize,
+    ) -> Result<()> {
+        helper.check_arity(args, span)?;
+        for ((_, param), arg) in helper.params.iter().zip(args) {
+            let mut form = arg;
+            let mut level = depth;
+            while let ExprKind::Group(inner) = &form.kind {
+                self.form_work(form, level, count)?;
+                level += 1;
+                form = inner;
+            }
+            if let ExprKind::Block(block) = &form.kind {
+                self.form_work(form, level, count)?;
+                self.required_block_form(block, "type helper argument", level, count)?;
+                continue;
+            }
+            let meta = self.type_operand_form(form, level, count)?;
+            if meta != matches!(param, Spec::Meta) {
+                return Err(Self::error(
+                    "E212",
+                    "type helper argument kind mismatch",
+                    arg.span,
+                ));
+            }
+            if let Spec::Data(ty) = param
+                && self
+                    .block_integer_form(form, Some(ty), level, count)?
+                    .as_ref()
+                    .is_some_and(|actual| actual != ty)
+            {
+                return Err(Self::error(
+                    "E212",
+                    format!("expected argument of type {ty:?}"),
+                    arg.span,
+                ));
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn helper_call(
         &mut self,
         helper: &Helper,
         args: &[Expr],
         span: Span,
     ) -> Result<Type> {
-        if args.len() != helper.params.len() {
-            return Err(Self::error(
-                "E212",
-                format!(
-                    "type helper requires {} arguments, found {}",
-                    helper.params.len(),
-                    args.len()
-                ),
-                span,
-            ));
-        }
+        helper.check_arity(args, span)?;
 
         let mut scope = Scope::default();
         for ((name, spec), arg) in helper.params.iter().zip(args) {
@@ -44,7 +109,7 @@ impl Checker {
                     {
                         return Err(Self::error(
                             "E212",
-                            format!("expected a {ty:?} argument"),
+                            format!("expected argument of type {ty:?}"),
                             arg.span,
                         ));
                     }
@@ -95,6 +160,43 @@ mod tests {
         let program = crate::compile(&format!("{BOUNDED};<T>:bounded(<int32>,2)")).unwrap();
         assert!(program.body.stmts.is_empty());
         assert!(program.functions.is_empty() && program.locals.is_empty());
+    }
+
+    #[test]
+    pub(crate) fn helper_results_enter_bindings_and_type_operations_without_runtime_calls() {
+        for body in [
+            "kind:bounded(<uint8>,3);copy:kind;v<(copy)>:[1,2,3]",
+            "alias:bounded;kind:((alias)(<int8>,1));v<(kind)>:[7]",
+            "<T>:{ok:bounded(<uint8>,3)==<uint8[3]>;|ok|-><int8>};x<T>:7",
+            "<T>:{ok:bounded(<int8>,{->1})!=bounded(<int8>,2);|ok|-><int8>};x<T>:7",
+            "maybe<Type>:(t<Type>){-><(t)><null>};<T>:maybe(<int8>)!<null>;x<T>:7",
+            "<T>:{ok:true||(bounded(<Missing>,1/0)==<int32>);|ok|-><uint8>};x<T>:7",
+            "{bounded<int32>:(n<int32>){->n};x:bounded(7);v<int32>:x}",
+        ] {
+            accepts(&format!("{BOUNDED};{body}"));
+        }
+        let program = crate::compile(&format!("{BOUNDED};kind:bounded(<int32>,2)")).unwrap();
+        assert!(
+            program.functions.is_empty()
+                && program.locals.is_empty()
+                && program.body.stmts.is_empty()
+        );
+
+        for (body, code) in [
+            (
+                "<T>:{ok:false&&(bounded(<int8>)==<int32>);-><int32>}",
+                "E212",
+            ),
+            ("<T>:{ok:bounded(<int8>,1/0)==<int32>;-><int32>}", "E107"),
+            ("<T>:{ok:bounded(<int8>,1)==3;-><int32>}", "E222"),
+            (
+                "<T>:{ok:false&&(bounded(<int8>,missing)==<int32>);-><int32>}",
+                "E201",
+            ),
+            ("f:(k<usize>){kind:bounded(<int8>,k)}", "E211"),
+        ] {
+            rejects(&format!("{BOUNDED};{body}"), code);
+        }
     }
 
     #[test]

@@ -231,13 +231,14 @@ arguments in source order and evaluate the constructor in its definition
 scope. Three helper call tests, five budget tests and Clippy pass.
 `type_helper` and `runtime_extent` pass before and after promotion in both
 profiles. The zero-argument fixtures retain their signature blocker.
+Inferred bindings now recognize helper callees without executing the
+call during lookup. Type comparisons and subtraction validate argument
+forms separately from evaluation. All 200 computed type tests and Clippy
+pass, including grouped calls, aliases and skipped checks.
 
 ## Next steps
 
-1. Route inferred bindings through required evaluation in `check/names.rs`
-   and recognize helper results in type comparison and subtraction forms.
-   Recheck the current E212 and E222 failures and skipped evaluation.
-2. Cover computed bindings, nested uses and diagnostics with required source
+1. Cover computed bindings, nested uses and diagnostics with required source
    cases. Update the computed type guide, regenerate coverage and run the gate.
 
 ## Validation

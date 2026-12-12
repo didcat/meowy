@@ -380,6 +380,11 @@ impl Checker {
         while let ExprKind::Group(value) = &form.kind {
             form = value;
         }
+        if let ExprKind::Call { callee, .. } = &form.kind
+            && self.helper_callee(callee).is_some()
+        {
+            return self.type_value(expr).map(|ty| Some(Value::Type(ty)));
+        }
         if let ExprKind::TypeValue(ty) = &form.kind {
             let charge = !super::type_values::transparent_type(form);
             return self.construction_root(expr.span, |checker| {

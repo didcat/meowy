@@ -132,7 +132,7 @@ impl Checker {
             }
             ExprKind::Block(block) => self.type_block(block),
             ExprKind::Call { callee, args } => {
-                let Some(Value::Helper(helper)) = self.hint_symbol(callee) else {
+                let Some(helper) = self.helper_callee(callee) else {
                     return Err(self.type_unavailable(expr)?);
                 };
                 self.helper_call(&helper, args, expr.span)
@@ -294,9 +294,7 @@ impl Checker {
         let scalar = match &form.kind {
             ExprKind::Binary { op, .. } if op == "!" => false,
             ExprKind::Int(_) | ExprKind::Unary { .. } | ExprKind::Binary { .. } => true,
-            ExprKind::Call { callee, .. } => {
-                !matches!(self.hint_symbol(callee), Some(Value::Helper(_)))
-            }
+            ExprKind::Call { callee, .. } => self.helper_callee(callee).is_none(),
             ExprKind::Name(name) => match self.required_value(name, form.span)? {
                 Value::Static { .. } | Value::Local { .. } | Value::Constant(_) => true,
                 Value::FileModule { ty, .. } => {
