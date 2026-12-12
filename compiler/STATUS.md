@@ -288,14 +288,16 @@ for Copy. Both profiles execute `copy`, four-parameter `copy_key` and
 repeated exclusive scalar reads. Live and expired borrows retain E302
 and E303. Exclusive arguments with aggregate results remain B001.
 Four symbolic body tests, three native function tests and Clippy pass.
-Generated API pages omit the constraints on aliases and functions.
+The generated API page retains declared capability spellings in the
+template and its binder sections. The 33 documentation and 35 generic
+library tests, 12 native documentation tests and Clippy pass.
 
 ## Next steps
 
-1. Retain declared constraints in `documentation/generics.rs`, including
-   alias spellings and binder sections. Inspect rendered signatures.
-2. Add source and native capability cases, regenerate coverage, document
-   the supported subset and run the repository gate.
+1. Require source cases for Copy, Send and Sync. Verify exact results
+   in both profiles and regenerate the evidence inventory.
+2. Document the subset in `docs/COMPUTED_TYPES.md`, check the example
+   and run the complete repository gate.
 
 ## Validation
 

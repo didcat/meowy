@@ -16,6 +16,49 @@ pub fn doc(case: &Case, action: &str, args: &[&str]) -> Output {
 pub const SOURCE: &str = "#!| An API for [[add]]. |!#\n#||\nAdds [[left]] and [[right]].\n```meowy run\nd:@\"debug\";d.print(5)\n```\n```output\n5\n```\n||#\nadd<int32>:(#| Left. |#left<int32>,#| Right. |#right<int32>){->left+right}";
 
 #[test]
+pub(crate) fn checked_template_signatures_retain_each_binders_constraints() {
+    let case = Case::new(
+        r#"
+memory : @"memory"
+tasks : @"tasks"
+<Clone> : <memory.Copy>
+
+#| A pair of [[<K>]] and [[<V>]]. |#
+<Pair<#| Key [[<Clone>]]. |# :K : Clone & tasks.Send, :V : tasks.Sync>> : <{
+    key <K>
+    value <V>
+}>
+
+#| Return [[source.key]] as [[<K>]]. |#
+-> copy_key<:K : Clone & tasks.Send, :V : tasks.Sync><K> : (source <&Pair<K, V>>) {
+    -> source.key
+}
+entry <Pair<uint8, string>> : { -> key : 3; -> value : "ok" }
+key : copy_key(&entry)
+"#,
+    );
+    let path = case.path.join("site");
+    let result = doc(&case, "build", &["--output", path.to_str().unwrap()]);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let page = fs::read_to_string(path.join("index.html")).unwrap();
+    for signature in [
+        "&lt;Pair&lt;:K : Clone &amp; tasks.Send, :V : tasks.Sync&gt;&gt;",
+        "copy_key&lt;:K : Clone &amp; tasks.Send, :V : tasks.Sync&gt;&lt;K&gt;",
+        "source &lt;&amp;Pair&lt;K, V&gt;&gt;",
+        "Key <a href=\"#s3\">&lt;Clone&gt;</a>",
+    ] {
+        assert!(page.contains(signature), "{signature}");
+    }
+    for binder in [":K : Clone &amp; tasks.Send", ":V : tasks.Sync"] {
+        assert_eq!(page.matches(&format!("<code>{binder}</code>")).count(), 2);
+    }
+}
+
+#[test]
 pub(crate) fn generic_function_pages_preserve_checked_parameters_and_result_alternatives() {
     let case = Case::new(
         r#"

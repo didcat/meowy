@@ -73,7 +73,21 @@ impl Function {
         let binders = self
             .binders
             .iter()
-            .map(|binder| format!(":{}", binder.name))
+            .zip(&self.signature.bounds)
+            .map(|(binder, bounds)| {
+                let mut name = format!(":{}", binder.name);
+                if !bounds.is_empty() {
+                    name.push_str(" : ");
+                    name.push_str(
+                        &bounds
+                            .iter()
+                            .map(|bound| bound.name())
+                            .collect::<Vec<_>>()
+                            .join(" & "),
+                    );
+                }
+                name
+            })
             .collect::<Vec<_>>();
         let params = self
             .signature

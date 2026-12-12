@@ -84,7 +84,11 @@ pub(crate) fn page(model: &Model, name: &str) -> String {
         let signature = match entry.kind {
             Kind::Module => entry.name.clone(),
             Kind::Generic => entry.signature.clone(),
-            Kind::Binder => format!(":{}", entry.name),
+            Kind::Binder => entry
+                .type_at
+                .and_then(|at| model.types.get(&at))
+                .cloned()
+                .unwrap_or_else(|| format!(":{}", entry.name)),
             Kind::Function if entry.signature.starts_with("<:") => {
                 format!("{}{}", entry.name, entry.signature)
             }

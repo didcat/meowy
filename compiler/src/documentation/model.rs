@@ -214,6 +214,7 @@ impl Model {
         parsed: &Parsed,
         params: &[Binder],
         id: usize,
+        depth: usize,
     ) -> Result<()> {
         let stage = self.entries[id].stage;
         let public = self.entries[id].public;
@@ -229,15 +230,18 @@ impl Model {
             if source.slice(*colon) != ":" {
                 return Err(Self::budget(param.span));
             }
-            self.add(
+            let binder = self.add(
                 &param.name,
                 Kind::Binder,
                 Span::new(colon.start, param.span.end),
                 stage,
                 Some(id),
                 public,
-                None,
+                Some(param.span.start),
             )?;
+            for constraint in &param.constraints {
+                self.walk_type(source, parsed, constraint, binder, stage, depth + 1)?;
+            }
         }
         Ok(())
     }
@@ -275,7 +279,7 @@ impl Model {
                     ty.as_ref().map(|ty| ty.span.start),
                 )?;
                 if let StmtKind::GenericFunction { binders, .. } = &stmt.kind {
-                    self.walk_binders(source, parsed, binders, id)?;
+                    self.walk_binders(source, parsed, binders, id, depth)?;
                 }
                 if let Some(ty) = ty {
                     self.walk_type(source, parsed, ty, id, stage, depth + 1)?;
@@ -290,7 +294,7 @@ impl Model {
                 };
                 let id = self.add(name, kind, stmt.span, stage, parent, public, None)?;
                 if let StmtKind::TypeAlias { params, .. } = &stmt.kind {
-                    self.walk_binders(source, parsed, params, id)?;
+                    self.walk_binders(source, parsed, params, id, depth)?;
                 }
                 self.walk_type(source, parsed, ty, id, stage, depth + 1)?;
             }
