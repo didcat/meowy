@@ -1,5 +1,7 @@
 mod tree;
 
+use super::selection::Revision;
+
 use crate::artifact::lock::Package;
 use crate::ast::Span;
 use crate::check::Result;
@@ -63,8 +65,8 @@ pub(super) fn command() -> Result<Command> {
     Ok(command)
 }
 
-pub(super) fn manifest(package: &Package, span: Span) -> Result<super::Manifest> {
-    let input = load(package, span)?;
+pub(super) fn manifest(revision: &Revision, span: Span) -> Result<super::Manifest> {
+    let (input, package) = load(revision, span)?;
     let path = input.path.join("mod.mwy");
     if !path.is_file() {
         return Err(Diagnostic::new(
@@ -95,7 +97,7 @@ pub(super) fn manifest(package: &Package, span: Span) -> Result<super::Manifest>
             span,
         )
     })?;
-    if manifest.remote_package().as_ref() != Some(package) {
+    if manifest.remote_package().as_ref() != Some(&package) {
         return Err(Diagnostic::new(
             "E503",
             "verified package ID differs from the lock",
@@ -105,29 +107,27 @@ pub(super) fn manifest(package: &Package, span: Span) -> Result<super::Manifest>
     Ok(manifest)
 }
 
-pub(super) fn load(package: &Package, span: Span) -> Result<Scratch> {
-    let result = repository(&package.source)
-        .and_then(|path| Objects::read(&path, |git| tree::Tree::read(git, &package.revision)));
+pub(super) fn load(revision: &Revision, span: Span) -> Result<(Scratch, Package)> {
+    let result = repository(&revision.source)
+        .and_then(|path| Objects::read(&path, |git| tree::Tree::read(git, &revision.commit)));
     let tree = result.map_err(|mut error| {
         error.span = span;
         error.message = format!(
             "{} at {}: {}",
-            package.source, package.revision, error.message
+            revision.source, revision.commit, error.message
         );
         error
     })?;
     let digest = tree.digest();
-    if digest != package.digest {
-        return Err(Diagnostic::new(
-            "E504",
-            format!(
-                "{} at {} expected {}, found {digest}",
-                package.source, package.revision, package.digest
-            ),
-            span,
-        ));
-    }
-    tree.stage()
+    revision.verify(&digest, span)?;
+    let package = Package {
+        id: revision.id(),
+        source: revision.source.clone(),
+        revision: revision.commit.clone(),
+        directory: ".".into(),
+        digest,
+    };
+    Ok((tree.stage()?, package))
 }
 
 pub(super) struct Objects {

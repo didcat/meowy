@@ -1,5 +1,5 @@
+use super::selection::Select;
 use super::{git, packages::Builder};
-use crate::artifact::lock::Lock;
 use crate::ast::Span;
 use crate::diagnostic::Diagnostic;
 use crate::modules::{Failure, MAX_DEPTH, MAX_EDGES, MAX_FILES};
@@ -9,7 +9,7 @@ impl Builder {
     pub(super) fn expand(
         &mut self,
         owner: usize,
-        lock: &Lock,
+        policy: &impl Select,
         seen: &mut BTreeSet<usize>,
     ) -> Result<(), Failure> {
         if !seen.insert(owner) {
@@ -40,7 +40,7 @@ impl Builder {
             let target = if let Some(id) = self.packages.edges[owner].get(&name) {
                 *id
             } else {
-                let id = self.locked(owner, &name, lock)?;
+                let id = self.attach(owner, &name, policy)?;
                 self.packages.edges[owner].insert(name.clone(), id);
                 id
             };
@@ -57,23 +57,23 @@ impl Builder {
                     span,
                 )));
             }
-            self.expand(target, lock, seen)?;
+            self.expand(target, policy, seen)?;
         }
         self.stack.pop();
         Ok(())
     }
 
-    pub(super) fn locked(
+    pub(super) fn attach(
         &mut self,
         owner: usize,
         name: &str,
-        lock: &Lock,
+        policy: &impl Select,
     ) -> Result<usize, Failure> {
         let manifest = &self.packages.manifests[owner];
         let remote = &manifest.imports.remotes[name];
         let origin = &self.packages.origins[owner];
-        let request = remote
-            .required(origin, name, Some(lock))
+        let revision = policy
+            .select(origin, name, remote)
             .map_err(|err| manifest.failure(err))?;
         self.edges += 1;
         if self.edges > MAX_EDGES {
@@ -82,12 +82,15 @@ impl Builder {
                 remote.span,
             )));
         }
-        if let Some(id) = self
-            .packages
-            .origins
-            .iter()
-            .position(|id| *id == request.package)
-        {
+        let key = revision.id();
+        if let Some(id) = self.packages.origins.iter().position(|id| *id == key) {
+            let existing = self.packages.manifests[id]
+                .repo
+                .as_ref()
+                .expect("remote identity");
+            revision
+                .verify(&existing.package.digest, remote.span)
+                .map_err(|err| manifest.failure(err))?;
             return Ok(id);
         }
         if self.packages.manifests.len() >= MAX_FILES || self.stack.len() >= MAX_DEPTH {
@@ -96,12 +99,7 @@ impl Builder {
                 remote.span,
             )));
         }
-        let index = lock
-            .packages
-            .binary_search_by(|p| p.id.cmp(&request.package))
-            .expect("validated remote package");
-        let input = git::manifest(&lock.packages[index], remote.span)
-            .map_err(|err| manifest.failure(err))?;
+        let input = git::manifest(&revision, remote.span).map_err(|err| manifest.failure(err))?;
         self.visit(input)
     }
 }

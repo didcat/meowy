@@ -1,5 +1,5 @@
 use super::Packages;
-use crate::artifact::lock::{Lock, Request};
+use crate::artifact::lock::{Lock, Request, validate::package_id};
 use crate::ast::Span;
 use crate::check::manifest::imports::Remote;
 use crate::diagnostic::Diagnostic;
@@ -18,6 +18,54 @@ pub(super) fn local_id(base: &Path, root: &Path) -> Option<String> {
         "local:{}",
         if text.is_empty() { "." } else { text }
     ))
+}
+
+pub(super) struct Revision {
+    pub(super) source: String,
+    pub(super) commit: String,
+    pub(super) expected: Option<String>,
+}
+
+impl Revision {
+    pub(super) fn id(&self) -> String {
+        package_id(&self.source, &self.commit, ".")
+    }
+
+    pub(super) fn verify(&self, digest: &str, span: Span) -> Result<(), Diagnostic> {
+        if let Some(expected) = &self.expected
+            && expected != digest
+        {
+            return Err(Diagnostic::new(
+                "E504",
+                format!(
+                    "{} at {} expected {}, found {digest}",
+                    self.source, self.commit, expected
+                ),
+                span,
+            ));
+        }
+        Ok(())
+    }
+}
+
+pub(super) trait Select {
+    fn select(&self, origin: &str, name: &str, remote: &Remote) -> Result<Revision, Diagnostic>;
+}
+
+impl Select for Lock {
+    fn select(&self, origin: &str, name: &str, remote: &Remote) -> Result<Revision, Diagnostic> {
+        let request = remote.required(origin, name, Some(self))?;
+        let index = self
+            .packages
+            .binary_search_by(|p| p.id.cmp(&request.package))
+            .expect("validated remote package");
+        let package = &self.packages[index];
+        Ok(Revision {
+            source: package.source.clone(),
+            commit: package.revision.clone(),
+            expected: Some(package.digest.clone()),
+        })
+    }
 }
 
 impl Lock {

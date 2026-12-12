@@ -343,6 +343,9 @@ distinct revisions, subpackage lock origins, cycles and path escapes.
 Git diagnostics and panic sites retain package IDs and member paths.
 All 54 selected unit tests, 43 native tests and Clippy pass, including
 byte-identical parser, semantic and panic diagnostics in both profiles.
+Selection is now separate from traversal. Locked selections retain
+their expected digest, including shared edges. All 16 project and
+13 native package and lock tests and Clippy pass.
 
 ## Bootstrap distribution
 
@@ -366,9 +369,9 @@ remain open.
 
 ## Next steps
 
-1. Separate selection policy from graph traversal. Keep locked
-   builds read-only. Test branch normalization, annotated tag peeling
-   and missing selector metadata in an isolated store.
+1. Derive normalized lock records from the resolved graph and
+   compare selected records on read-only builds. Cover sorted
+   output and unused records independently of the CLI writer.
 2. Implement offline `deps resolve` from the declared graph, preserving
    locked selections, pruning unused records and atomically writing
    only verified replacements. Test failures and deterministic bytes.
