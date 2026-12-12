@@ -193,21 +193,31 @@ conflicting widths.
 Bare and self-targeted emissions in a labeled inline right block supply the
 left literal width, including agreeing matcher arms. Other primary targets
 supply no width. Ordinary checking resolves labels and verifies completion.
-Formatting, all 11 scalar record tests, catalog validation and local links
-pass. All nine `inline_right_` cases pass in debug and release, including
-distinct outer and inner targets, E204 on early completion and E205 for a
-duplicate.
+Source cases cover distinct outer and inner targets, E204 on early completion
+and E205 for a duplicate. A nested block emitting to a parent still lacks a
+width hint when the parent has no direct primary.
+
+## Bit operations in list capacities
+
+`list.rs` rejects ordinary bit calls before constant evaluation. The
+`required_bits_extent` fixture is pinned at B001. Use resolved intrinsic
+identity and ordinary extent inputs, preserving widths, evaluation order,
+work limits and the restrictions on user calls and block arguments.
 
 ## Next steps
 
-1. Run `make test` and record the qualified scope and next step in the trackers.
+1. Extend `extent_form` and exercise direct and aliased calls, dispatch,
+   diagnostics and budget boundaries. Verify the unchanged fixture in both
+   profiles before removing its B001 exception and regenerating coverage.
+2. Add independent source coverage for composition and rejection paths,
+   update `docs/COMPUTED_TYPES.md` and run the repository gate.
 
 ## Validation
 
-The prior gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
-It passed 4,093 library tests, 925 native tests and 86 Python tests. The
-catalog validates 577 fixtures and 37 reference records. In debug and release,
-556 required cases passed with 21 pinned gaps and zero failures. The integer
+The full gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1.
+It passed 4,096 library tests, 925 native tests and 86 Python tests. The
+catalog validates 580 fixtures and 37 reference records. In debug and release,
+559 required cases passed with 21 pinned gaps and zero failures. The integer
 guard proof queries are blocked by their pinned B001.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,

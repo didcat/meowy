@@ -4,14 +4,27 @@
 
 ## Active work
 
-The compiler is qualifying contextual literal widths for labeled inline blocks.
+The compiler is extending required evaluation to integer bit operations in
+ordinary list capacities.
 [Compiler handoff](compiler/STATUS.md#next-steps)
+
+The target is at least 80% of the full v0.0.1 scope, including libraries,
+tools and distribution. The roadmap has no official weighting. For a stable
+progress estimate, average the completed fractions of its eight areas using
+the original milestones below. Subdividing an item earns no extra credit.
+
+| Bootstrap | Scalar and proof | Ownership | Tasks | Modules | Library | Tools | Release |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 4/5 | 17/21 | 4/7 | 1/5 | 1/4 | 2/11 | 4/8 | 0/5 |
+
+This gives 41.4% by milestone, including bounded bootstrap results. The
+release gates and human review remain open.
 
 ## Project handoff
 
 | Area | Current state and outstanding work |
 | --- | --- |
-| Compiler | The bootstrap builds native Linux x86-64 programs. Structural tests cover scalar storage, immutable record primaries, nullable call results, saved dispatch receivers, boolean equality, integer guard refinement, checked integer arithmetic and literal widths from direct and conditional inline primaries. Executable proof queries and transitive proof-dependency checks remain open. |
+| Compiler | The bootstrap builds native Linux x86-64 programs. Structural tests cover scalar storage, immutable record primaries, nullable call results, saved dispatch receivers, boolean equality, integer guard refinement, checked integer arithmetic and literal widths from direct, conditional and labeled inline primaries. Executable proof queries and transitive proof-dependency checks remain open. |
 | Documentation tools | Checked links, signatures, examples and file graphs are supported. Multi-file documentation commands and indexes remain open. |
 | Editors | Vim and Neovim cover numeric names, explicit ascriptions, dispatch receivers and task-group syntax. Task-group execution is pending. |
 | Standard library | Integer bit functions and the numeric, boolean and null forms of `core.literal` execute. Proof queries and Net/HTTP need further compiler and library work. |
@@ -23,10 +36,10 @@ define the remaining scope.
 
 ## Verification
 
-`make test LOG_DIR=build/verification-conditional-inline-primary-widths` passed all
-14 groups on LLVM 23.1.7. It passed 4,093 library tests, 925 native tests and 86
+`make test LOG_DIR=build/verification-labeled-inline-primary-widths` passed all
+14 groups on LLVM 23.1.7. It passed 4,096 library tests, 925 native tests and 86
 Python tests.
 The runtime passed 100 regular cases plus subprocess probes in each of debug,
-release and sanitizer builds. In debug and release, 556 required conformance
+release and sanitizer builds. In debug and release, 559 required conformance
 cases passed, 21 pinned gaps remained and zero failed. Two gaps track integer
 guard proof queries.
