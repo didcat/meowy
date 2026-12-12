@@ -12,6 +12,7 @@ mod expression_accounting;
 #[cfg(test)]
 mod extent_roots;
 mod fields;
+mod helpers;
 mod inferred;
 #[cfg(test)]
 mod integer_accounting;
@@ -130,6 +131,12 @@ impl Checker {
                 Ok(left.subtract(&right))
             }
             ExprKind::Block(block) => self.type_block(block),
+            ExprKind::Call { callee, args } => {
+                let Some(Value::Helper(helper)) = self.hint_symbol(callee) else {
+                    return Err(self.type_unavailable(expr)?);
+                };
+                self.helper_call(&helper, args, expr.span)
+            }
             ExprKind::Field { .. } => match self.symbol(expr)? {
                 Some(Value::Type(ty)) => Ok(ty),
                 Some(Value::Foundation(crate::foundation::Item::Type(ty))) => {
@@ -286,10 +293,10 @@ impl Checker {
         }
         let scalar = match &form.kind {
             ExprKind::Binary { op, .. } if op == "!" => false,
-            ExprKind::Int(_)
-            | ExprKind::Unary { .. }
-            | ExprKind::Binary { .. }
-            | ExprKind::Call { .. } => true,
+            ExprKind::Int(_) | ExprKind::Unary { .. } | ExprKind::Binary { .. } => true,
+            ExprKind::Call { callee, .. } => {
+                !matches!(self.hint_symbol(callee), Some(Value::Helper(_)))
+            }
             ExprKind::Name(name) => match self.required_value(name, form.span)? {
                 Value::Static { .. } | Value::Local { .. } | Value::Constant(_) => true,
                 Value::FileModule { ty, .. } => {

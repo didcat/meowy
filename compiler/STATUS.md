@@ -226,17 +226,17 @@ lexical binding, checked widths and E211 for runtime inputs.
 
 The declaration pass recognizes explicit metatype results and validates
 type or integer parameter use in a single primary constructor. It retains
-lexical type aliases without creating runtime functions. In both profiles
-`type_helper` and `runtime_extent` now reach the computed type evaluation
-B001. The two zero-argument fixtures retain their signature blocker.
-All 4,114 library tests, Clippy, links and catalog validation pass. The
-four helper exceptions match their current blockers in both profiles.
+lexical type aliases without creating runtime functions. Direct calls bind
+arguments in source order and evaluate the constructor in its definition
+scope. Three helper call tests, five budget tests and Clippy pass.
+`type_helper` and `runtime_extent` pass before and after promotion in both
+profiles. The zero-argument fixtures retain their signature blocker.
 
 ## Next steps
 
-1. Evaluate direct calls from computed types with scoped substitutions and
-   shared work accounting. Check `type_helper` and `runtime_extent` before
-   removing any B001 exceptions.
+1. Route inferred bindings through required evaluation in `check/names.rs`
+   and recognize helper results in type comparison and subtraction forms.
+   Recheck the current E212 and E222 failures and skipped evaluation.
 2. Cover computed bindings, nested uses and diagnostics with required source
    cases. Update the computed type guide, regenerate coverage and run the gate.
 

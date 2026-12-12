@@ -2,6 +2,7 @@ use crate::ast::Span;
 use crate::diagnostic::Diagnostic;
 
 pub(crate) const MAX_STEPS: usize = 1_000_000;
+pub(crate) const MAX_CALLS: usize = 256;
 pub(crate) const MAX_TYPES: usize = 65_536;
 pub(crate) const MAX_SLOTS: usize = 1_048_576;
 
@@ -11,6 +12,7 @@ pub(crate) struct Budget {
     pub(crate) steps: usize,
     pub(crate) types: usize,
     pub(crate) slots: usize,
+    pub(super) calls: Vec<Span>,
     pub(super) failure: Option<Diagnostic>,
 }
 
@@ -34,15 +36,29 @@ impl Budget {
             self.slots.checked_add(slots),
         ];
         for (value, limit, name) in [
+            (
+                Some(self.calls.len()),
+                MAX_CALLS,
+                "active source-helper calls",
+            ),
             (next[0], MAX_STEPS, "evaluation steps"),
             (next[1], MAX_TYPES, "constructed type nodes"),
             (next[2], MAX_SLOTS, "constructed aggregate slots"),
         ] {
             if value.is_none_or(|value| value > limit) {
+                let stack = if self.calls.is_empty() {
+                    "empty".into()
+                } else {
+                    self.calls
+                        .iter()
+                        .map(|span| format!("{}..{}", span.start, span.end))
+                        .collect::<Vec<_>>()
+                        .join(" -> ")
+                };
                 let error = Diagnostic::new(
                     "E220",
                     format!(
-                        "required root exceeded {name} limit {limit}; active source-helper stack: empty"
+                        "required root exceeded {name} limit {limit}; active source-helper stack: {stack}"
                     ),
                     self.root,
                 );

@@ -16,10 +16,8 @@
     "proof_integer_guard_range": "indirect calls and callable fields is not supported by this bootstrap compiler",
     "proof_skipped_assert": "module member `proof.assert` is not supported by this bootstrap compiler",
     "pure_item": "generic type binders is not supported by this bootstrap compiler",
-    "runtime_extent": "computed type evaluation is not supported by this bootstrap compiler",
     "slice_equality": "indirect calls and callable fields is not supported by this bootstrap compiler",
     "temporary_borrow": "value arguments in generic calls is not supported by this bootstrap compiler",
-    "type_helper": "computed type evaluation is not supported by this bootstrap compiler",
     "unconstrained_callable": "generic type binders is not supported by this bootstrap compiler"
   }
 }
