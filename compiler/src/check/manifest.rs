@@ -29,6 +29,7 @@ pub(crate) enum Kind {
     List(Vec<Node>),
     Import(String),
     Effect(String),
+    Deferred,
     Facade,
 }
 
@@ -70,6 +71,7 @@ pub(crate) fn evaluate(block: &Block) -> Result<(Fields, imports::Imports)> {
     let mut eval = Evaluation {
         checker: Checker::new(),
         scopes: Vec::new(),
+        facade: false,
         budget: Budget {
             root: block.span,
             ..Budget::default()
@@ -94,6 +96,7 @@ pub(super) struct Evaluation {
     pub(super) checker: Checker,
     pub(super) scopes: Vec<Fields>,
     pub(super) budget: Budget,
+    pub(super) facade: bool,
 }
 
 impl Evaluation {
@@ -107,17 +110,29 @@ impl Evaluation {
             let (name, expr, emit) = match &stmt.kind {
                 StmtKind::Bind {
                     name,
-                    ty: None,
+                    ty,
                     mutable: false,
                     value,
-                } => (name, value, false),
+                } if self.facade || ty.is_none() => (name, value, false),
                 StmtKind::Emit {
                     name: Some(name),
-                    ty: None,
+                    ty,
                     label: None,
                     mutable: false,
                     value,
-                } => (name, value, true),
+                } if self.facade || ty.is_none() => (name, value, true),
+                StmtKind::TypeAlias { .. } if self.facade => continue,
+                StmtKind::Emit {
+                    name: None,
+                    value,
+                    mutable: false,
+                    label: None,
+                    ..
+                } if self.facade => {
+                    self.value(value, true)?;
+                    self.budget.charge_all(0, 0, 1)?;
+                    continue;
+                }
                 StmtKind::Emit { name: None, .. } => {
                     return Err(invalid("configuration requires named fields", span));
                 }
@@ -142,12 +157,18 @@ impl Evaluation {
             {
                 return Err(invalid(format!("unknown manifest field {name:?}"), span));
             }
-            let mut value =
-                if root && emit && name == "export" && matches!(expr.kind, ExprKind::Block(_)) {
-                    Node::new(Kind::Facade, span)
-                } else {
-                    self.value(expr, true)?
-                };
+            let mut value = if root && emit && name == "export" {
+                self.facade = true;
+                let value = self.value(expr, true)?;
+                self.facade = false;
+                value.fields("export")?;
+                if facade_block(expr).is_none() {
+                    return Err(Diagnostic::unsupported("computed manifest facade", span));
+                }
+                Node::new(Kind::Facade, span)
+            } else {
+                self.value(expr, true)?
+            };
             value.span = span;
             if emit {
                 self.budget.charge_all(0, 0, 1)?;
@@ -218,6 +239,16 @@ impl Evaluation {
             }
             ExprKind::Name(name) => {
                 if let Some(node) = self.lookup(name).cloned() {
+                    if self.facade
+                        && self.scopes[1..]
+                            .iter()
+                            .all(|scope| !scope.contains_key(name))
+                    {
+                        return Err(Diagnostic::unsupported(
+                            "outer manifest bindings in a facade",
+                            span,
+                        ));
+                    }
                     return self.read(node, own, span);
                 }
                 let Value::Constant(value) = self.checker.value(name, span)? else {
@@ -225,11 +256,21 @@ impl Evaluation {
                 };
                 Kind::Scalar(value)
             }
+            ExprKind::TypeValue(_) | ExprKind::Function { .. } if self.facade => Kind::Deferred,
             ExprKind::Import(name)
-                if matches!(
-                    name.as_str(),
-                    "debug" | "io" | "fs" | "env" | "process" | "net" | "tls" | "time" | "random"
-                ) =>
+                if self.facade
+                    || matches!(
+                        name.as_str(),
+                        "debug"
+                            | "io"
+                            | "fs"
+                            | "env"
+                            | "process"
+                            | "net"
+                            | "tls"
+                            | "time"
+                            | "random"
+                    ) =>
             {
                 Kind::Import(name.clone())
             }
@@ -270,9 +311,15 @@ impl Evaluation {
                             )
                             | ("random", "secure_fill")
                     ) {
+                        if self.facade {
+                            return Ok(Node::new(Kind::Deferred, span));
+                        }
                         return Err(Diagnostic::unsupported("manifest module member", span));
                     }
                     return Ok(Node::new(Kind::Effect(format!("{module}.{name}")), span));
+                }
+                if self.facade && matches!(base.kind.as_ref(), Kind::Deferred) {
+                    return Ok(Node::new(Kind::Deferred, span));
                 }
                 let field = base
                     .fields(name)?
@@ -301,6 +348,16 @@ impl Evaluation {
         value.span = span;
         Ok(value)
     }
+}
+
+pub(crate) fn facade_block(mut expr: &Expr) -> Option<&Block> {
+    while let ExprKind::Group(value) = &expr.kind {
+        expr = value;
+    }
+    if let ExprKind::Block(block) = &expr.kind {
+        return Some(block);
+    }
+    None
 }
 
 #[cfg(test)]

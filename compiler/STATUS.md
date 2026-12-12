@@ -338,14 +338,18 @@ Qualified ordinary, generic and metatype names follow public
 module values. All 22 export, 11 metatype, nine native exported
 type, seven documented module and 23 file-module tests and Clippy
 pass, including nested documentation links and missing type errors.
+Facade validation defers imported identities and checks initialization
+effects under the enclosing budget. The 20 manifest and eight native
+project tests and Clippy pass. Outer manifest captures and unproven
+calls remain gated.
 
 ## Next steps
 
-1. Constrain facade evaluation to graph descriptions and eligible
-   declarations. Test invalid effects before graph loading.
-2. Load package facades with original manifest spans. Validate the
+1. Load package facades with original manifest spans. Validate the
    root facade separately from the execution graph, check E506 for
    re-exporting the entry and protect every referenced input.
+2. Separate canonical module identity by owning package. Test shared
+   diamonds and distinct external file contexts.
 3. Resolve local package contexts with canonical identity, source
    order, confinement and cycle tests. Check package facades and
    dependency-owned configuration.

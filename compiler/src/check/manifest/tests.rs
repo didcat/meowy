@@ -73,3 +73,33 @@ pub(super) fn defers_facade_resolution_until_alias_configuration_is_known() {
             .contains_key("aliases")
     );
 }
+
+#[test]
+pub(super) fn facade_imports_defer_identity_without_deferring_configuration_effects() {
+    evaluate_source(
+        r#"->export:({
+        lib:@"wire/items.mwy";->api:lib;-><Item>:<lib.Item>
+        ->inc<(int32)->int32>:lib.inc;->label:"items"
+    });->import:{->aliases:{->wire:"src"}}"#,
+    )
+    .unwrap();
+    for expr in [
+        r#"@"debug".print("forbidden")"#,
+        r#"d:@"debug";output:d.print;output("forbidden")"#,
+        r#"->anything:{->file:@"fs".read_all("a",null,1)}"#,
+        r#"->child:@"process".spawn(null,null)"#,
+    ] {
+        let source = format!("->export:{{{expr}}}");
+        let error = evaluate_source(&source).err().unwrap();
+        assert_eq!(error.code, "E505", "{source}: {error:?}");
+        assert!(error.message.contains("forbidden"), "{error:?}");
+    }
+    assert_eq!(
+        evaluate_source(r#"->export:{m:@"./items.mwy";->x:m.value()}"#)
+            .err()
+            .unwrap()
+            .code,
+        "B001"
+    );
+    assert_eq!(evaluate_source("->export:42").err().unwrap().code, "E505");
+}
