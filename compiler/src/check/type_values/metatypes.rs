@@ -12,11 +12,10 @@ impl Checker {
         let found = if let Some((module, member)) = name.split_once('.') {
             match self.value(module, expr.span).ok() {
                 Some(Value::Module(Module::Core)) => member == "Type",
-                Some(Value::FileModule { id, .. }) => self
-                    .exports
-                    .get(&id)
-                    .and_then(|module| module.types.get(member))
-                    .is_some_and(|spec| matches!(spec, Spec::Meta)),
+                Some(Value::FileModule { id, .. }) => matches!(
+                    Self::exported_type(&self.exports, id, member, &mut self.flow, expr.span)?,
+                    Some(Spec::Meta)
+                ),
                 _ => false,
             }
         } else {

@@ -481,6 +481,31 @@ impl Checker {
         Ok(())
     }
 
+    pub(super) fn exported_type<'a>(
+        modules: &'a BTreeMap<usize, Module>,
+        mut id: usize,
+        mut member: &str,
+        flow: &mut crate::flow::Flow,
+        span: Span,
+    ) -> Result<Option<&'a Spec>> {
+        while let Some((part, tail)) = member.split_once('.') {
+            if !flow.spend(part.len() + modules.len() + 1) {
+                return Err(Diagnostic::unsupported(
+                    "module namespace lookup budget exhausted",
+                    span,
+                ));
+            }
+            let Some(Value::FileModule { id: next, .. }) =
+                modules.get(&id).and_then(|module| module.values.get(part))
+            else {
+                return Ok(None);
+            };
+            id = *next;
+            member = tail;
+        }
+        Ok(modules.get(&id).and_then(|module| module.types.get(member)))
+    }
+
     pub(crate) fn module_type(&mut self, id: usize, name: &str, span: Span) -> Result<Spec> {
         if !self.flow.spend(name.len() + self.exports.len() + 1) {
             return Err(Diagnostic::unsupported(
@@ -488,17 +513,15 @@ impl Checker {
                 span,
             ));
         }
-        let spec = self
-            .exports
-            .get(&id)
-            .and_then(|module| module.types.get(name))
-            .ok_or_else(|| {
+        let spec = Self::exported_type(&self.exports, id, name, &mut self.flow, span)?.ok_or_else(
+            || {
                 Self::error(
                     "E202",
                     format!("module has no exported type `{name}`"),
                     span,
                 )
-            })?;
+            },
+        )?;
         Self::charge_spec(spec, &mut self.flow, span)?;
         Ok(spec.clone())
     }

@@ -334,13 +334,18 @@ six imported input tests, three alias tests and Clippy pass. Nested
 calls, privacy and typed numeric field copies run in both profiles.
 Two new required namespace cases pass in debug and release. The
 637-case inventory, coverage report and local links validate.
+Qualified ordinary, generic and metatype names follow public
+module values. All 22 export, 11 metatype, nine native exported
+type, seven documented module and 23 file-module tests and Clippy
+pass, including nested documentation links and missing type errors.
 
 ## Next steps
 
-1. Resolve nested exported types through forwarded modules. Test
-   generic and metatype names and visibility independently of packages.
-2. Load package facades with original manifest spans. Check unused
-   graph members without running their initialization.
+1. Require nested type resolution in source conformance. Constrain
+   facade evaluation to graph descriptions and eligible declarations.
+2. Load package facades with original manifest spans. Validate the
+   root facade separately from the execution graph, check E506 for
+   re-exporting the entry and protect every referenced input.
 3. Resolve local package contexts with canonical identity, source
    order, confinement and cycle tests. Check package facades and
    dependency-owned configuration.

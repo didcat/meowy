@@ -209,3 +209,49 @@ pub(crate) fn proof_descriptor_aliases_cross_facades_without_runtime_payloads() 
         }
     }
 }
+
+#[test]
+pub(crate) fn nested_reexports_preserve_ordinary_generic_and_metatype_names() {
+    let files = [
+        (
+            "types.mwy",
+            r#"@"debug".print("types");<Hidden>:<uint8>;-><Code>:<Hidden>;->Code:17
+            -><Kind>:<Type>;-><Box<:T>>:<{key<Hidden>;item<T>}>"#,
+        ),
+        ("api.mwy", r#"->data:@"./types.mwy""#),
+        ("package.mwy", r#"->api:@"./api.mwy";->data:{->Code:4}"#),
+    ];
+    case(
+        r#"p:@"./package.mwy";d:@"debug";<Hidden>:<boolean>
+            element<p.api.data.Kind>:<int16>;x<p.api.data.Code>:255
+            #| [[<p.api.data.Box>]] and [[p.api.data.Code]] |#
+            <Local>:<p.api.data.Box<(element)>>
+            box<Local>:{->key:x;->item:-1234};d.print(box.key);d.print(box.item)
+            d.print(p.api.data.Code);d.print(p.data.Code)"#,
+        &files,
+    )
+    .runs(b"types\n255\n-1234\n17\n4\n");
+
+    for (ty, code) in [
+        ("p.api.data.Hidden", "E202"),
+        ("p.data.Code", "E202"),
+        ("p.api.Missing.Item", "E202"),
+        ("p.api.data.Box<int32,int32>", "E212"),
+    ] {
+        let source = format!("p:@\"./package.mwy\";<X>:<{ty}>");
+        let tree = case(&source, &files);
+        for profile in ["debug", "release"] {
+            let result = tree.command("check", &["--profile", profile, "--json"]);
+            assert_eq!(result.status.code(), Some(1), "{ty}: {result:?}");
+            let error = String::from_utf8(result.stderr).unwrap();
+            assert!(
+                error.contains(&format!("\"code\":\"{code}\"")),
+                "{ty}: {error}"
+            );
+            assert!(
+                error.contains(&format!("\"start\":{}", source.find(":<").unwrap() + 1)),
+                "{ty}: {error}"
+            );
+        }
+    }
+}
