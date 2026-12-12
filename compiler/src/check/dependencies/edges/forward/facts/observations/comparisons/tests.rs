@@ -3,6 +3,7 @@ use super::{super::tests::context, *};
 pub(super) const CODE: &str = "a<boolean><null>:true;b<boolean><null>:null;a!=b";
 const BITWISE: &str = r#"bits:@"bits";x<uint8>:3;combine:bits.xor;x.(combine,5)"#;
 const PROJECTED_BITWISE: &str = r#"bits:@"bits";bits.xor({->7;->tag:true},{->4;->tag:false})"#;
+const PROJECTED_ADDITION: &str = "{->7;->tag:false}+{->9;->tag:true}";
 const CHECKED_ADDITION: &str = "f:(n<int8>){n+1}";
 const CHECKED_SUBTRACTION: &str = "f:(n<int8>){n-1}";
 
@@ -15,9 +16,18 @@ pub(crate) fn direct_bitwise_observations_check_partial_stages_and_atomic_budget
 
 #[test]
 pub(crate) fn projected_bitwise_observations_keep_all_four_stages_independent() {
+    check_projected_stages(PROJECTED_BITWISE);
+}
+
+#[test]
+pub(crate) fn projected_addition_observations_keep_all_four_stages_independent() {
+    check_projected_stages(PROJECTED_ADDITION);
+}
+
+fn check_projected_stages(source: &str) {
     for mask in 1..16 {
         let [left, right, operation, result] = [1, 2, 4, 8].map(|bit| mask & bit != 0);
-        let (mut checker, mut reports, ports) = context(PROJECTED_BITWISE);
+        let (mut checker, mut reports, ports) = context(source);
         let point = *checker.binaries.first_key_value().unwrap().0;
         let (_, Effect::Binary(op)) = reports.effects.get_mut(&point).unwrap() else {
             panic!()
@@ -65,6 +75,36 @@ pub(crate) fn projected_bitwise_observations_keep_all_four_stages_independent() 
 pub(crate) fn projected_bitwise_observations_validate_edges_and_reserve_payload_atomically() {
     check_stale_edges(PROJECTED_BITWISE);
     check_payload_limits(PROJECTED_BITWISE);
+}
+
+#[test]
+pub(crate) fn projected_addition_observations_validate_edges_and_reserve_payload_atomically() {
+    check_stale_edges(PROJECTED_ADDITION);
+    check_payload_limits(PROJECTED_ADDITION);
+}
+
+#[test]
+pub(crate) fn projected_addition_observations_require_the_checked_completion_edge() {
+    let (mut checker, mut reports, ports) = context(PROJECTED_ADDITION);
+    let point = *checker.binaries.first_key_value().unwrap().0;
+    let span = Span::default();
+    let definitions = definitions::Definitions::default();
+    let checked = Edge::new(Port::Operation(point), Port::Normal(point), Route::Checked);
+    let (_, edge) = reports
+        .index
+        .edges
+        .iter_mut()
+        .find(|(_, edge)| *edge == checked)
+        .unwrap();
+    edge.route = Route::Next;
+
+    let (graph, _) = checker
+        .scalar_graph(&reports, ports, span, MAX_EDGES)
+        .unwrap();
+    let error = checker
+        .scalar_observations(&reports, &graph, &definitions, span, MAX_EDGES)
+        .unwrap_err();
+    assert!(error.message.contains("identity"));
 }
 
 #[test]

@@ -11,7 +11,24 @@ pub(in super::super) fn setup(
         &mut observations::Observations<'_, '_>,
     ),
 ) {
-    let (mut checker, program, reports, mut snapshots) = capture(source);
+    setup_from(capture(source), check);
+}
+
+pub(in super::super) fn setup_from<T>(
+    (mut checker, program, reports, mut snapshots): (
+        Checker,
+        crate::hir::Program,
+        Reports,
+        Snapshots,
+    ),
+    check: impl FnOnce(
+        &mut Checker,
+        &mut Snapshots,
+        Port,
+        observations::Primary,
+        &mut observations::Observations<'_, '_>,
+    ) -> T,
+) -> T {
     let (versions, events, entries, parts) = checker
         .scalar_state_context(&program, &reports, Span::default(), MAX_EDGES)
         .unwrap();
@@ -38,7 +55,7 @@ pub(in super::super) fn setup(
         .unwrap();
     let (&port, &primary) = obs.primaries.iter().next().unwrap();
     snapshots.parts += snapshots.projections.remove(&port).unwrap().weight();
-    check(&mut checker, &mut snapshots, port, primary, &mut obs);
+    check(&mut checker, &mut snapshots, port, primary, &mut obs)
 }
 
 #[test]

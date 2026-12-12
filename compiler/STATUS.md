@@ -145,12 +145,14 @@ sum transfer. All 669 scalar fact tests, formatting and Clippy passed. The
 previous compiler also reports E207 when a left literal defaults to `int32`
 beside an inline right `int8` primary. The interval fixture uses a typed offset.
 
+All 674 scalar fact tests, formatting and Clippy passed. Boundary tests cover
+independent stages, rejection of ordinary completion, incomplete primary
+evidence and atomic bottom publication.
+
 ## Next steps
 
-1. Test independent projection and checked completion, missing or dependent
-   histories and atomic budgets. Verify P002 conformance in debug and release.
-   Commit the boundary tests and source evidence by scope, then run `make test`
-   and update the handoffs.
+1. Register, verify and commit the P002 native fixture and conformance coverage
+   in debug and release. Run `make test` and update the handoffs.
 
 ## Validation
 

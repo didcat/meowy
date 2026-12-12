@@ -1,5 +1,7 @@
 use super::*;
 
+mod boundaries;
+
 const OVERFLOW: &str = "n<int8>:=127;one<int8>:1;{->n;->tag:false;n=9}+{->one;->tag:true};after:n";
 
 #[test]
