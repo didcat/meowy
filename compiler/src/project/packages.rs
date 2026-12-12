@@ -36,7 +36,7 @@ impl Packages {
         Ok(builder.packages)
     }
 
-    pub(crate) fn root(&self) -> &Manifest {
+    pub(crate) fn root_manifest(&self) -> &Manifest {
         &self.manifests[0]
     }
 }

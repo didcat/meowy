@@ -19,6 +19,7 @@ pub(crate) const MAX_BYTES: usize = 16 * 1024 * 1024;
 pub(crate) const MAX_EDGES: usize = 4096;
 
 pub(crate) struct File {
+    pub(crate) package: usize,
     pub(crate) path: PathBuf,
     pub(crate) source: String,
     pub(crate) base: usize,
@@ -78,12 +79,29 @@ impl Graph {
     pub(crate) fn project(
         entry: &Path,
         source: &str,
-        manifest: &crate::project::Manifest,
+        packages: &crate::project::Packages,
     ) -> Result<Self, Failure> {
-        let mut graph = load::Loader::new(entry, Some(manifest)).load(entry, source)?;
+        let manifest = packages.root_manifest();
+        let mut graph = load::Loader::new(entry, Some(packages)).load(entry, source)?;
+        for file in &graph.files {
+            if file.facade {
+                let package = &packages.manifests[file.package];
+                if let Some(value) = package.get("build.native")
+                    && !value
+                        .list("build.native")
+                        .map_err(|err| package.failure(err))?
+                        .is_empty()
+                {
+                    return Err(package.failure(Diagnostic::unsupported(
+                        "dependency native inputs",
+                        value.span,
+                    )));
+                }
+            }
+        }
         if manifest.get("export").is_some() {
             let facade =
-                load::Loader::new(entry, Some(manifest)).load(&manifest.path, &manifest.source)?;
+                load::Loader::new(entry, Some(packages)).load(&manifest.path, &manifest.source)?;
             graph.check_facade(facade)?;
         }
         Ok(graph)

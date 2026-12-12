@@ -32,9 +32,6 @@ pub(super) fn project(
     };
     let missing = |reason: &str| error("E501", reason);
     let foreign = |dir: &Path| super::manifest(dir).is_some_and(|path| path != input.path);
-    if input.imports.locals.contains_key(name) {
-        return Err(Diagnostic::unsupported("local package facade import", span));
-    }
     if !relative && alias.is_none() {
         return Err(missing("undeclared package or source directory alias"));
     }

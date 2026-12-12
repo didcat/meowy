@@ -306,18 +306,22 @@ Local manifests now expand in declaration order under package and
 edge budgets. The loader retains directory identities and ignores
 dependency locks. Five project unit tests, 13 native tests and Clippy
 pass, covering canonical diamonds, cycles, missing manifests, depth
-exhaustion and unlocked transitive requirements. Entering a dependency
-facade is still gated.
+exhaustion and unlocked transitive requirements. Module identity
+includes package and canonical path. All 37 module and five project
+unit tests, 38 selected native tests and Clippy pass. Both profiles
+support path facades with private aliases and public data, types and
+functions. Dependency entry imports use E506. Only selected packages
+contribute native requirements, still gated pending native support.
 
 ## Next steps
 
-1. Pass package context through the module loader. Resolve bare
-   dependencies to their own facades, keep private aliases local
-   and reject imports of dependency entries with E506.
-2. Exercise shared diamonds and distinct external contexts through
-   the CLI, with order and type identity checks.
-3. Exercise local package policy, source order, external aliases,
-   transitive requirements and input protection in both CLI profiles.
+1. Add native tests for canonical diamonds, sibling order, external
+   alias contexts and root-only lock authority.
+2. Run a declared adjacent `mod.mwy` companion with offline project
+   policy in the conformance harness. Preserve standalone isolation
+   for every other fixture. Test staging, paths and invocation.
+3. Add source cases for aliases, packages, facade re-exports, lock
+   errors and manifest validation in both profiles.
 4. Test CLI workflows in both profiles, document the supported scope,
    refresh coverage and run the repository gate.
 

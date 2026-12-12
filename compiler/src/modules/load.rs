@@ -1,16 +1,22 @@
 use super::{Failure, File, Graph, MAX_BYTES, MAX_DEPTH, MAX_EDGES, MAX_FILES, MAX_SOURCE};
 use crate::ast::Span;
 use crate::diagnostic::Diagnostic;
-use crate::project::Manifest;
+use crate::project::Packages;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct Location {
+    pub(super) package: usize,
+    pub(super) path: PathBuf,
+}
+
 pub(crate) struct Loader<'a> {
-    pub(crate) project: Option<&'a Manifest>,
+    pub(crate) packages: Option<&'a Packages>,
     pub(crate) entry: &'a Path,
     pub(crate) graph: Graph,
-    pub(crate) ids: BTreeMap<PathBuf, usize>,
+    pub(super) ids: BTreeMap<Location, usize>,
     pub(crate) active: Vec<usize>,
     pub(crate) context: Option<PathBuf>,
     pub(crate) bytes: usize,
@@ -18,9 +24,9 @@ pub(crate) struct Loader<'a> {
 }
 
 impl<'a> Loader<'a> {
-    pub(crate) fn new(entry: &'a Path, project: Option<&'a Manifest>) -> Self {
+    pub(crate) fn new(entry: &'a Path, packages: Option<&'a Packages>) -> Self {
         Self {
-            project,
+            packages,
             entry,
             graph: Graph {
                 files: Vec::new(),
@@ -37,11 +43,18 @@ impl<'a> Loader<'a> {
     }
 
     pub(crate) fn load(mut self, entry: &Path, source: &str) -> Result<Graph, Failure> {
-        self.visit(entry.to_path_buf(), source.to_owned())?;
+        self.visit(
+            Location {
+                package: 0,
+                path: entry.to_path_buf(),
+            },
+            source.to_owned(),
+        )?;
         Ok(self.graph)
     }
 
-    pub(crate) fn visit(&mut self, path: PathBuf, source: String) -> Result<(), Failure> {
+    pub(super) fn visit(&mut self, location: Location, source: String) -> Result<(), Failure> {
+        let Location { package, path } = location;
         let base = self.bytes;
         if source.len() > MAX_SOURCE || self.bytes + source.len() + 1 > MAX_BYTES {
             return Err(Failure {
@@ -54,7 +67,9 @@ impl<'a> Loader<'a> {
             });
         }
         self.bytes += source.len() + 1;
-        let facade = self.project.is_some_and(|input| input.path == path);
+        let facade = self
+            .packages
+            .is_some_and(|packages| packages.manifests[package].path == path);
         let parsed = crate::parser::parse_documented_at(&source, base)
             .and_then(|parsed| {
                 if facade {
@@ -75,8 +90,15 @@ impl<'a> Loader<'a> {
                 }
             })?;
         let id = self.graph.files.len();
-        self.ids.insert(path.clone(), id);
+        self.ids.insert(
+            Location {
+                package,
+                path: path.clone(),
+            },
+            id,
+        );
         self.graph.files.push(File {
+            package,
             path,
             source,
             base,
@@ -84,7 +106,7 @@ impl<'a> Loader<'a> {
             facade,
         });
         let block = &self.graph.files[id].parsed.block;
-        let imports = if self.project.is_some() {
+        let imports = if self.packages.is_some() {
             super::discover::project_imports(block)
         } else {
             super::discover::imports(block)
@@ -100,12 +122,12 @@ impl<'a> Loader<'a> {
             }
             self.edges += 1;
             let target = self.resolve(id, &name, span)?;
-            if self.project.is_some() && target == self.entry {
+            if self.is_entry(&target) {
                 return Err(self.graph.files[id].failure(Diagnostic::new(
                     "E506",
                     format!(
                         "import {name:?} selects the application entry {}",
-                        target.display()
+                        target.path.display()
                     ),
                     span,
                 )));
@@ -117,7 +139,7 @@ impl<'a> Loader<'a> {
                         .iter()
                         .map(|id| self.graph.files[*id].path.display().to_string())
                         .collect::<Vec<_>>();
-                    chain.push(target.display().to_string());
+                    chain.push(target.path.display().to_string());
                     return Err(self.graph.files[id].failure(Diagnostic::new(
                         "E502",
                         format!("import cycle through {name:?}: {}", chain.join(" -> ")),
@@ -144,11 +166,45 @@ impl<'a> Loader<'a> {
         Ok(())
     }
 
-    pub(crate) fn resolve(&self, id: usize, name: &str, span: Span) -> Result<PathBuf, Failure> {
+    pub(super) fn is_entry(&self, target: &Location) -> bool {
+        let Some(packages) = self.packages else {
+            return false;
+        };
+        if target.package == 0 {
+            return self.entry == target.path;
+        }
+        let input = &packages.manifests[target.package];
+        input
+            .get("build.entry")
+            .and_then(|entry| entry.text("build.entry").ok())
+            .and_then(|entry| fs::canonicalize(input.root().join(entry)).ok())
+            .is_some_and(|entry| entry == target.path)
+    }
+
+    pub(super) fn resolve(&self, id: usize, name: &str, span: Span) -> Result<Location, Failure> {
         let file = &self.graph.files[id];
         let base = file.path.parent().unwrap_or(Path::new("."));
-        if let Some(project) = self.project {
-            return super::resolve::project(project, base, name, span)
+        if let Some(packages) = self.packages {
+            let package = file.package;
+            if let Some(&target) = packages.edges[package].get(name) {
+                let manifest = &packages.manifests[target];
+                if manifest.get("export").is_none() {
+                    return Err(file.failure(Diagnostic::new(
+                        "E501",
+                        format!(
+                            "package {name:?} at {} has no export facade",
+                            manifest.path.display()
+                        ),
+                        span,
+                    )));
+                }
+                return Ok(Location {
+                    package: target,
+                    path: manifest.path.clone(),
+                });
+            }
+            return super::resolve::project(&packages.manifests[package], base, name, span)
+                .map(|path| Location { package, path })
                 .map_err(|error| file.failure(error));
         }
         let error = |message: String| {
@@ -178,10 +234,20 @@ impl<'a> Loader<'a> {
                 span,
             )));
         }
-        Ok(target)
+        Ok(Location {
+            package: 0,
+            path: target,
+        })
     }
 
-    pub(crate) fn read(&self, id: usize, path: &Path, span: Span) -> Result<String, Failure> {
+    pub(super) fn read(&self, id: usize, target: &Location, span: Span) -> Result<String, Failure> {
+        let path = &target.path;
+        if let Some(packages) = self.packages {
+            let manifest = &packages.manifests[target.package];
+            if path == &manifest.path {
+                return Ok(manifest.source.clone());
+            }
+        }
         super::read(path).map_err(|mut error| {
             if error.code == "E001" {
                 return Failure {

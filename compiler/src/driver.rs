@@ -261,7 +261,7 @@ pub(crate) fn execute(mut options: Options) -> i32 {
         return crate::documentation::execute(opts, source, &entry);
     }
     let graph = match &project {
-        Some(input) => crate::modules::Graph::project(&entry, source, input.root()),
+        Some(input) => crate::modules::Graph::project(&entry, source, input),
         None => crate::modules::Graph::load(&entry, source),
     };
     let graph = match graph {
@@ -296,7 +296,7 @@ pub(crate) fn execute(mut options: Options) -> i32 {
     let output = opts.output.clone().unwrap_or_else(|| {
         project
             .as_ref()
-            .map(|project| project.root().root())
+            .map(|project| project.root_manifest().root())
             .or_else(|| entry.parent())
             .unwrap_or(Path::new("."))
             .join("build")
