@@ -186,3 +186,45 @@ pub(crate) fn only_an_update_of_all_dependencies_adopts_a_different_distribution
         initial
     );
 }
+
+#[test]
+pub(crate) fn facade_failures_leave_the_lock_untouched_and_checks_never_run_initializers() {
+    let case = Case::new("unresolved");
+    let path = case.path.join("mod.mwy");
+    fs::write(&path, format!("->import:{{{}}}", request(SOURCE, "item"))).unwrap();
+    branch(&case, SOURCE, "->export:{->ok:1}");
+    let first = resolve(&case);
+    for (body, code) in [
+        (r#"->export:{->api:@"./gone.mwy"}"#, "E501"),
+        (r#"->export:{->x<int32>:"wrong"}"#, "E207"),
+        (r#"->export:{->x:@"../outside.mwy"}"#, "E501"),
+    ] {
+        branch(&case, SOURCE, body);
+        rejected(&case, &["deps", "update"], code);
+        assert_eq!(resolve(&case), first);
+    }
+    let body = r#"->export:{->module:@"./data.mwy"}"#;
+    for (source, code) in [
+        (r#"x:@"./data.mwy""#, Some("E502")),
+        (r#"@"debug".print("not run");->value:1"#, None),
+    ] {
+        let pkg = package(&case, SOURCE, &[("mod.mwy", body), ("data.mwy", source)]);
+        select(
+            &case,
+            SOURCE,
+            "heads/main",
+            pkg["revision"].as_str().unwrap(),
+        );
+        if let Some(code) = code {
+            rejected(&case, &["deps", "update"], code);
+        } else {
+            let result = run(&case, &["deps", "update"]);
+            assert!(
+                result.status.success() && result.stdout.is_empty(),
+                "{result:?}"
+            );
+            assert_eq!(resolve(&case)["packages"][0], pkg);
+        }
+    }
+    assert!(!case.path.join("build").exists());
+}

@@ -6,7 +6,7 @@ use crate::ast::Span;
 use crate::check::manifest::imports::Remote;
 use crate::diagnostic::Diagnostic;
 use crate::driver::Scratch;
-use crate::modules::{Failure, MAX_BYTES};
+use crate::modules::{Failure, Graph, MAX_BYTES};
 use std::collections::BTreeSet;
 use std::fs;
 use std::io::Write;
@@ -119,6 +119,7 @@ pub(crate) fn resolve(path: PathBuf, change: Change<'_>) -> Result<Vec<String>, 
     let mut builder = Builder::default();
     builder.visit(root)?;
     builder.expand(0, &Resolve { previous, change }, &mut BTreeSet::new(), None)?;
+    let inputs = Graph::facades(&builder.packages)?;
     let next = builder.packages.records(current)?;
     let mut bytes = serde_json::to_vec_pretty(&next).map_err(|err| failed(err.to_string()))?;
     bytes.push(b'\n');
@@ -132,7 +133,7 @@ pub(crate) fn resolve(path: PathBuf, change: Change<'_>) -> Result<Vec<String>, 
     Lock::parse(&bytes).map_err(failed)?;
     let before = original.as_ref().map(|file| file.source.as_bytes());
     let mut changes = differences(previous, &next);
-    write(&path, &builder.packages, before, &bytes)?;
+    write(&path, &builder.packages, &inputs, before, &bytes)?;
     if changes.is_empty() {
         changes.push("verified mod.lock".into());
     }
@@ -142,6 +143,7 @@ pub(crate) fn resolve(path: PathBuf, change: Change<'_>) -> Result<Vec<String>, 
 pub(super) fn write(
     path: &Path,
     graph: &Packages,
+    inputs: &Graph,
     before: Option<&[u8]>,
     bytes: &[u8],
 ) -> Result<(), Failure> {
@@ -153,18 +155,7 @@ pub(super) fn write(
     output.write_all(bytes).map_err(failed)?;
     output.sync_all().map_err(failed)?;
     drop(output);
-    for input in &graph.manifests {
-        let expected = artifact::digest(input.source.as_bytes());
-        let (_, actual) =
-            artifact::file_digest(&input.path, input.source.len() as u64 + 1).map_err(failed)?;
-        if actual != expected {
-            return Err(input.failure(Diagnostic::new(
-                "E501",
-                "manifest changed during resolution",
-                Span::default(),
-            )));
-        }
-    }
+    inputs.verify(&graph.manifests)?;
     let observed = Lock::load(path)?;
     if observed.as_ref().map(|file| file.source.as_bytes()) != before {
         return Err(failure(

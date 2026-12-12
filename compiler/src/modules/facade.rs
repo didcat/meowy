@@ -1,8 +1,12 @@
-use super::{Failure, Graph};
+use super::{
+    Failure, Graph, MAX_FILES,
+    load::{Loader, Location},
+};
 use crate::ast::StmtKind;
 use crate::check::manifest;
 use crate::diagnostic::Diagnostic;
 use crate::parser::Parsed;
+use crate::project::Packages;
 
 pub(super) fn select(mut parsed: Parsed) -> Result<Parsed, Diagnostic> {
     let block = parsed
@@ -36,6 +40,48 @@ pub(super) fn select(mut parsed: Parsed) -> Result<Parsed, Diagnostic> {
 }
 
 impl Graph {
+    pub(crate) fn facades(packages: &Packages) -> Result<Self, Failure> {
+        let root = packages.root_manifest();
+        let entry = root
+            .get("build.entry")
+            .and_then(|item| item.text("build.entry").ok())
+            .and_then(|name| root.root().join(name).canonicalize().ok())
+            .unwrap_or_else(|| root.path.clone());
+        let mut loader = Loader::new(&entry, Some(packages));
+        for (package, manifest) in packages.manifests.iter().enumerate() {
+            if manifest.get("export").is_none() {
+                continue;
+            }
+            let location = Location {
+                package,
+                path: manifest.path.clone(),
+            };
+            if loader.ids.contains_key(&location) {
+                continue;
+            }
+            if loader.ids.len() >= MAX_FILES {
+                return Err(manifest.failure(Diagnostic::unsupported(
+                    "facade graph budget exhausted",
+                    crate::ast::Span::default(),
+                )));
+            }
+            loader.visit(location, manifest.source.clone())?;
+        }
+        loader.graph.verify(&packages.manifests)?;
+        loader.graph.check_declarations()?;
+        Ok(loader.graph)
+    }
+
+    pub(super) fn check_declarations(&self) -> Result<(), Failure> {
+        if !self.files.is_empty()
+            && let Err(errors) = self.compile()
+        {
+            let error = errors.into_iter().next().expect("facade diagnostic");
+            return Err(self.file(error.span).failure(error));
+        }
+        Ok(())
+    }
+
     pub(super) fn check_facade(&mut self, facade: Graph) -> Result<(), Failure> {
         for file in &facade.files {
             if let Some(other) = self.files.iter().find(|other| other.path == file.path)
@@ -48,10 +94,7 @@ impl Graph {
                 )));
             }
         }
-        if let Err(errors) = facade.compile() {
-            let error = errors.into_iter().next().expect("facade diagnostic");
-            return Err(facade.file(error.span).failure(error));
-        }
+        facade.check_declarations()?;
         for file in facade.files {
             if !self.files.iter().any(|other| other.path == file.path) {
                 self.additional.insert(file.path, file.source);

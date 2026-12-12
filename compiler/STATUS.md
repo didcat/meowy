@@ -362,7 +362,12 @@ retained pins, conflicts and pruning. Only a full update adopts the
 running distribution. Fifteen dependency and package tests and Clippy
 pass. A named update advanced the exclusive request and retained the
 shared one. Both advanced on full update. Conflicts named the other
-root and preserved the prior lock.
+root and preserved the prior lock. Dependency commands validate
+the facade graph without an application entry or initialization,
+then recheck manifests and referenced files before publication.
+All 38 module, 17 project and 16 focused native tests passed with
+Clippy and a debug build, including missing imports, bad types and
+source cycles.
 
 ## Bootstrap distribution
 
@@ -386,11 +391,10 @@ remain open.
 
 ## Next steps
 
-1. Validate dependency facade imports and input snapshots before
-   writing a lock. Test missing imports, cycles and changed files.
-2. Exercise stale locks, symlinks, competing writers, no-op
-   resolution, malformed commands and digest-change output.
-3. Verify dependency commands in the bundle with empty PATH, map
+1. Exercise changed inputs, stale locks, symlinks, competing writers,
+   no-op resolution, malformed commands and digest-change output in
+   project and native dependency tests.
+2. Verify dependency commands in the bundle with empty PATH, map
    coverage and rerun both gates. HTTPS transport remains open.
 
 ## Validation
