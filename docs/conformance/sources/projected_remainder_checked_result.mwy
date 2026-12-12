@@ -1,0 +1,53 @@
+debug : @"debug"
+
+low <int64> := -9223372036854775808
+negative <int64> := -1
+debug.print({
+    -> low
+    -> tag : false
+    low = 9
+} % {
+    -> negative
+    -> tag : true
+    negative = 0
+})
+
+n <int8> := -7
+d <int8> := -3
+saved : {
+    -> n
+    -> tag : false
+    n = 8
+} % {
+    -> d
+    -> tag : true
+    d = 4
+}
+debug.print(saved)
+debug.print(n)
+debug.print(d)
+
+wide <uint64> := 2
+row : {
+    -> wide
+    -> tag : false
+}
+copy : row
+wide = 18446744073709551615
+debug.print(wide % copy)
+debug.print(wide)
+
+zero <uint64> := 0
+divisor : {
+    -> zero
+    -> tag : true
+}
+kept : divisor
+zero = 9
+debug.print("before remainder by zero")
+debug.print({
+    -> wide
+    -> tag : false
+    debug.print("left")
+} % kept)
+debug.print("unreachable")

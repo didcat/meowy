@@ -2096,6 +2096,18 @@
       "reference": "../reference/types.md#numeric-behavior"
     },
     {
+      "id": "projected_remainder_checked_result",
+      "phase": "run",
+      "source": "sources/projected_remainder_checked_result.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "0\n-1\n8\n4\n1\n18446744073709551615\nbefore remainder by zero\nleft\n",
+        "panic": "P002",
+        "exit": 1
+      },
+      "reference": "../reference/types.md#numeric-behavior"
+    },
+    {
       "id": "binary_effect_checked_result",
       "phase": "run",
       "source": "sources/binary_effect_checked_result.mwy",

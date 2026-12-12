@@ -2687,6 +2687,14 @@ the normal successor becomes bottom and the operation state is retained.
 [Saved operands and runtime zero divisor](../../docs/conformance/sources/direct_remainder_checked_result.mwy) ·
 [Constant zero divisor](../../docs/conformance/sources/direct_remainder_constant_zero.mwy)
 
+Projected integer `%` uses the saved primary in either operand position. Inline
+blocks and eligible immutable record copies retain those values through writes.
+Finite pairs with a nonzero divisor give remainders with the dividend's sign,
+including zero for signed minimum `% -1`. An interval operand gives the full
+declared result domain. Independent finite inputs with only zero divisors make
+the normal successor bottom and keep the projection and operation histories.
+[Saved remainders and runtime zero divisor](../../docs/conformance/sources/projected_remainder_checked_result.mwy)
+
 Direct `==` and `!=` comparisons on booleans and nullable booleans use the
 value saved at the end of each operand. Null is a third alternative. If both
 operands have the same known origin, only matching alternatives can reach the

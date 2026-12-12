@@ -181,11 +181,14 @@ Projected remainder enters the shared checked path. The saved operand,
 signed minimum, interval and zero-divisor tests passed. All 696 scalar fact
 tests, formatting and Clippy passed.
 
+The projected fixture returned zero for signed minimum `% -1` and matched
+stdout and P002 for a zero divisor in debug and release. The focused remainder
+and division regressions, conformance catalog and local links passed.
+
 ## Next steps
 
-1. Verify and commit the P002 fixture with signed minimum `% -1` and a zero
-   divisor in debug and release, with conformance coverage. Run `make test` and
-   record the results in the roadmap and handoffs.
+1. Run `make test` across the projected remainder series and record the
+   observed results in the roadmap and handoffs.
 
 ## Validation
 
