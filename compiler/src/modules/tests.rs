@@ -296,6 +296,24 @@ pub(crate) fn discovered_imports_include_nested_expressions_in_source_order() {
 }
 
 #[test]
+pub(crate) fn discovered_imports_include_generic_constraints_in_declaration_order() {
+    let source = r#"
+<A<:T : c.Call<(int8[(@"./a.mwy").n])->int32>>> : <T>
+f<:F : c.Call<() -> int32[(@"./b.mwy").n]> & c.Pure><int32> : (cb <&F>) {
+    m : @"./c.mwy"
+    -> cb()
+}
+"#;
+    let block = crate::parser::parse(source).unwrap();
+    let imports = super::discover::imports(&block).unwrap();
+    assert_eq!(imports.len(), 3);
+    for ((name, span), expected) in imports.iter().zip(["./a.mwy", "./b.mwy", "./c.mwy"]) {
+        assert_eq!(name, expected);
+        assert_eq!(&source[span.start..span.end], format!("@{expected:?}"));
+    }
+}
+
+#[test]
 pub(crate) fn discovered_imports_traverse_type_operands_and_bound_work() {
     let source = "<A>:<int32[(@\"./one.mwy\").n]>;f<(&int32[(@\"./two.mwy\").n])->int32[(@\"./three.mwy\").n]>;-><B>:@\"./four.mwy\"";
     let block = crate::parser::parse(source).unwrap();

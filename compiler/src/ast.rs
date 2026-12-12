@@ -185,6 +185,7 @@ pub enum StringPart {
 pub struct Binder {
     pub name: String,
     pub span: Span,
+    pub constraints: Vec<TypeExpr>,
 }
 
 #[derive(Clone, Debug)]

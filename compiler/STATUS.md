@@ -264,18 +264,20 @@ aliases and direct functions. Resolve every requirement lexically before
 specialization. Reject absent evidence with E210, including erased
 arguments, and preserve ordinary borrow rules. This covers capability
 checks only. Source task execution and callable constraints remain open.
+The parser retains bound order and individual byte spans. Import
+discovery visits nested signatures. All 47 parser tests, 35 module
+tests and Clippy pass. Both profiles report E004 for `&&` and the
+three pinned callback cases retain their exact B001 blockers.
 
 ## Next steps
 
-1. Retain per-binder requirements in the AST and import walk. Exercise
-   nested function signatures, source spans and malformed conjunctions.
-2. Add foundation and type-namespace identities, including aliases,
+1. Add foundation and type-namespace identities, including aliases,
    lexical shadowing and explicit rejection of runtime storage.
-3. Derive capabilities for concrete and symbolic data. Check constrained
+2. Derive capabilities for concrete and symbolic data. Check constrained
    alias applications, including nested and erased arguments.
-4. Enforce function requirements before cache lookup. Exercise copying,
+3. Enforce function requirements before cache lookup. Exercise copying,
    field and dereference reads, and exclusive reference counterexamples.
-5. Check symbolic signatures, add required source and native cases,
+4. Check symbolic signatures, add required source and native cases,
    regenerate coverage and run the repository gate.
 
 ## Validation

@@ -30,6 +30,18 @@ impl<'a> Scan<'a> {
     }
 
     pub(crate) fn children(&mut self, node: Node<'a>) -> Result<(), Diagnostic> {
+        if let Node::Stmt(stmt) = &node
+            && let StmtKind::TypeAlias { params, .. }
+            | StmtKind::GenericFunction {
+                binders: params, ..
+            } = &stmt.kind
+        {
+            for param in params {
+                for bound in &param.constraints {
+                    self.push(Node::Type(bound))?;
+                }
+            }
+        }
         match node {
             Node::Block(block) => {
                 for stmt in &block.stmts {

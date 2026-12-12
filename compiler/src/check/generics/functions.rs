@@ -211,6 +211,9 @@ impl Checker {
         exported: bool,
         header: Span,
     ) -> Result<Signature> {
+        if let Some(bound) = binders.iter().flat_map(|param| &param.constraints).next() {
+            return Err(Diagnostic::unsupported("generic type binders", bound.span));
+        }
         let names = Self::binder_names(binders)?;
         if exported && result.is_none() && binders.len() != 1 {
             return Err(Self::error(

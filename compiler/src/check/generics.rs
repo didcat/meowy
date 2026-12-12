@@ -62,6 +62,12 @@ impl Checker {
             return self.declare_type(name, ty, exported, span);
         }
 
+        if let Some(bound) = params.iter().flat_map(|param| &param.constraints).next() {
+            return Err(Diagnostic::unsupported(
+                "generic type constraints",
+                bound.span,
+            ));
+        }
         let names = Self::binder_names(params)?;
         self.construction_root(ty.span, |checker| {
             checker.declare_type_with(name, exported, span, |checker| {

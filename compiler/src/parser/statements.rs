@@ -147,7 +147,7 @@ impl Parser {
 
     pub(self) fn generic_function(&mut self, exported: bool) -> ParseResult<StmtKind> {
         let name = self.name()?.text;
-        let binders = self.binders("generic type binders")?;
+        let binders = self.binders()?;
         let ty = if self.at("<") {
             Some(self.type_union()?)
         } else {
@@ -173,7 +173,7 @@ impl Parser {
         })
     }
 
-    pub(self) fn binders(&mut self, unsupported: &str) -> ParseResult<Vec<Binder>> {
+    pub(self) fn binders(&mut self) -> ParseResult<Vec<Binder>> {
         self.need("<")?;
         let mut params = Vec::new();
         loop {
@@ -187,14 +187,38 @@ impl Parser {
                     token.span,
                 ));
             }
+            self.newlines();
+            let mut constraints = Vec::new();
+            if self.take(":") {
+                loop {
+                    self.newlines();
+                    let constraint = self.type_atom()?;
+                    if !matches!(constraint.kind, TypeKind::Name(_) | TypeKind::Apply { .. }) {
+                        return Err(Diagnostic::new(
+                            "E004",
+                            "expected a capability name",
+                            constraint.span,
+                        ));
+                    }
+                    constraints.push(constraint);
+                    self.newlines();
+                    if self.at("&&") {
+                        return Err(Diagnostic::new(
+                            "E004",
+                            "join capability requirements with `&`",
+                            self.token().span,
+                        ));
+                    }
+                    if !self.take("&") {
+                        break;
+                    }
+                }
+            }
             params.push(Binder {
                 name: token.text,
                 span: token.span,
+                constraints,
             });
-            self.newlines();
-            if self.at(":") {
-                return Err(Diagnostic::unsupported(unsupported, self.token().span));
-            }
             if !self.take(",") {
                 break;
             }
@@ -209,7 +233,7 @@ impl Parser {
         let name = self.type_name()?;
         self.newlines();
         let params = if self.at("<") {
-            let params = self.binders("generic type constraints")?;
+            let params = self.binders()?;
             self.newlines();
             params
         } else {
