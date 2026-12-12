@@ -47,6 +47,7 @@ impl Packages {
                 )));
             }
             builder.expand(0, &file.lock, &mut std::collections::BTreeSet::new())?;
+            builder.packages.verify_records(&file.lock)?;
             builder.packages.lock = Some(file);
         }
         Ok(builder.packages)

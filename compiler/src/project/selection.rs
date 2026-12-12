@@ -55,11 +55,9 @@ pub(super) trait Select {
 impl Select for Lock {
     fn select(&self, origin: &str, name: &str, remote: &Remote) -> Result<Revision, Diagnostic> {
         let request = remote.required(origin, name, Some(self))?;
-        let index = self
-            .packages
-            .binary_search_by(|p| p.id.cmp(&request.package))
+        let package = self
+            .package(&request.package)
             .expect("validated remote package");
-        let package = &self.packages[index];
         Ok(Revision {
             source: package.source.clone(),
             commit: package.revision.clone(),

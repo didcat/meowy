@@ -346,6 +346,10 @@ byte-identical parser, semantic and panic diagnostics in both profiles.
 Selection is now separate from traversal. Locked selections retain
 their expected digest, including shared edges. All 16 project and
 13 native package and lock tests and Clippy pass.
+Lock records now derive from the selected graph, including supplying
+subpackages but excluding unused requests. All 17 project and 13
+native tests and Clippy pass, including sorted records, missing
+selections and ignored stale requests.
 
 ## Bootstrap distribution
 
@@ -369,9 +373,9 @@ remain open.
 
 ## Next steps
 
-1. Derive normalized lock records from the resolved graph and
-   compare selected records on read-only builds. Cover sorted
-   output and unused records independently of the CLI writer.
+1. Select exact cached Git hashes, tags and branch metadata. Test
+   annotated tag peeling and missing selectors. Keep ordinary
+   commands read-only.
 2. Implement offline `deps resolve` from the declared graph, preserving
    locked selections, pruning unused records and atomically writing
    only verified replacements. Test failures and deterministic bytes.
