@@ -168,7 +168,7 @@ pub(crate) struct Checker {
     pub(crate) guards: BTreeMap<(usize, usize), Guard>,
     pub(crate) writes: usize,
     pub(crate) functions: Vec<Option<hir::Function>>,
-    pub(super) instances: BTreeMap<(hir::PointId, Vec<Type>), hir::FunctionId>,
+    pub(self) instances: BTreeMap<(hir::PointId, Vec<generics::Argument>), hir::FunctionId>,
     pub(crate) locals: Vec<Type>,
     pub(crate) parameters: BTreeMap<hir::LocalId, dependencies::Parameter>,
     pub(crate) places: BTreeSet<usize>,

@@ -12,7 +12,7 @@ mod hints;
 mod inference;
 mod instances;
 mod patterns;
-use callbacks::Argument;
+pub(in crate::check) use callbacks::Argument;
 pub(super) use patterns::Pattern;
 
 pub(super) struct Signature {

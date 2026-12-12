@@ -305,17 +305,19 @@ the exact callback signature before lowering. All 40 generic tests,
 the purity tests, Clippy, catalog and links pass. The original
 `erased_purity` case gives E210 on `&pointer` independently and as a
 required case in both profiles. Fourteen exceptions remain.
+The specialization key retains ordered data and callable arguments.
+All 27 generic function tests and Clippy pass. Data calls share a cache
+entry across explicit and inferred arguments. Both remaining callback
+blockers still reproduce in debug and release.
 
 ## Next steps
 
-1. Retain resolved callable arguments in the specialization key alongside
-   data types. Check exact signatures and pointer erasure before lowering.
-2. Bind known callback arguments in the specialized scope. Verify
+1. Bind known callback arguments in the specialized scope. Verify
    argument order, native output, effect rejection and the exact
    fixtures before removing any exception.
-3. Add immutable scalar capture environments with creation-time copies.
+2. Add immutable scalar capture environments with creation-time copies.
    Exercise shadowing, snapshots, scope and call behavior.
-4. Check generated signatures, update required cases and documentation,
+3. Check generated signatures, update required cases and documentation,
    regenerate coverage and run the repository gate.
 
 ## Validation

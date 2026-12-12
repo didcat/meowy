@@ -11,7 +11,7 @@ mod functions;
 mod hints;
 
 use bounds::Parameters;
-pub(super) use functions::Function;
+pub(super) use functions::{Argument, Function};
 pub(super) use hints::{CallHint, TypeHint};
 
 pub(crate) struct Alias {

@@ -19,17 +19,7 @@ impl Checker {
         span: Span,
         inputs: &mut Vec<Input>,
     ) -> Result<Value> {
-        let types = self
-            .infer_arguments(function, args, span, Some(inputs))?
-            .into_iter()
-            .map(|arg| match arg {
-                Argument::Data(ty) => Ok(ty),
-                Argument::Callable { .. } => Err(super::Diagnostic::unsupported(
-                    "generic callback arguments",
-                    span,
-                )),
-            })
-            .collect::<Result<_>>()?;
+        let types = self.infer_arguments(function, args, span, Some(inputs))?;
         self.generic_instance(function, types, span)
     }
 

@@ -1,4 +1,6 @@
-use super::{Checker, Diagnostic, Function, Pattern, Result, Span, Spec, Type, TypeExpr, Value};
+use super::{
+    Argument, Checker, Diagnostic, Function, Pattern, Result, Span, Spec, Type, TypeExpr, Value,
+};
 use crate::check::Scope;
 
 impl Function {
@@ -64,7 +66,11 @@ impl Checker {
             let types = args
                 .iter()
                 .enumerate()
-                .map(|(index, arg)| checker.explicit_argument(function, index, arg))
+                .map(|(index, arg)| {
+                    checker
+                        .explicit_argument(function, index, arg)
+                        .map(Argument::Data)
+                })
                 .collect::<Result<_>>()?;
             checker.generic_instance(function, types, span)
         })
@@ -73,11 +79,14 @@ impl Checker {
     pub(super) fn generic_instance(
         &mut self,
         function: &Function,
-        types: Vec<Type>,
+        types: Vec<Argument>,
         span: Span,
     ) -> Result<Value> {
         let mut scope = Scope::default();
-        for (param, ty) in function.binders.iter().zip(&types) {
+        for (param, argument) in function.binders.iter().zip(&types) {
+            let ty = argument
+                .data()
+                .ok_or_else(|| Diagnostic::unsupported("generic callback arguments", span))?;
             crate::borrow_contract::type_weight(ty, &mut self.flow, span)?;
             scope
                 .types
@@ -107,19 +116,18 @@ impl Checker {
     pub(self) fn instantiate(
         &mut self,
         function: &Function,
-        types: Vec<Type>,
+        types: Vec<Argument>,
         span: Span,
     ) -> Result<Value> {
         let (params, expected) = self.construction_root(span, |checker| {
             let result = match &function.result {
                 Some(ty) => Some(checker.source_function(ty, true)?),
                 None if types.len() == 1 => {
-                    checker
-                        .type_work
-                        .as_mut()
-                        .unwrap()
-                        .logical_type(&types[0])?;
-                    Some(types[0].clone())
+                    let ty = types[0].data().ok_or_else(|| {
+                        Diagnostic::unsupported("callable template results", span)
+                    })?;
+                    checker.type_work.as_mut().unwrap().logical_type(ty)?;
+                    Some(ty.clone())
                 }
                 None => None,
             };
@@ -184,6 +192,39 @@ mod tests {
     use super::*;
     use crate::check::required::MAX_TYPES;
     use crate::check::tests::{accepts, rejects};
+
+    #[test]
+    pub(crate) fn inferred_and_explicit_data_arguments_share_ordered_specialization_keys() {
+        let source = r#"
+second <:T, :U><U> : (x <T>, y <U>) { -> y }
+second<int32, string>(1, "a")
+second(2, "b")
+second("c", 3)
+"#;
+        let mut checker = Checker::new();
+        checker
+            .block(&crate::parser::parse(source).unwrap(), None, None)
+            .unwrap();
+        let ids = checker
+            .invocations
+            .values()
+            .map(|call| call.function)
+            .collect::<Vec<_>>();
+        assert_eq!(ids, [0, 0, 1]);
+        let int = Argument::Data(Type::Int {
+            bits: 32,
+            signed: true,
+        });
+        let string = Argument::Data(Type::String);
+        for ((_, key), id) in &checker.instances {
+            let expected = if *id == 0 {
+                [&int, &string]
+            } else {
+                [&string, &int]
+            };
+            assert!(key.iter().eq(expected));
+        }
+    }
 
     #[test]
     pub(crate) fn function_bounds_apply_per_binder_at_declaration_and_at_the_call() {
