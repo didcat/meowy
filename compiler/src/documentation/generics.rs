@@ -1,7 +1,38 @@
 use super::{Model, Result};
-use crate::ast::{Binder, ExprKind, Span, TypeExpr, TypeKind};
+use crate::ast::{Binder, ExprKind, Param, Span, TypeExpr, TypeKind};
 
 impl Model {
+    pub(crate) fn record_template(
+        &mut self,
+        binders: &[Binder],
+        params: &[Param],
+        result: Option<&TypeExpr>,
+        inferred: &str,
+        span: Span,
+    ) -> Result<()> {
+        let result = if let Some(ty) = result {
+            bracket(ty, &self.template_type(ty)?)
+        } else if inferred.starts_with('<') {
+            inferred.into()
+        } else {
+            format!("<{inferred}>")
+        };
+        let mut args = Vec::new();
+        for param in params {
+            let ty = self.template_type(&param.ty)?;
+            args.push(format!("{} {}", param.name, bracket(&param.ty, &ty)));
+            self.types.insert(param.ty.span.start, ty);
+        }
+        let signature = format!(
+            "<{}>{result} : ({})",
+            binder_names(binders),
+            args.join(", ")
+        );
+        self.spend(signature.len() + 1)?;
+        self.types.insert(span.start, signature);
+        Ok(())
+    }
+
     pub(crate) fn record_generic(
         &mut self,
         name: &str,
@@ -9,11 +40,7 @@ impl Model {
         body: &TypeExpr,
         span: Span,
     ) -> Result<()> {
-        let params = params
-            .iter()
-            .map(|param| format!(":{}", param.name))
-            .collect::<Vec<_>>()
-            .join(", ");
+        let params = binder_names(params);
         let ty = self.template_type(body)?;
         let signature = format!("<{name}<{params}>> : {}", bracket(body, &ty));
         self.spend(signature.len() + 1)?;
@@ -71,6 +98,14 @@ impl Model {
         self.spend(text.len() + 1)?;
         Ok(text)
     }
+}
+
+fn binder_names(params: &[Binder]) -> String {
+    params
+        .iter()
+        .map(|param| format!(":{}", param.name))
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 fn bracket(ty: &TypeExpr, text: &str) -> String {

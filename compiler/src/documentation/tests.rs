@@ -51,6 +51,62 @@ pub(crate) fn generic_documentation_rejects_leaks_and_keeps_binders_optional() {
 }
 
 #[test]
+pub(crate) fn documentation_template_parameters_shadow_outer_names_without_instantiation() {
+    let source = r#"
+value : false
+<T> : <boolean>
+#| Return [[value]] of type [[<T>]]. |#
+-> identity<#| Type for [[value]]. |#:T> : (#| Has type [[<T>]]. |#value <T>) { -> value }
+#| The outer [[value]] and [[<T>]]. |#
+other : true
+"#;
+    let (program, model) = checked(source, true).unwrap();
+    assert!(program.functions.is_empty());
+    let model = model.unwrap();
+    let function = model.starts[&source.find("-> identity").unwrap()];
+    let binder = model.starts[&source.find(":T>").unwrap()];
+    let param = model.starts[&source.find("value <T>").unwrap()];
+    let entries = &model.entries;
+    assert_eq!(entries[function].signature, "<:T><T> : (value <T>)");
+    assert_eq!(entries[param].signature, "T");
+    assert_eq!(entries[function].links[0].resolved, Some(param));
+    assert_eq!(entries[function].links[1].resolved, Some(binder));
+    assert_eq!(entries[binder].links[0].resolved, Some(param));
+    assert_eq!(entries[param].links[0].resolved, Some(binder));
+    let other = &entries[model.starts[&source.find("other :").unwrap()]];
+    assert_eq!(other.links[0].resolved, Some(1));
+    assert_eq!(other.links[1].resolved, Some(2));
+}
+
+#[test]
+pub(crate) fn documentation_template_members_require_fields_in_the_symbolic_type() {
+    let source = r#"
+<Box<:V>> : <{item <V>}>
+#| Read [[p.x]] and [[q.item]]. |#
+keep<:T><Box<T>> : (p <&{x <T>}>, q <Box<T>>) { -> q }
+"#;
+    let (_, model) = checked(source, true).unwrap();
+    let model = model.unwrap();
+    let function = &model.entries[model.starts[&source.find("keep<").unwrap()]];
+    let field = model.starts[&source.find("x <T>").unwrap()];
+    let param = model.starts[&source.find("q <Box").unwrap()];
+    assert_eq!(model.entries[field].signature, "T");
+    assert_eq!(model.entries[param].signature, "Box<T>");
+    assert_eq!(function.links[0].resolved, Some(field));
+    assert_eq!(function.links[1].resolved, Some(param));
+
+    for bad in [
+        source.replace("p.x", "p.y"),
+        source.replace("q.item", "q.item.other"),
+        "#| [[local]] |#f<:T>:(v<T>){local:v;->local}".into(),
+        "f<:T>:(v<T>){->v};#| [[v]] |#other:1".into(),
+        "p:{->x:1};#| [[p.x]] |#id<:T>:(p<T>){->p}".into(),
+    ] {
+        assert_eq!(checked(&bad, true).unwrap_err()[0].code, "E802", "{bad}");
+    }
+}
+
+#[test]
 pub(crate) fn documentation_diagnoses_orphan_duplicate_trailing_and_module_placement() {
     for source in [
         "#| orphan |#->1",

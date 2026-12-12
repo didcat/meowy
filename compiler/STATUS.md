@@ -272,15 +272,17 @@ callable cases still have B001 blockers. Direct file exports execute.
 An exported alias requires a signature (E214). A template cannot become a
 function pointer via an annotation (E207). The 22 export and 25 generic
 tests, two native cases in both profiles and Clippy pass.
-Symbolic parameter links need declaration-scope lookup in documentation.
+Generic parameter and field links now use the checked declaration. All
+33 documentation library tests, 13 native tests and Clippy pass. The
+rendered page retains `value<T>` beside integer and boolean calls.
+Both profiles diagnose an attempt to link a body-local name with E802.
 
 ## Next steps
 
-1. Check symbolic parameter links in `check/documentation.rs` and
-   declaration signatures in `documentation/generics.rs`. Inspect the
-   generated API page with shadowed binders and multiple instantiations.
-2. Add native and required source cases, regenerate coverage and
-   run the complete repository gate.
+1. Extend `docs/conformance/cases.json` with direct generic calls,
+   declaration errors, module exports and documentation. Exercise both
+   profiles and regenerate the evidence map and coverage report.
+2. Document the checked subset and run the complete repository gate.
 
 ## Validation
 

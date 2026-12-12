@@ -21,6 +21,16 @@ impl Checker {
             let signature = match entry.kind {
                 Kind::Module => "module".into(),
                 Kind::Binder => "core.Type".into(),
+                Kind::Function if model.types.contains_key(&entry.span.start) => {
+                    model.types[&entry.span.start].clone()
+                }
+                Kind::Parameter
+                    if entry
+                        .type_at
+                        .is_some_and(|at| model.types.contains_key(&at)) =>
+                {
+                    model.types[&entry.type_at.unwrap()].clone()
+                }
                 Kind::Generic => model
                     .types
                     .get(&entry.span.start)
@@ -178,6 +188,23 @@ impl Checker {
         }
         let names = crate::documentation::value_path(target)
             .ok_or_else(|| Diagnostic::new("E802", "invalid documentation value path", span))?;
+        let stage = model.entries[id].stage;
+        if let Some(owner) = model.starts.get(&stage).map(|id| &model.entries[*id])
+            && owner.kind == Kind::Function
+            && let Some(Value::Generic(function)) = self
+                .scopes
+                .iter()
+                .rev()
+                .find_map(|scope| scope.values.get(&owner.name))
+            && self.points[function.point].span.start == stage
+            && let Some(start) = function.parameter_target(&names, span)?
+        {
+            let mut anchor = model.starts.get(&start).copied();
+            for name in &names[1..] {
+                anchor = anchor.map(|id| model.member(id, name).unwrap_or(id));
+            }
+            return Ok(anchor);
+        }
         let mut parts = names.iter().map(String::as_str);
         let name = parts.next().unwrap_or_default();
         let scope = self

@@ -16,6 +16,38 @@ pub fn doc(case: &Case, action: &str, args: &[&str]) -> Output {
 pub const SOURCE: &str = "#!| An API for [[add]]. |!#\n#||\nAdds [[left]] and [[right]].\n```meowy run\nd:@\"debug\";d.print(5)\n```\n```output\n5\n```\n||#\nadd<int32>:(#| Left. |#left<int32>,#| Right. |#right<int32>){->left+right}";
 
 #[test]
+pub(crate) fn generic_function_pages_preserve_checked_parameters_and_result_alternatives() {
+    let case = Case::new(
+        r#"
+#| Returns [[value]] of type [[<T>]]. |#
+-> identity<:T> : (value <T>) { -> value }
+-> maybe<:A, :B><B><null> : (a <A>, b <B><null>) { -> b }
+last<:X, :Y> : (x <X>, y <Y>) { -> y }
+a : identity(7)
+b : identity("yes")
+"#,
+    );
+    let path = case.path.join("site");
+    let result = doc(&case, "build", &["--output", path.to_str().unwrap()]);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let page = fs::read_to_string(path.join("index.html")).unwrap();
+    for signature in [
+        "identity&lt;:T&gt;&lt;T&gt; : (value &lt;T&gt;)",
+        "maybe&lt;:A, :B&gt;&lt;B&gt;&lt;null&gt; : (a &lt;A&gt;, b &lt;B&gt;&lt;null&gt;)",
+        "last&lt;:X, :Y&gt;&lt;Y&gt; : (x &lt;X&gt;, y &lt;Y&gt;)",
+        "<code>value&lt;T&gt;</code>",
+        "<code>b &lt;B&gt;&lt;null&gt;</code>",
+        "Returns <a href=\"#s3\">value</a> of type <a href=\"#s2\">&lt;T&gt;</a>",
+    ] {
+        assert!(page.contains(signature), "{signature}");
+    }
+}
+
+#[test]
 pub(crate) fn generic_alias_pages_preserve_symbolic_fields_across_instantiations() {
     let case = Case::new(
         r#"

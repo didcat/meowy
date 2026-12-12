@@ -30,6 +30,44 @@ pub(crate) struct Function {
 }
 
 impl Function {
+    pub(in crate::check) fn parameter_target(
+        &self,
+        names: &[String],
+        span: Span,
+    ) -> Result<Option<usize>> {
+        let Some((param, mut ty)) = self
+            .params
+            .iter()
+            .zip(&self.signature.params)
+            .find(|(param, _)| param.name == names[0])
+        else {
+            return Ok(None);
+        };
+        for name in &names[1..] {
+            while let Pattern::Reference(value, _) = ty {
+                ty = value;
+            }
+            let Pattern::Record { fields, .. } = ty else {
+                return Err(Checker::error(
+                    "E802",
+                    "documentation member requires a record",
+                    span,
+                ));
+            };
+            ty = &fields
+                .get(name)
+                .ok_or_else(|| {
+                    Checker::error(
+                        "E802",
+                        format!("unknown documentation field `{name}`"),
+                        span,
+                    )
+                })?
+                .0;
+        }
+        Ok(Some(param.span.start))
+    }
+
     pub(in crate::check) fn description(&self) -> String {
         let binders = self
             .binders
@@ -146,6 +184,15 @@ impl Checker {
             &function.body,
         )?;
         function.signature.result.get_or_insert(inferred);
+        if let Some(model) = &mut self.documentation {
+            let inferred = function
+                .signature
+                .result
+                .as_ref()
+                .unwrap()
+                .describe(binders);
+            model.record_template(binders, params, ty.as_ref(), &inferred, stmt.span)?;
+        }
         let function = Arc::new(function);
         self.declare(&function.name, Value::Generic(function.clone()), stmt.span)?;
         if *exported {
