@@ -25,7 +25,7 @@ pub(crate) struct Node {
 }
 
 pub(crate) enum Kind {
-    Scalar(Constant),
+    Scalar(Constant, Option<Type>),
     Fields(Fields),
     List(Vec<Node>),
     Import(String),
@@ -45,7 +45,7 @@ impl Node {
         match &kind {
             Kind::Fields(fields) => fields.values().for_each(include),
             Kind::List(items) => items.iter().for_each(include),
-            Kind::Scalar(Constant::String(text)) => bytes = text.len(),
+            Kind::Scalar(Constant::String(text), _) => bytes = text.len(),
             _ => {}
         }
         Self {
@@ -209,8 +209,8 @@ impl Evaluation {
                 let position = self.value(index, false)?;
                 let items = collection.list("indexed manifest value")?;
                 let n = match position.kind.as_ref() {
-                    Kind::Scalar(Constant::Int(n)) => *n,
-                    Kind::Scalar(Constant::String(_)) => {
+                    Kind::Scalar(Constant::Int(n), _) => *n,
+                    Kind::Scalar(Constant::String(_), _) => {
                         return Err(Diagnostic::unsupported(
                             "named-list alias lookup",
                             index.span,
@@ -232,19 +232,21 @@ impl Evaluation {
                     return Err(Diagnostic::unsupported("manifest interpolation", span));
                 };
                 self.budget.materialize(0, 0, 0, text.len())?;
-                Kind::Scalar(Constant::String(text.clone()))
+                Kind::Scalar(Constant::String(text.clone()), None)
             }
             ExprKind::Float(text) => {
                 let value = Checker::floating(text, None, span)?;
                 let hir::ExprKind::Float(n) = value.kind else {
                     unreachable!()
                 };
-                Kind::Scalar(Constant::Float(n))
+                Kind::Scalar(Constant::Float(n), None)
             }
             ExprKind::Unary { op, value } if op == "-" => {
                 match self.value(value, false)?.kind.as_ref() {
-                    Kind::Scalar(Constant::Int(n)) => Kind::Scalar(Constant::Int(-n)),
-                    Kind::Scalar(Constant::Float(n)) => Kind::Scalar(Constant::Float(-n)),
+                    Kind::Scalar(Constant::Int(n), None) => Kind::Scalar(Constant::Int(-n), None),
+                    Kind::Scalar(Constant::Float(n), None) => {
+                        Kind::Scalar(Constant::Float(-n), None)
+                    }
                     _ => return Err(invalid("expected a number for negation", span)),
                 }
             }
@@ -260,7 +262,7 @@ impl Evaluation {
                 let hir::ExprKind::Int(n) = value.kind else {
                     unreachable!()
                 };
-                Kind::Scalar(Constant::Int(n))
+                Kind::Scalar(Constant::Int(n), None)
             }
             ExprKind::Name(name) => {
                 if let Some(node) = self.lookup(name).cloned() {
@@ -269,7 +271,7 @@ impl Evaluation {
                 let Value::Constant(value) = self.checker.value(name, span)? else {
                     return Err(Diagnostic::unsupported("manifest binding", span));
                 };
-                Kind::Scalar(value)
+                Kind::Scalar(value, None)
             }
             ExprKind::TypeValue(_) | ExprKind::Function { .. } if self.facade => Kind::Deferred,
             ExprKind::Import(name)
@@ -378,7 +380,11 @@ pub(crate) fn scope(outer: &Fields) -> super::Scope {
 
 pub(super) fn symbol(kind: &Arc<Kind>, span: Span) -> Result<Value> {
     match kind.as_ref() {
-        Kind::Scalar(Constant::Int(n)) => {
+        Kind::Scalar(value, Some(ty)) => Ok(Value::Static {
+            value: value.clone(),
+            ty: ty.clone(),
+        }),
+        Kind::Scalar(Constant::Int(n), None) => {
             if i32::try_from(*n).is_err() {
                 return Err(Checker::error(
                     "E216",
@@ -394,7 +400,7 @@ pub(super) fn symbol(kind: &Arc<Kind>, span: Span) -> Result<Value> {
                 },
             })
         }
-        Kind::Scalar(value) => Ok(Value::Constant(value.clone())),
+        Kind::Scalar(value, None) => Ok(Value::Constant(value.clone())),
         Kind::Fields(_) | Kind::List(_) => Ok(Value::Manifest(kind.clone())),
         Kind::Import(name) => crate::foundation::Module::resolve(name)
             .map(Value::Module)

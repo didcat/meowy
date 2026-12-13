@@ -4,7 +4,7 @@ use std::path::Path;
 impl Node {
     pub(crate) fn text(&self, path: &str) -> Result<&str> {
         match self.kind.as_ref() {
-            Kind::Scalar(Constant::String(value)) => Ok(value),
+            Kind::Scalar(Constant::String(value), _) => Ok(value),
             _ => Err(invalid(format!("expected a string at {path}"), self.span)),
         }
     }
@@ -22,13 +22,13 @@ impl Node {
 
     pub(crate) fn boolean(&self, path: &str) -> Result<bool> {
         match self.kind.as_ref() {
-            Kind::Scalar(Constant::Bool(value)) => Ok(*value),
+            Kind::Scalar(Constant::Bool(value), _) => Ok(*value),
             _ => Err(invalid(format!("expected a boolean at {path}"), self.span)),
         }
     }
 
     pub(crate) fn integer(&self, path: &str, min: u64, max: u64) -> Result<u64> {
-        if let Kind::Scalar(Constant::Int(n)) = self.kind.as_ref()
+        if let Kind::Scalar(Constant::Int(n), _) = self.kind.as_ref()
             && let Ok(n) = u64::try_from(*n)
             && (min..=max).contains(&n)
         {

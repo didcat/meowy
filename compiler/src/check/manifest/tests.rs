@@ -10,12 +10,14 @@ pub(super) fn lexical_inputs_and_numeric_roots_use_ordinary_shadowing() {
     let fields = evaluate_source(source).unwrap();
     let build = fields["build"].fields("build").unwrap();
     assert!(
-        matches!(build["profile"].kind.as_ref(), Kind::Scalar(Constant::String(s)) if s == "debug")
+        matches!(build["profile"].kind.as_ref(), Kind::Scalar(Constant::String(s), _) if s == "debug")
     );
     let Kind::List(items) = build["native"].kind.as_ref() else {
         panic!()
     };
-    assert!(matches!(items[0].kind.as_ref(), Kind::Scalar(Constant::String(s)) if s == "cat.mwy"));
+    assert!(
+        matches!(items[0].kind.as_ref(), Kind::Scalar(Constant::String(s), _) if s == "cat.mwy")
+    );
     let span = build["entry"].span;
     assert_eq!(&source[span.start..span.end], "->entry:10.4");
 }
@@ -162,5 +164,38 @@ pub(super) fn an_index_copies_only_the_selected_output_and_shares_the_manifest_b
                 assert_eq!((eval.budget.slots, eval.budget.text), (MAX_SLOTS, MAX_TEXT));
             }
         }
+    }
+}
+
+#[test]
+pub(super) fn typed_numeric_nodes_keep_their_width_across_projections_and_aliases() {
+    let width = Type::Int {
+        bits: 64,
+        signed: false,
+    };
+    let count = Node::new(
+        Kind::Scalar(Constant::Int(3), Some(width.clone())),
+        Span::default(),
+    );
+    assert_eq!(count.integer("count", 1, 3).unwrap(), 3);
+    let record = Node::new(
+        Kind::Fields(Fields::from([("count".into(), count.clone())])),
+        Span::default(),
+    );
+    let mut checker = Checker::new();
+    checker.scopes.push(scope(&Fields::from([
+        ("config".into(), record),
+        ("n".into(), count),
+    ])));
+    let source = crate::parser::parse("n;config.count").unwrap();
+    for stmt in &source.stmts {
+        let StmtKind::Expr(value) = &stmt.kind else {
+            panic!("expected projection")
+        };
+        let resolved = checker.symbol(value).unwrap().unwrap();
+        assert!(matches!(
+            resolved,
+            Value::Static { value: Constant::Int(3), ty } if ty == width
+        ));
     }
 }

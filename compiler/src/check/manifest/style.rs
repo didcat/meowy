@@ -68,7 +68,7 @@ pub(super) fn layout(fields: &Fields) -> Result<()> {
 }
 
 pub(super) fn spacing(value: &Node, path: &str) -> Result<()> {
-    if matches!(value.kind.as_ref(), Kind::Scalar(Constant::Bool(_))) {
+    if matches!(value.kind.as_ref(), Kind::Scalar(Constant::Bool(_), _)) {
         return Ok(());
     }
     for (name, item) in value.fields(path)? {

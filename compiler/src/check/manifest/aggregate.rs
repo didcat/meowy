@@ -22,7 +22,7 @@ impl Initializer {
         let slots = match kind.as_ref() {
             Kind::Fields(fields) => fields.len(),
             Kind::List(items) => items.len(),
-            Kind::Scalar(_) => {
+            Kind::Scalar(_, _) => {
                 let name = format!("\0manifest{}", self.scope.values.len());
                 self.scope
                     .values

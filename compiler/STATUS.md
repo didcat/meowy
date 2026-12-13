@@ -304,7 +304,11 @@ creation. Manifest indexing now shares the ordinary list offset
 check. All 44 selected unit tests, 21 native tests, Clippy and a
 debug build passed. Both profiles selected the expected entry and
 package paths. Invalid positions preserved the prior lock. Tests
-checked exact slot and UTF-8 copy budgets. List size still gets E505.
+checked exact slot and UTF-8 copy budgets. A scalar can now retain
+its declared type while literal-only configuration fields continue
+through their own range checks. All 23 manifest tests, nine native
+tests, Clippy, formatting and a debug build passed, including width
+retention through aliases and field lookup.
 
 Immutable manifest settings share the required budgets. The evaluator
 checks build, test, editor and gatostyle policy and recognizes all 35
@@ -384,8 +388,8 @@ remain open.
 
 ## Next steps
 
-1. Preserve the scalar type in manifest values, including projected
-   inputs, using existing literal and configuration checks.
+1. Isolate manifest member lookup and preserve the existing effect
+   and identity checks with unit and CLI tests.
 2. Evaluate list and UTF-8 string sizes as usize, then handle scalar
    annotations. Test widths, overflow, shadowing and export identity.
 3. Add project fixtures and map the evidence. Run both profiles, the

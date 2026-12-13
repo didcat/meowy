@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 impl Node {
     pub(super) fn null(&self) -> bool {
-        matches!(self.kind.as_ref(), Kind::Scalar(Constant::Null))
+        matches!(self.kind.as_ref(), Kind::Scalar(Constant::Null, _))
     }
 
     pub(crate) fn local_path(&self, path: &str) -> Result<PathBuf> {
