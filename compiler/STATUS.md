@@ -317,8 +317,11 @@ scalar operators. In export blocks, check effects and leave final
 operator typing to the ordinary checker with its module context.
 All 26 manifest and 25 native tests, Clippy and a debug build
 passed, including fixed-width overflow and shadowed numeric operands.
-A literal to the left of a size call gets E213 in standalone code and
-manifests. Floating arithmetic still gets B001.
+The size result of a known list, borrowed list or string supplies
+usize to an adjacent literal on either side. All 34 selected native
+tests passed with Clippy and a debug build, including module functions
+named size and evaluation of the receiver exactly once. Floating
+manifest arithmetic still gets B001.
 
 Native tests cover project discovery, hard links, symlink confinement,
 facades, initialization and diagnostics. Four required source cases
@@ -390,10 +393,9 @@ remain open.
 
 ## Next steps
 
-1. Propagate the known usize result of list and string size calls
-   to the left literal. Test ordinary and manifest expressions.
-2. Fold manifest float operations at their declared precision. Then
-   check skipped boolean operands without charging or evaluating
+1. Fold manifest float operations at their declared precision and
+   check rounding, signed zero, infinities and NaN in both profiles.
+2. Check skipped boolean operands without charging or evaluating
    them. Include source cases in both profiles.
 3. Exercise project fixtures in both profiles and run the full gate
    and bundle check before closing the slice.

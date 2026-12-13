@@ -390,6 +390,42 @@ pub(crate) fn ordinary_constructor_roots_preserve_source_errors_across_facades()
 }
 
 #[test]
+pub(crate) fn collection_sizes_supply_usize_to_numeric_literals_in_either_order() {
+    Case::new(
+        r#"
+        rows:[7,8];s:"é🐈";d:@"debug"
+        d.print(1+rows.size());d.print(s.size()+1);d.print(6==s.size())
+        d.print(2*[1,2,3].size());d.print(1+"🐈".size())
+        r:&rows;d.print(3-r.size())
+        make<int32[2]>:(){d.print("once");->[1]}
+        d.print(1+make().size())
+    "#,
+    )
+    .runs(b"3\n7\ntrue\n6\n5\n1\nonce\n2\n");
+
+    super::file_modules::case(
+        r#"m:@"./math.mwy";d:@"debug";v<uint8>:1+m.size();d.print(v)"#,
+        &[("math.mwy", "->size<uint8>:(){->3}")],
+    )
+    .runs(b"4\n");
+
+    for (source, code) in [
+        ("v:[3];x:1;y:x+v.size()", "E213"),
+        ("v:[3];1:4;y:1+v.size()", "E213"),
+        ("v:[3];y:1+v.size(4)", "E212"),
+        ("v:[3];y:18446744073709551616+v.size()", "E216"),
+    ] {
+        let case = Case::new(source);
+        for profile in ["debug", "release"] {
+            let result = case.command("check", &["--profile", profile, "--json"]);
+            assert_eq!(result.status.code(), Some(1), "{source}: {result:?}");
+            let error: serde_json::Value = serde_json::from_slice(&result.stderr).unwrap();
+            assert_eq!(error["code"], code, "{source}: {error}");
+        }
+    }
+}
+
+#[test]
 pub(crate) fn signature_roots_preserve_parameter_types_through_bodies_and_facades() {
     super::file_modules::case(
         "m:@\"./facade.mwy\";d:@\"debug\";d.print(m.first(9,[7,8]))",

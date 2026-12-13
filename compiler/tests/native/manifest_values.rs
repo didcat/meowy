@@ -227,3 +227,24 @@ pub(crate) fn operators_keep_fixed_inputs_and_use_actual_facade_contexts() {
         assert_eq!(ran.stdout, b"7\n-2\ntrue\n4\n2147483648\n");
     }
 }
+
+#[test]
+pub(crate) fn inferred_size_operands_in_manifest_records_keep_their_width() {
+    let tree = case(
+        r#"m:@"lib";d:@"debug";a<usize>:m.count;b<usize>:m.bytes;d.print(a);d.print(b)"#,
+        &[
+            ("mod.mwy", ROOT),
+            (
+                "lib/mod.mwy",
+                r#"value:{->items:[3,5];->text:"é🐈"}
+              count:1+value.items.size();bytes:2*value.text.size()
+              ->export:{->count:count;->bytes:bytes}"#,
+            ),
+        ],
+    );
+    for profile in ["debug", "release"] {
+        let ran = command(&tree.path, &["run", "--profile", profile]);
+        assert!(ran.status.success(), "{ran:?}");
+        assert_eq!(ran.stdout, b"3\n12\n");
+    }
+}

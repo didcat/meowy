@@ -48,6 +48,21 @@ impl Checker {
         types
     }
 
+    pub(self) fn size_receiver(&mut self, value: &Expr) -> bool {
+        match self.hint_symbol(value) {
+            Some(Value::Manifest(input)) => {
+                return matches!(input.as_ref(), crate::check::manifest::Kind::List(_));
+            }
+            Some(Value::FileModule { .. }) => return false,
+            _ => {}
+        }
+        match self.hint(value) {
+            Some(Type::String | Type::List { .. }) => true,
+            Some(Type::Reference(ty)) => matches!(*ty, Type::List { .. }),
+            _ => false,
+        }
+    }
+
     pub(in crate::check) fn call_hint(
         &mut self,
         callee: &Expr,
@@ -55,6 +70,14 @@ impl Checker {
         receiver: Option<&Expr>,
         span: Span,
     ) -> Option<Type> {
+        if receiver.is_none()
+            && args.is_empty()
+            && let ExprKind::Field { value, name } = &callee.kind
+            && name == "size"
+            && self.size_receiver(value)
+        {
+            return Self::primitive("usize");
+        }
         let (target, explicit) = match &callee.kind {
             ExprKind::Specialize { value, types } => (value.as_ref(), Some(types)),
             _ => (callee, None),
