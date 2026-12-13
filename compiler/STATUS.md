@@ -412,7 +412,12 @@ initialized list slot is charged separately. CLI probes preserved
 empty and partial capacities through records and nested lists. All
 34 manifest and 34 native tests, Clippy and a debug build passed.
 Nested checked children count toward the 65,536-slot export limit.
-Direct calls in facades and typed aggregate inputs remain gated.
+Size and one-based index checks are shared across helpers and
+configuration. All 35 manifest and 35 native tests, Clippy and a
+debug build passed. Append preserves the receiver snapshot and
+reports argument failures before fullness. Indexing charges text
+copies only when materialized. Direct calls in facades and typed
+aggregate inputs remain gated.
 Manifest helper declarations reuse the ordinary signature and
 body checker with immutable lexical inputs. Aliases retain the
 checked function ID. Type construction and required effects share
@@ -422,10 +427,10 @@ passed, including unused invalid helpers and unchanged lock bytes.
 
 ## Next steps
 
-1. Execute one-based list indexing, list and string size and
-   bounded append inside helpers. Check error order and spans.
-2. Accept typed record and list inputs. Check expected and actual
-   element types, declared capacities and slot and text budgets.
+1. Accept typed list arguments with contextual element widths,
+   exact capacities for bound inputs and checked slot accounting.
+2. Check record arguments in declaration shape and preserve nested
+   field and list types. Test unknown, missing and mistyped fields.
 3. Connect evaluated values to project configuration and exports.
    Verify lexical identity, source diagnostics and unchanged locks
    through the CLI and required source fixtures in both profiles.

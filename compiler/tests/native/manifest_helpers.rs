@@ -230,3 +230,56 @@ pub(crate) fn helper_lists_retain_declared_capacity_in_empty_partial_and_nested_
     fs::write(&tree.source, r#"m:@"cfg";wrong<uint8[2]>:m.v"#).unwrap();
     rejects(&tree.path, &["check"], "E207", &tree.source);
 }
+
+#[test]
+pub(crate) fn helper_collection_operations_snapshot_receivers_before_argument_effects() {
+    let helpers = r#"
+        append<int32>:(){
+            a<int32[3]>:=[1]
+            b:a.add({a=[2,3];->9})
+            ->a[2]+b[1]+b[2]
+        }
+        item<int32>:(n<int32>){
+            a<int32[3]>:=[1,2]
+            x:a[{a=[];->n}]
+            ->x
+        }
+        length<usize>:(full<boolean>, divisor<int32>){
+            a<int32[2]>:=[1]
+            |full|a=a.add(2)
+            ->a.add(9/divisor).size()
+        }
+        bytes<usize>:(text<string>){->text.size()}
+    "#;
+    let results = r#"a:append();b:item(2);c:length(false,3);d:bytes("é🐈")
+        ->export:{->a:a;->b:b;->c:c;->d:d}"#;
+    let tree = case(
+        r#"m:@"cfg";d:@"debug";d.print(m.a);d.print(m.b);d.print(m.c);d.print(m.d)"#,
+        &[
+            (
+                "mod.mwy",
+                r#"->import:{->cfg:{->path:"settings"}};->build:{->entry:"main.mwy"}"#,
+            ),
+            ("settings/mod.mwy", &format!("{helpers}{results}")),
+        ],
+    );
+    for profile in ["debug", "release"] {
+        let run = command(&tree.path, &["run", "--profile", profile]);
+        assert!(run.status.success(), "{run:?}");
+        assert_eq!(run.stdout, b"13\n2\n2\n6\n");
+    }
+    let path = tree.path.join("settings/mod.mwy");
+    for (call, code, site) in [
+        ("item(0)", "E101", "{a=[];->n}"),
+        ("item(3)", "E101", "{a=[];->n}"),
+        ("length(true,3)", "E103", "a.add(9/divisor)"),
+        ("length(true,0)", "E107", "9/divisor"),
+    ] {
+        fs::write(&path, format!("{helpers}result:{call};->export:{{}}")).unwrap();
+        let err = rejects(&tree.path, &["deps", "resolve"], code, &path);
+        assert!(
+            err.contains(&format!("\"start\":{},", helpers.find(site).unwrap())),
+            "{err}"
+        );
+    }
+}

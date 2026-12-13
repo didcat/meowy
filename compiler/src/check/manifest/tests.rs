@@ -439,3 +439,15 @@ pub(super) fn record_helpers_charge_source_fields_once_and_keep_mutable_scratch_
         assert!(err.message.contains("mutable"), "{err:?}");
     }
 }
+
+#[test]
+pub(super) fn helper_index_materializes_only_copied_text_and_the_initialized_slots() {
+    for (ty, expression, bytes) in [("string", "v[n]", 13), ("usize", "v[n].size()", 7)] {
+        let source =
+            format!(r#"f<{ty}>:(n<int32>){{v<string[4]>:["a","é🐈"];->{expression}}};x:f(2)"#);
+        let block = crate::parser::parse(&source).unwrap();
+        let mut eval = Evaluation::new(block.span);
+        eval.record(&block).unwrap();
+        assert_eq!((eval.budget.text, eval.budget.slots), (bytes, 3));
+    }
+}

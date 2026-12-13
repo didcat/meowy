@@ -6,22 +6,16 @@ impl Evaluation {
         let target = if let ExprKind::Field { value, name } = &callee.kind {
             self.budget.charge(1, 0)?;
             let base = self.value(value, false)?;
-            if name == "size" {
-                let len = match base.kind.as_ref() {
-                    Kind::List(list) => Some(list.items.len()),
-                    Kind::Scalar(Constant::String(text), _) => Some(text.len()),
-                    _ => None,
-                };
-                if let Some(len) = len {
-                    if !args.is_empty() {
-                        return Err(Checker::error("E212", "size takes no arguments", span));
-                    }
-                    let ty = Checker::primitive("usize").expect("target usize");
-                    return Ok(Node::new(
-                        Kind::Scalar(Constant::Int(len as i128), Some(ty)),
-                        span,
-                    ));
+            if name == "size"
+                && matches!(
+                    base.kind.as_ref(),
+                    Kind::List(_) | Kind::Scalar(Constant::String(_), _)
+                )
+            {
+                if !args.is_empty() {
+                    return Err(Checker::error("E212", "size takes no arguments", span));
                 }
+                return base.size(span);
             }
             self.member(&base, name, false, callee.span)?
         } else {

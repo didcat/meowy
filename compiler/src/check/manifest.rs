@@ -4,6 +4,7 @@ mod execute;
 mod helpers;
 pub(crate) mod imports;
 mod lazy;
+mod lists;
 mod members;
 mod policy;
 mod rules;
@@ -303,25 +304,7 @@ impl Evaluation {
                 {
                     return Ok(Node::new(Kind::Deferred, span));
                 }
-                let items = collection.list("indexed manifest value")?;
-                let n = match position.kind.as_ref() {
-                    Kind::Scalar(Constant::Int(n), _) => *n,
-                    Kind::Scalar(Constant::String(_), _) => {
-                        return Err(Diagnostic::unsupported(
-                            "named-list alias lookup",
-                            index.span,
-                        ));
-                    }
-                    _ => {
-                        return Err(Checker::error(
-                            "E222",
-                            "list positions require an integer",
-                            index.span,
-                        ));
-                    }
-                };
-                let offset = Checker::list_offset(n, Some(items.len()), items.len(), index.span)?;
-                return self.read(items[offset].clone(), own, span);
+                return self.element(&collection, &position, own, span);
             }
             ExprKind::String(parts) => {
                 let [StringPart::Text(text)] = parts.as_slice() else {

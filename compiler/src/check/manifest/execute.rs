@@ -27,6 +27,9 @@ enum Step<'a> {
     Inputs(&'a [Expr], bool),
     Element,
     List(&'a Type, usize, Span),
+    ElementAt(bool, Span),
+    Size(Span),
+    Append(&'a Type, Span),
     Store(LocalId),
     Project(&'a str, bool, Span),
     Emit(BlockId),
@@ -202,6 +205,21 @@ impl<'a> Machine<'a, '_> {
                     };
                     self.values.push(Node::new(Kind::List(list), span));
                 }
+                Step::ElementAt(own, span) => {
+                    let position = self.pop();
+                    let base = self.pop();
+                    self.values
+                        .push(self.eval.element(&base, &position, own, span)?);
+                }
+                Step::Size(span) => {
+                    let input = self.pop();
+                    self.values.push(input.size(span)?);
+                }
+                Step::Append(ty, span) => {
+                    let item = self.pop();
+                    let base = self.pop();
+                    self.values.push(self.eval.append(base, item, ty, span)?);
+                }
                 Step::Store(id) => {
                     let node = self.pop();
                     self.store(id, node);
@@ -330,6 +348,22 @@ impl<'a> Machine<'a, '_> {
                 self.pending
                     .push(Step::Project(&fields[*index].name, own, span));
                 self.pending.push(Step::Value(value, false));
+            }
+            ExprKind::ListIndex { value, index } => {
+                self.pending.push(Step::ElementAt(own, span));
+                self.pending.push(Step::Value(index, false));
+                self.pending.push(Step::Value(value, false));
+            }
+            ExprKind::ListSize(value) | ExprKind::StringSize(value) => {
+                self.eval.budget.charge(1, 0)?;
+                self.pending.push(Step::Size(span));
+                self.pending.push(Step::Value(value, false));
+            }
+            ExprKind::ListAdd { value, item } => {
+                self.eval.budget.charge(1, 0)?;
+                self.pending.push(Step::Append(&expr.ty, span));
+                self.pending.push(Step::Value(item, true));
+                self.pending.push(Step::Value(value, true));
             }
             ExprKind::List { values, list } => {
                 self.pending.push(Step::List(list, values.len(), span));
