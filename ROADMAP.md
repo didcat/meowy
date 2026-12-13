@@ -73,6 +73,7 @@ prototype milestones.
 - [x] Check bounded relative file graphs with bootstrap imports, exports, type identities and initialization order. [File modules](compiler/docs/MODULES.md)
 - [x] Check local project selection, immutable settings, aliases, entry status and root facades in both profiles. [Local projects](compiler/docs/MODULES.md#local-projects)
 - [x] Resolve local path packages with independent aliases, shared diamonds, entry isolation and offline source fixtures. [Path packages](compiler/docs/MODULES.md#path-packages)
+- [x] Verify cached Git packages and resolve or update the root lock offline, including shared requests and safe replacement. [Offline dependencies](compiler/docs/MODULES.md#offline-dependencies)
 - [?] Complete project manifests, package resolution, revision identity, root lock authority and offline content verification. [Package build graphs](docs/reference/packages-and-builds.md) · [Compiler handoff](compiler/STATUS.md#project-loading)
 - [ ] Implement public fixed-signature C adapters and qualify scalar, record and indirect-return cases against separately compiled fixtures. [Native ABI](docs/reference/native-abi.md)
 - [ ] Qualify transitive native inputs, explicit build policies, reachability, reproducibility and ELF-derived build reports. [Build graphs](docs/reference/packages-and-builds.md) · [Build policy](docs/reference/optimization.md)

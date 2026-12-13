@@ -315,39 +315,27 @@ origins. Each request uses the declaring package's canonical ID and
 alias. The running distribution version and digest must match.
 Ordinary builds retain the original lock without writing it.
 
-The offline reader isolates raw Git objects and disables replacement
-objects and lazy transport. Sorted paths, modes and exact blob bytes
-cover the entire tree, including dependency locks and unused files.
-Verified snapshots stay private and retain package IDs and member
-paths in diagnostics. Git imports, aliases, entries, native files and
-path dependencies must stay inside the selected repository.
+[Offline dependencies](docs/MODULES.md#offline-dependencies) use
+isolated Git object reads without lazy transport or replacement
+objects. The reader verifies each Git ID with SHA-1 and the sorted
+whole-tree digest with SHA-256, including unused files and dependency
+locks. Verified snapshots retain package IDs and member paths in
+diagnostics. Git imports, aliases, entries, native paths and local
+subpackages must stay inside the selected repository.
 
 `deps resolve` retains pins, fills missing requests from cached
 commits, branches or tags, and prunes unused records. Named updates
-retain shared requests. Only full updates adopt a new distribution.
-Commands validate all facades without starting modules or requiring
-an application entry. Under a project directory lock, they recheck
-input snapshots and prior lock bytes before replacing `mod.lock`.
+retain shared requests. Only a full update adopts a new distribution.
+Commands validate all facades without executing initializers or
+requiring an entry. Writers coordinate on the project directory and
+recheck source snapshots and prior lock bytes before replacement.
 
-Changed inputs, replaced locks, symlinks, competing writers and
-invalid commands preserve prior bytes. A no-op preserves the inode.
-A nested update reported both digests. Both update forms reject
-changed content at a retained revision.
-
-Raw reads recompute Git IDs with the pinned SHA-1 crate. The lock
-still uses SHA-256. All eight command tests passed, including a first
-resolution that rejected substituted tags, commits, trees and blobs
-with E504, then accepted restored packed objects. All 19 project
-tests, five Git package execution tests, Clippy and a debug build
-passed, including malformed-tag checks.
-
-The module, package and artifact records include native tests for
-the offline graph and lock writer. Static checks passed for all 37
-reference records and 652 fixtures. The source catalog cannot stage
-a Git store or lock alongside a project. Those cases run through
-the native CLI suite and bundle checker. The documented cache
-setup selected the declared branch from a fresh local bare clone.
-Both update forms retained the lock and the test program printed 73.
+The native suite and bundle checker exercise Git stores and locks
+outside the source catalog's staging format. CLI tests rejected
+substituted objects on first resolution with E504, accepted packed
+objects, preserved existing locks on failure and kept a no-op's inode.
+A named update produced `2, 1, 1` across the exclusive and shared
+requests. A full update produced `2, 2, 2`.
 
 ## Bootstrap distribution
 
@@ -367,26 +355,33 @@ check but that interpreter is unavailable on this host.
 
 The installed driver uses explicit LLD, CRT, runtime and library paths.
 Only libc, libm and the system loader resolved externally for the
-tools. The host uses glibc 2.44. The compiler references GLIBC_2.39
-and an application probe required GLIBC_2.34. A complete library,
+tools. The host uses glibc 2.44. The compiler references GLIBC_2.39.
+Debug and release application probes printed 73 with empty PATH,
+linked only libc and required GLIBC_2.34. A complete library,
 pinned rule data, offline builder inputs and minimum-host qualification
 remain open.
 
 ## Next steps
 
-1. Confirm the offline dependency milestone with `make test`
-   across all groups. Check pinned gaps against the recorded blockers.
-2. Continue with manifest evaluation and HTTPS transport after
-   the offline handoff.
+1. In `src/check/manifest.rs` and `src/modules/facade.rs`, make immutable
+   outer manifest bindings available to the export block. Verify
+   lexical scope, budget enforcement and no application effects
+   in source fixtures and both native profiles.
+2. Check pure manifest helper calls under the compile-time budgets.
+   Test rejected effects and unchanged locks on failure.
+3. Add HTTPS retrieval to the verified store. Confirm that locked
+   builds never advance a revision and offline commands never fetch.
 
 ## Validation
 
-The distribution gate passed all 14 groups on LLVM/Clang/LLD/ar 23.1.7
-and Rust 1.100.1. It passed 4,245 library tests, four xtask tests, 974
-native tests and 93 Python tests. The
-catalog validates 652 fixtures and 37 reference records. In debug and release,
-640 required cases passed with 12 pinned gaps and zero failures. The integer
-guard proof queries are blocked by their pinned B001.
+`make check-bundle` and all 14 groups of
+`make test LOG_DIR=build/verification-offline-dependencies` passed on
+LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1. The gate passed 4,257
+library tests, four xtask tests, 987 native tests and 93 Python tests.
+The catalog validates 652 fixtures and 37 reference records. In debug
+and release, 640 required cases passed with zero failures. All 12
+unsupported cases matched their pinned B001 messages, including both
+integer guard proof queries.
 
 Nullable integer equality, non-null integer ordering, scalar guard refinement,
 unary scalar analysis, binary bitwise analysis, direct and projected checked
@@ -394,8 +389,8 @@ integer arithmetic, inline primary width inference, bit calls in list
 capacities, integer shifts, type constructors, direct helper effect
 diagnostics, helper control scopes, structural aliases, direct generic
 functions, structural capabilities, callbacks, scalar snapshots and
-local projects, path dependencies, locks and bootstrap assembly
-await human review.
+local projects, path and Git dependencies, lock updates and bootstrap
+assembly await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
@@ -411,9 +406,9 @@ escape. Both compiler profiles and editor suites cover this behavior.
   projected binary arithmetic transfers and callee summaries remain open.
   Descriptor construction and type inspection must charge retained logical
   budgets before proof outcomes and flags can be enabled.
-- General required evaluation, generic specialization, mixed union subtraction,
-  first-class metatypes, package and lock resolution, public FFI and broader
-  ownership and deferred cleanup remain open.
+- General required evaluation and specialization, mixed union subtraction,
+  first-class metatypes, pure manifest helpers, online package retrieval,
+  public FFI, broader ownership and deferred cleanup remain open.
 - Full library, public artifact/replay and LSP support, minimum-platform and
   distribution qualification, and human release acceptance remain open.
 
