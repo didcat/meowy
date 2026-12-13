@@ -72,15 +72,7 @@ pub(crate) fn invalid(message: impl Into<String>, span: Span) -> Diagnostic {
 }
 
 pub(crate) fn evaluate(block: &Block) -> Result<(Fields, imports::Imports)> {
-    let mut eval = Evaluation {
-        checker: Checker::new(),
-        scopes: Vec::new(),
-        facade: false,
-        budget: Budget {
-            root: block.span,
-            ..Budget::default()
-        },
-    };
+    let mut eval = Evaluation::new(block.span);
     let fields = eval.record(block)?;
     let mut imports = imports::Imports::default();
     for (name, value) in &fields {
@@ -108,10 +100,32 @@ pub(super) struct Evaluation {
 }
 
 impl Evaluation {
+    pub(super) fn new(root: Span) -> Self {
+        Self {
+            checker: Checker::new(),
+            scopes: Vec::new(),
+            budget: Budget {
+                root,
+                ..Budget::default()
+            },
+            facade: false,
+        }
+    }
+
     pub(super) fn record(&mut self, block: &Block) -> Result<Fields> {
         let root = self.scopes.is_empty();
+        let facade = self.facade;
+        let depth = self.checker.scopes.len();
         self.scopes.push(Fields::new());
         self.checker.scopes.push(super::Scope::default());
+        let result = self.fields(block, root);
+        self.checker.scopes.truncate(depth);
+        self.scopes.pop();
+        self.facade = facade;
+        result
+    }
+
+    pub(self) fn fields(&mut self, block: &Block, root: bool) -> Result<Fields> {
         let mut fields = Fields::new();
         for stmt in &block.stmts {
             self.budget.charge(1, 0)?;
@@ -191,8 +205,6 @@ impl Evaluation {
                 .declare(name, Value::Manifest(value.kind.clone()), span)?;
             self.scopes.last_mut().unwrap().insert(name.clone(), value);
         }
-        self.checker.scopes.pop();
-        self.scopes.pop();
         Ok(fields)
     }
 

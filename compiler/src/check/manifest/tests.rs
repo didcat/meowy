@@ -143,17 +143,9 @@ pub(super) fn an_index_copies_only_the_selected_output_and_shares_the_manifest_b
             (slots - 1, 4, Some("aggregate slots")),
             (slots, 3, Some("text bytes")),
         ] {
-            let mut eval = Evaluation {
-                checker: Checker::new(),
-                scopes: Vec::new(),
-                facade: false,
-                budget: Budget {
-                    root: block.span,
-                    slots: MAX_SLOTS - space,
-                    text: MAX_TEXT - bytes,
-                    ..Budget::default()
-                },
-            };
+            let mut eval = Evaluation::new(block.span);
+            eval.budget.slots = MAX_SLOTS - space;
+            eval.budget.text = MAX_TEXT - bytes;
             let result = eval.record(&block);
             if let Some(counter) = failure {
                 let err = result.err().unwrap();
@@ -203,15 +195,7 @@ pub(super) fn typed_numeric_nodes_keep_their_width_across_projections_and_aliase
 #[test]
 pub(super) fn size_reads_the_receiver_once_without_materializing_a_second_copy() {
     let block = crate::parser::parse(r#"text:"é🐈";n:text.size();->build:{->jobs:n}"#).unwrap();
-    let mut eval = Evaluation {
-        checker: Checker::new(),
-        scopes: Vec::new(),
-        facade: false,
-        budget: Budget {
-            root: block.span,
-            ..Budget::default()
-        },
-    };
+    let mut eval = Evaluation::new(block.span);
     let fields = eval.record(&block).unwrap();
     let jobs = &fields["build"].fields("build").unwrap()["jobs"];
     assert_eq!(jobs.integer("jobs", 1, 10).unwrap(), 6);
@@ -244,15 +228,7 @@ pub(super) fn scalar_annotations_check_the_original_expression_and_charge_type_n
     }
 
     let block = crate::parser::parse("x<int8>:-128;copy<int8>:x").unwrap();
-    let mut eval = Evaluation {
-        checker: Checker::new(),
-        scopes: Vec::new(),
-        facade: false,
-        budget: Budget {
-            root: block.span,
-            ..Budget::default()
-        },
-    };
+    let mut eval = Evaluation::new(block.span);
     eval.record(&block).unwrap();
     assert_eq!((eval.budget.steps, eval.budget.types), (7, 2));
 }
@@ -299,18 +275,10 @@ pub(super) fn short_circuiting_preserves_operand_checks_and_charges_only_evaluat
         "false&&(true||false)",
     ] {
         let block = crate::parser::parse(&format!("flag:{expr}")).unwrap();
-        let mut eval = Evaluation {
-            checker: Checker::new(),
-            scopes: Vec::new(),
-            facade: false,
-            budget: Budget {
-                root: block.span,
-                steps: MAX_STEPS - 3,
-                slots: MAX_SLOTS,
-                text: MAX_TEXT,
-                ..Budget::default()
-            },
-        };
+        let mut eval = Evaluation::new(block.span);
+        eval.budget.steps = MAX_STEPS - 3;
+        eval.budget.slots = MAX_SLOTS;
+        eval.budget.text = MAX_TEXT;
         eval.record(&block).unwrap();
         assert_eq!(eval.budget.steps, MAX_STEPS);
         assert_eq!(eval.checker.reach, crate::flow::TRUE);
@@ -330,4 +298,18 @@ pub(super) fn short_circuiting_preserves_operand_checks_and_charges_only_evaluat
         let error = evaluate_source(source).err().unwrap();
         assert_eq!(error.code, code, "{source}: {error:?}");
     }
+}
+
+#[test]
+pub(super) fn failed_manifest_scopes_leave_no_names_or_export_mode_for_the_caller() {
+    let block = crate::parser::parse("outer:2;->export:{inner:1;->v:absent}").unwrap();
+    let mut eval = Evaluation::new(block.span);
+    let depth = eval.checker.scopes.len();
+    let err = eval.record(&block).err().unwrap();
+    assert_eq!(err.code, "E201");
+    assert!(!eval.facade && eval.scopes.is_empty());
+    assert_eq!(eval.checker.scopes.len(), depth);
+    assert!(eval.checker.value("outer", block.span).is_err());
+    assert!(eval.checker.value("inner", block.span).is_err());
+    assert!(eval.budget.steps > 0);
 }

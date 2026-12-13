@@ -380,11 +380,31 @@ linked only libc and required GLIBC_2.34. A complete library,
 pinned rule data, offline builder inputs and minimum-host qualification
 remain open.
 
+## Manifest helpers
+
+The next package requirement is [pure configuration helpers](../docs/reference/modules-and-ffi.md#the-project-manifest).
+Check signatures, lexical inputs, callee effects and body types before
+evaluation. Execute checked expressions under the enclosing manifest
+budget. No initializer or host operation may run. An invalid call must
+preserve the root lock. User helper calls currently stop at B001.
+The evaluator initializes its root budget in one place and restores
+lexical state after failed records. All 28 manifest tests, 19 native
+tests, Clippy and a debug build passed. Unused helper declarations
+still fail as unsupported manifest expressions.
+
 ## Next steps
 
-1. Check pure manifest helper calls under the compile-time budgets.
-   Test rejected effects and unchanged locks on failure.
-2. Add HTTPS retrieval to the verified store. Confirm that locked
+1. Separate the manifest and facade checking contexts. Reuse the
+   function checker and purity graph to validate helper declarations,
+   parameters, immutable captures and aliases. Test rejected effects.
+2. Interpret typed calls using explicit frames and the shared step,
+   call, slot, text and type limits. Test nested and recursive calls,
+   selected arms, local scratch, loops and checked failures.
+3. Connect evaluated values to project configuration and exports.
+   Verify lexical identity, source diagnostics and unchanged locks
+   through the CLI and required source fixtures in both profiles.
+4. Document supported helpers and gaps and rerun both gates.
+5. Add HTTPS retrieval to the verified store. Confirm that locked
    builds never advance a revision and offline commands never fetch.
 
 ## Validation

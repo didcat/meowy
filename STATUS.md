@@ -8,7 +8,8 @@ The [offline dependency](compiler/docs/MODULES.md#offline-dependencies)
 commands resolve verified Git content, preserve shared requests during
 named updates and replace the root lock only after graph checks.
 Package exports can read preceding [immutable manifest bindings](compiler/docs/MODULES.md#manifest-values-in-exports).
-Pure helper evaluation and HTTPS retrieval remain open.
+The compiler is adding [pure manifest helpers](compiler/STATUS.md#manifest-helpers)
+to compute configuration from checked inputs. HTTPS retrieval remains open.
 [Compiler handoff](compiler/STATUS.md#next-steps)
 
 The target is at least 80% of the full v0.0.1 scope, including libraries,

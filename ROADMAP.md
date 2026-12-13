@@ -75,6 +75,7 @@ prototype milestones.
 - [x] Resolve local path packages with independent aliases, shared diamonds, entry isolation and offline source fixtures. [Path packages](compiler/docs/MODULES.md#path-packages)
 - [x] Verify cached Git packages and resolve or update the root lock offline, including shared requests and safe replacement. [Offline dependencies](compiler/docs/MODULES.md#offline-dependencies)
 - [x] Resolve immutable manifest bindings in package exports with lexical scope, privacy and required evaluation budgets. [Manifest values](compiler/docs/MODULES.md#manifest-values-in-exports)
+- [?] Evaluate checked pure manifest helpers with shared logical budgets and no application effects. [Required evaluation](docs/reference/compile-time.md#required-evaluation-and-staging) · [Compiler handoff](compiler/STATUS.md#manifest-helpers)
 - [?] Complete project manifests, package resolution, revision identity, root lock authority and offline content verification. [Package build graphs](docs/reference/packages-and-builds.md) · [Compiler handoff](compiler/STATUS.md#project-loading)
 - [ ] Implement public fixed-signature C adapters and qualify scalar, record and indirect-return cases against separately compiled fixtures. [Native ABI](docs/reference/native-abi.md)
 - [ ] Qualify transitive native inputs, explicit build policies, reachability, reproducibility and ELF-derived build reports. [Build graphs](docs/reference/packages-and-builds.md) · [Build policy](docs/reference/optimization.md)
