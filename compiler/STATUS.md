@@ -296,13 +296,17 @@ type extents from direct bindings and private configuration values.
 Static field paths supply exported list capacities. All 32 extent,
 literal and boolean tests passed, including exact ancestor charges
 in both evaluation modes. All 39 package and computed type tests,
-Clippy and a debug build passed. Whole aggregate reads still hit
-B001 at the expression boundary.
+Clippy and a debug build passed. Whole aggregate reads use checked
+record and list construction with fixed leaf types. Both profiles
+exercised nested data and local copies. The 36 distinct native tests,
+Clippy and a debug build passed. Excessive nesting stopped lock
+creation. Manifest indexing still reports B001 and list size lookup
+reports E505.
 
 Immutable manifest settings share the required budgets. The evaluator
 checks build, test, editor and gatostyle policy and recognizes all 35
-foundational names. Whole aggregate exports, unproven calls and
-general manifest evaluation remain open. Git HTTPS sources and selectors
+foundational names. List selections, unproven calls and general
+manifest evaluation remain open. Git HTTPS sources and selectors
 normalize before resolution. Missing remote locks report E503.
 Lock schema 1 restricts remote aliases more narrowly than the
 language restricts local names.
@@ -377,11 +381,11 @@ remain open.
 
 ## Next steps
 
-1. Lower complete immutable records and lists through checked value
-   construction. Preserve fixed scalar types, private fields and
-   source locations. Test both native profiles.
-2. Check list selections and materialization budgets, including
-   failure without effects or changes to the lock.
+1. Evaluate one-based list selections and reject invalid positions
+   in manifest values. Test copied elements and source locations.
+2. Retain scalar types across manifests and exports for list sizes
+   and typed bindings. Exercise materialization budgets and failure
+   without effects or changes to the lock.
 3. Add project fixtures and map the evidence. Run both profiles, the
    full gate and the bundle check before closing the slice.
 4. Check pure manifest helper calls under the compile-time budgets.

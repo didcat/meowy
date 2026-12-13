@@ -228,6 +228,7 @@ impl Checker {
                     value.ty = ty;
                     return self.scalar_leaf(value);
                 }
+                Value::Manifest(kind) => return self.manifest_data(&kind, expr.span),
                 Value::Pending(_) => {
                     return Err(Self::error(
                         "E223",
@@ -358,6 +359,7 @@ impl Checker {
                         Value::Constant(value) => {
                             self.scalar_leaf(Self::constant_expr(value, expr.span))
                         }
+                        Value::Manifest(kind) => self.manifest_data(&kind, expr.span),
                         _ => Err(Diagnostic::unsupported(
                             "runtime use of intrinsic operation values",
                             expr.span,

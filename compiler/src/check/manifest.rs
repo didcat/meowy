@@ -1,3 +1,4 @@
+mod aggregate;
 mod custom;
 pub(crate) mod imports;
 mod policy;

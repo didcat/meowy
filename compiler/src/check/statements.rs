@@ -131,7 +131,7 @@ impl Checker {
                             | Value::Foundation(crate::foundation::Item::Heap)
                     )
                     && !((*mutable || ty.is_some())
-                        && (matches!(symbol, Value::Static { .. })
+                        && (matches!(symbol, Value::Static { .. } | Value::Manifest(_))
                             || (matches!(symbol, Value::FileModule { .. })
                                 && self.field_copy(value))))
                 {
