@@ -1,0 +1,25 @@
+base <uint8> : 3
+inc <uint8> : (value <uint8>) { -> value + base }
+more : inc
+twice <uint8> : (n <uint8>) { -> more(more(n)) }
+
+sum <int32> : (n <int32>) 'result {
+    | n == 0 | {
+        'result -> 0
+        'result.leave()
+    }
+    -> n + sum(n - 1)
+}
+
+pick <uint8> : (row <{ values <uint8[4]> }>) {
+    -> row.values[2]
+}
+total : sum(10)
+last : pick({ -> values : [2, 9] })
+
+-> export : {
+    -> total : total
+    -> chosen : last
+    -> initial : twice(4)
+    -> run <uint8> : (base <uint8>) { -> twice(base) }
+}

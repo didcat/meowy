@@ -1157,6 +1157,34 @@
       ]
     },
     {
+      "id": "project_manifest_helpers_main",
+      "phase": "run",
+      "source": "sources/projects/manifest_helpers/main.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "55\n9\n10\n11\n"
+      },
+      "reference": "../reference/modules-and-ffi.md#the-project-manifest",
+      "companions": [
+        "sources/projects/manifest_helpers/mod.mwy",
+        "sources/projects/manifest_helpers/settings/mod.mwy"
+      ]
+    },
+    {
+      "id": "project_manifest_helpers_private",
+      "phase": "check",
+      "source": "sources/projects/manifest_helpers/private.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E201"
+      },
+      "reference": "../reference/modules-and-ffi.md#files-and-exports",
+      "companions": [
+        "sources/projects/manifest_helpers/mod.mwy",
+        "sources/projects/manifest_helpers/settings/mod.mwy"
+      ]
+    },
+    {
       "id": "module_private_value",
       "phase": "check",
       "source": "sources/modules/module_private_value/main.mwy",

@@ -399,12 +399,14 @@ including skipped operands. Purely static calls emit no helper code.
 All 61 focused unit and 37 native tests passed with Clippy and a debug
 build. Tests cover separate packages, declaration order, shadowing,
 privacy, diagnostics and preservation of locks on failure. Manual runs
-also exercised recursion and function re-exports.
+also exercised recursion and function re-exports. The project fixture
+printed 55, 9, 10 and 11 and rejected private access with E201 in
+both profiles. The 659-case inventory and local link checks passed.
 
 ## Next steps
 
-1. Require configuration, runtime and privacy examples in the project
-   catalog. Exercise E220 and E505 separately and regenerate coverage.
+1. Require E220 for unbounded calls and E505 for a clock read using
+   the verified CLI examples. Regenerate the conformance report.
 2. Document the supported forms in `docs/MODULES.md`. Verify both
    profiles with the repository gate and the relocated bundle.
 3. HTTPS retrieval in `src/project/git.rs` remains open. Preserve

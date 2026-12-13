@@ -1,0 +1,10 @@
+path <string> : (name <string>) { -> name }
+settings : (workers <int32>) {
+    -> entry : path("main.mwy")
+    -> jobs : workers
+}
+
+-> build : settings(2)
+-> import : {
+    -> config : { -> path : path("settings") }
+}

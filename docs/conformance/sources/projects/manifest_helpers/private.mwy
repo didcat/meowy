@@ -1,0 +1,2 @@
+c : @"config"
+c.twice(5)

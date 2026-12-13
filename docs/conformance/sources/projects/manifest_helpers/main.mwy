@@ -1,0 +1,7 @@
+c : @"config"
+d : @"debug"
+
+d.print(c.total)
+d.print(c.chosen)
+d.print(c.initial)
+d.print(c.run(5))
