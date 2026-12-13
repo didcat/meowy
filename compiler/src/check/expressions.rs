@@ -314,8 +314,10 @@ impl Checker {
                 (hir::ExprKind::Block(block), ty)
             }
             ExprKind::Field { value, name } => {
-                if self.required && self.proven_inputs() {
+                if self.required && self.type_work.is_some() {
                     self.charge_ancestors(expr)?;
+                }
+                if self.required && self.proven_inputs() {
                     let (ty, input) = self.required_field(expr)?;
                     if let Some(error) = input.error {
                         return Err(error);

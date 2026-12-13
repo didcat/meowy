@@ -293,7 +293,11 @@ checker invocation, with scalar and field reads resolved through
 ordinary name lookup. All 22 focused CLI tests passed with Clippy
 and a debug build. Both profiles preserve shadowing, numeric roots,
 type extents from direct bindings and private configuration values.
-The ordinary extent form in `src/list.rs` rejects static field paths.
+Static field paths supply exported list capacities. All 32 extent,
+literal and boolean tests passed, including exact ancestor charges
+in both evaluation modes. All 39 package and computed type tests,
+Clippy and a debug build passed. Whole aggregate reads still hit
+B001 at the expression boundary.
 
 Immutable manifest settings share the required budgets. The evaluator
 checks build, test, editor and gatostyle policy and recognizes all 35
@@ -373,10 +377,11 @@ remain open.
 
 ## Next steps
 
-1. Accept checked static fields in ordinary list extents. Charge
-   each ancestor exactly once and retain runtime input gates.
-2. Support complete immutable records and lists. Check materialization
-   budgets and failure without effects or changes to the lock.
+1. Lower complete immutable records and lists through checked value
+   construction. Preserve fixed scalar types, private fields and
+   source locations. Test both native profiles.
+2. Check list selections and materialization budgets, including
+   failure without effects or changes to the lock.
 3. Add project fixtures and map the evidence. Run both profiles, the
    full gate and the bundle check before closing the slice.
 4. Check pure manifest helper calls under the compile-time budgets.

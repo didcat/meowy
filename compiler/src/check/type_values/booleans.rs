@@ -67,6 +67,9 @@ impl Checker {
                     _ => None,
                 },
                 ExprKind::Field { .. } => {
+                    if literal.is_none() {
+                        self.charge_ancestors(expr)?;
+                    }
                     if let Some(Value::Constant(Constant::Bool(value))) = self.hint_symbol(expr) {
                         Some(Input {
                             derived: false,
@@ -75,7 +78,6 @@ impl Checker {
                             work: 0,
                         })
                     } else {
-                        self.charge_ancestors(expr)?;
                         let (id, ty, path) = self.required_path(expr)?;
                         if ty != Type::Bool {
                             return Err(Diagnostic::unsupported(

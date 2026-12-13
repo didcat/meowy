@@ -23,6 +23,13 @@ impl Checker {
         }
         Ok(match &expr.kind {
             ExprKind::Int(_) | ExprKind::Float(_) | ExprKind::String(_) | ExprKind::Name(_) => true,
+            ExprKind::Field { value, .. } => {
+                matches!(self.hint_symbol(value), Some(Value::Manifest(_)))
+                    || matches!(
+                        self.hint_symbol(expr),
+                        Some(Value::Static { .. } | Value::Constant(_))
+                    )
+            }
             ExprKind::Group(value) | ExprKind::Unary { value, .. } => self.extent_form(value)?,
             ExprKind::Binary { left, right, .. } => {
                 self.extent_form(left)? && self.extent_form(right)?

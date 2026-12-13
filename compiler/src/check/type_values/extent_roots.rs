@@ -183,3 +183,57 @@ pub(crate) fn constructor_modes_restore_after_computed_values_and_sticky_limits(
     assert!(checker.type_work.is_none());
     assert_eq!(checker.list_extent(&expression("2")).unwrap(), 2);
 }
+
+#[test]
+pub(crate) fn manifest_projections_count_each_ancestor_without_evaluating_runtime_fields() {
+    use crate::check::manifest::{Kind, evaluate, scope};
+
+    let source = "config:{->shape:{->width:3;->enabled:true}};10:{->4:3};->export:{}";
+    let (fields, _) = evaluate(&crate::parser::parse(source).unwrap()).unwrap();
+    let Kind::Facade(outer) = fields["export"].kind.as_ref() else {
+        panic!("missing facade");
+    };
+    let mut checker = Checker::new();
+    checker.scopes.push(scope(outer));
+    let root = Span::new(300, 350);
+
+    for (source, steps) in [
+        ("config.shape.width", 3),
+        ("((config).shape).width", 3),
+        ("10.4", 2),
+    ] {
+        let expr = expression(source);
+        for ordinary in [true, false] {
+            for remaining in [steps - 1, steps] {
+                let result = checker.mode_root(root, ordinary, |checker| {
+                    checker.type_work.as_mut().unwrap().logical.steps = MAX_STEPS - remaining;
+                    checker.list_extent(&expr)
+                });
+                if remaining == steps {
+                    assert_eq!(result.unwrap(), 3);
+                } else {
+                    let error = result.unwrap_err();
+                    assert_eq!((error.code, error.span), ("E220", root));
+                }
+            }
+        }
+    }
+    checker
+        .required_root(root, |checker| {
+            assert!(checker.required_boolean(&expression("config.shape.enabled"))?);
+            assert_eq!(checker.type_work.as_ref().unwrap().logical.steps, 3);
+            Ok(())
+        })
+        .unwrap();
+    for (source, code) in [
+        ("config.shape.nope", "E201"),
+        ("config.shape.enabled", "E104"),
+        ("unknown.width", "B001"),
+    ] {
+        assert_eq!(
+            checker.list_extent(&expression(source)).unwrap_err().code,
+            code,
+            "{source}"
+        );
+    }
+}

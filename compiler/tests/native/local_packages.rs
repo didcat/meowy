@@ -327,3 +327,27 @@ pub(crate) fn manifest_inputs_retain_fixed_widths_spans_and_forbidden_effects() 
         }
     }
 }
+
+#[test]
+pub(crate) fn manifest_record_projections_supply_exported_capacities_in_both_profiles() {
+    let tree = case(
+        r#"m:@"lib";v<m.Row>:[3,5,7];w<m.Next>:[2,4,6,8];d:@"debug";d.print(v[3]);d.print(w[4])"#,
+        &[
+            ("mod.mwy", ROOT),
+            (
+                "lib/mod.mwy",
+                r#"
+                limits:{->shape:{->width:3;->ok:true}}
+                ->export:{
+                    -><Row>:<int32[(limits.shape).width]>
+                    -><Next>:{|limits.shape.ok|-><int32[limits.shape.width+1]>}
+                }"#,
+            ),
+        ],
+    );
+    for profile in ["debug", "release"] {
+        let run = command(&tree.path, &["run", "--profile", profile]);
+        assert!(run.status.success(), "{run:?}");
+        assert_eq!(run.stdout, b"7\n8\n");
+    }
+}
