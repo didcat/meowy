@@ -285,38 +285,22 @@ canonicalization and cannot enter other packages. Re-exported modules
 retain public functions, types, metatypes and runtime fields. The root
 facade is checked without starting otherwise unused modules.
 
-Manifest evaluation now saves a shared snapshot of names preceding
-the export. Each loaded facade carries its package's own inputs.
-The loader passed 21 manifest tests, an isolation test and 12 native
-package and alias tests. A private scope now surrounds each facade's
-checker invocation, with scalar and field reads resolved through
-ordinary name lookup. All 22 focused CLI tests passed with Clippy
-and a debug build. Both profiles preserve shadowing, numeric roots,
-type extents from direct bindings and private configuration values.
-Static field paths supply exported list capacities. All 32 extent,
-literal and boolean tests passed, including exact ancestor charges
-in both evaluation modes. All 39 package and computed type tests,
-Clippy and a debug build passed. Whole aggregate reads use checked
-record and list construction with fixed leaf types. Both profiles
-exercised nested data and local copies. The 36 distinct native tests,
-Clippy and a debug build passed. Excessive nesting stopped lock
-creation. Manifest indexing now shares the ordinary list offset
-check. All 44 selected unit tests, 21 native tests, Clippy and a
-debug build passed. Both profiles selected the expected entry and
-package paths. Invalid positions preserved the prior lock. Tests
-checked exact slot and UTF-8 copy budgets. A scalar can now retain
-its declared type while literal-only configuration fields continue
-through their own range checks. All 23 manifest tests, nine native
-tests, Clippy, formatting and a debug build passed, including width
-retention through aliases and field lookup.
+Each export carries the immutable bindings preceding it. A private
+scope exposes them to exported values, functions and type extents.
+Nested field and one-based list reads preserve lexical names. Whole
+record and list copies keep fixed scalar types and private fields.
+Materialization tests cover exact slot and UTF-8 limits. Excessive
+nesting and invalid positions stop dependency lock replacement.
 
 Immutable manifest settings share the required budgets. The evaluator
 checks build, test, editor and gatostyle policy and recognizes all 35
-foundational names. List selections, unproven calls and general
-manifest evaluation remain open. Git HTTPS sources and selectors
-normalize before resolution. Missing remote locks report E503.
-Lock schema 1 restricts remote aliases more narrowly than the
-language restricts local names.
+foundational names. Git HTTPS sources and selectors normalize before
+resolution. Missing remote locks report E503. Lock schema 1 restricts
+remote aliases more narrowly than local names.
+
+The member lookup in `manifest/members.rs` passed all 23 manifest
+tests, 17 native tests, Clippy and a debug build. List sizes, scalar
+annotations, unproven calls and general evaluation remain open.
 
 Native tests cover project discovery, hard links, symlink confinement,
 facades, initialization and diagnostics. Four required source cases
@@ -388,10 +372,10 @@ remain open.
 
 ## Next steps
 
-1. Isolate manifest member lookup and preserve the existing effect
-   and identity checks with unit and CLI tests.
-2. Evaluate list and UTF-8 string sizes as usize, then handle scalar
-   annotations. Test widths, overflow, shadowing and export identity.
+1. Evaluate list and UTF-8 string sizes as usize. Test both use in
+   configuration and export, including shadowed size fields.
+2. Check scalar annotations with the ordinary literal, type and
+   arithmetic rules. Test widths, overflow and export identity.
 3. Add project fixtures and map the evidence. Run both profiles, the
    full gate and the bundle check before closing the slice.
 4. Check pure manifest helper calls under the compile-time budgets.
