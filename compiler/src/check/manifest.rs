@@ -296,15 +296,7 @@ impl Evaluation {
                 let base = self.value(value, false)?;
                 return self.member(&base, name, own, span);
             }
-            ExprKind::Call { callee, .. } => {
-                if let Kind::Effect(name) = self.value(callee, false)?.kind.as_ref() {
-                    return Err(invalid(
-                        format!("{name} is forbidden in manifest evaluation"),
-                        span,
-                    ));
-                }
-                return Err(Diagnostic::unsupported("manifest helper call", span));
-            }
+            ExprKind::Call { callee, args } => return self.call(callee, args, span),
             _ => return Err(Diagnostic::unsupported("manifest expression", span)),
         };
         Ok(Node::new(kind, span))

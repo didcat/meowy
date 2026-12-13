@@ -298,9 +298,11 @@ foundational names. Git HTTPS sources and selectors normalize before
 resolution. Missing remote locks report E503. Lock schema 1 restricts
 remote aliases more narrowly than local names.
 
-The member lookup in `manifest/members.rs` passed all 23 manifest
-tests, 17 native tests, Clippy and a debug build. List sizes, scalar
-annotations, unproven calls and general evaluation remain open.
+List and UTF-8 string sizes keep usize across the facade and
+evaluate the receiver once. All 24 manifest tests, 30 native tests,
+Clippy and a debug build passed. Both profiles reported exact byte
+and element counts. A record field named size still follows its own
+binding, including forbidden effects.
 
 Native tests cover project discovery, hard links, symlink confinement,
 facades, initialization and diagnostics. Four required source cases
@@ -372,10 +374,10 @@ remain open.
 
 ## Next steps
 
-1. Evaluate list and UTF-8 string sizes as usize. Test both use in
-   configuration and export, including shadowed size fields.
-2. Check scalar annotations with the ordinary literal, type and
-   arithmetic rules. Test widths, overflow and export identity.
+1. Check scalar annotations in `manifest.rs` using the ordinary
+   literal and type rules. Test widths, overflow and export identity.
+2. Reuse checked scalar operators in manifest expressions and keep
+   short-circuit evaluation and effect checks separate.
 3. Add project fixtures and map the evidence. Run both profiles, the
    full gate and the bundle check before closing the slice.
 4. Check pure manifest helper calls under the compile-time budgets.

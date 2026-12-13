@@ -129,3 +129,44 @@ pub(crate) fn one_based_selections_resolve_configuration_paths_and_exported_reco
         }
     }
 }
+
+#[test]
+pub(crate) fn sizes_keep_the_target_usize_width_in_project_settings_and_exports() {
+    let tree = case(
+        r#"m:@"lib";d:@"debug";n<usize>:m.count;z<usize>:m.live;a<m.Row>:[2,4]
+           d.print(n);d.print(m.bytes);d.print(z);d.print(m.read());d.print(a[2])"#,
+        &[
+            ("mod.mwy", ROOT),
+            (
+                "lib/mod.mwy",
+                r#"data:{->xs:[5,6];->text:"é🐈"};size:41;c:data.xs.size()
+                ->build:{->jobs:c}
+                ->export:{
+                    ->count:c;->bytes:data.text.size();->live:data.xs.size()
+                    -><Row>:<int32[c]>
+                    ->read<usize>:(){->data.xs.size()}
+                }"#,
+            ),
+        ],
+    );
+    for profile in ["debug", "release"] {
+        let ran = command(&tree.path, &["run", "--profile", profile]);
+        assert!(ran.status.success(), "{ran:?}");
+        assert_eq!(ran.stdout, b"2\n6\n2\n2\n4\n");
+    }
+    fs::write(&tree.source, r#"m:@"lib";x<int32>:m.count"#).unwrap();
+    rejects(&tree.path, &["check"], "E207", &tree.source);
+
+    let manifest = tree.path.join("lib/mod.mwy");
+    for (body, code) in [
+        (
+            r#"record:{->size:@"debug".print};record.size("forbidden")"#,
+            "E505",
+        ),
+        ("xs:[2,4];n:xs.size(1)", "E212"),
+        (r#"->build:{->jobs:"".size()}"#, "E505"),
+    ] {
+        fs::write(&manifest, format!("{body};->export:{{}}")).unwrap();
+        rejects(&tree.path, &["deps", "resolve"], code, &manifest);
+    }
+}

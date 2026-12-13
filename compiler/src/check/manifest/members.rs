@@ -1,6 +1,42 @@
-use super::{Diagnostic, Evaluation, Kind, Node, Result, Span, invalid};
+use super::{Checker, Constant, Diagnostic, Evaluation, Kind, Node, Result, Span, invalid};
+use crate::ast::{Expr, ExprKind};
 
 impl Evaluation {
+    pub(super) fn call(&mut self, callee: &Expr, args: &[Expr], span: Span) -> Result<Node> {
+        let target = if let ExprKind::Field { value, name } = &callee.kind {
+            self.budget.charge(1, 0)?;
+            let base = self.value(value, false)?;
+            if name == "size" {
+                let len = match base.kind.as_ref() {
+                    Kind::List(items) => Some(items.len()),
+                    Kind::Scalar(Constant::String(text), _) => Some(text.len()),
+                    _ => None,
+                };
+                if let Some(len) = len {
+                    if !args.is_empty() {
+                        return Err(Checker::error("E212", "size takes no arguments", span));
+                    }
+                    let ty = Checker::primitive("usize").expect("target usize");
+                    return Ok(Node::new(
+                        Kind::Scalar(Constant::Int(len as i128), Some(ty)),
+                        span,
+                    ));
+                }
+            }
+            self.member(&base, name, false, callee.span)?
+        } else {
+            self.value(callee, false)?
+        };
+
+        if let Kind::Effect(name) = target.kind.as_ref() {
+            return Err(invalid(
+                format!("{name} is forbidden in manifest evaluation"),
+                span,
+            ));
+        }
+        Err(Diagnostic::unsupported("manifest helper call", span))
+    }
+
     pub(super) fn member(
         &mut self,
         base: &Node,

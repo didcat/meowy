@@ -199,3 +199,28 @@ pub(super) fn typed_numeric_nodes_keep_their_width_across_projections_and_aliase
         ));
     }
 }
+
+#[test]
+pub(super) fn size_reads_the_receiver_once_without_materializing_a_second_copy() {
+    let block = crate::parser::parse(r#"text:"é🐈";n:text.size();->build:{->jobs:n}"#).unwrap();
+    let mut eval = Evaluation {
+        checker: Checker::new(),
+        scopes: Vec::new(),
+        facade: false,
+        budget: Budget {
+            root: block.span,
+            ..Budget::default()
+        },
+    };
+    let fields = eval.record(&block).unwrap();
+    let jobs = &fields["build"].fields("build").unwrap()["jobs"];
+    assert_eq!(jobs.integer("jobs", 1, 10).unwrap(), 6);
+    assert_eq!(
+        (eval.budget.steps, eval.budget.text, eval.budget.slots),
+        (10, 6, 2)
+    );
+    let Kind::Scalar(_, Some(ty)) = jobs.kind.as_ref() else {
+        panic!("missing size width");
+    };
+    assert_eq!(ty, &Checker::primitive("usize").unwrap());
+}

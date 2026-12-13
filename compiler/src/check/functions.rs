@@ -403,9 +403,15 @@ impl Checker {
         if receiver.is_none()
             && let ExprKind::Field { value, name } = &callee.kind
             && ["size", "add"].contains(&name.as_str())
-            && self
-                .symbol(value)?
-                .is_none_or(|value| matches!(value, Value::Local { .. } | Value::Constant(_)))
+            && self.symbol(value)?.is_none_or(|value| match value {
+                Value::Local { .. }
+                | Value::Constant(_)
+                | Value::Static {
+                    ty: Type::String, ..
+                } => true,
+                Value::Manifest(kind) => matches!(kind.as_ref(), super::manifest::Kind::List(_)),
+                _ => false,
+            })
         {
             return self.list_method(value, name, args, span);
         }
