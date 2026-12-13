@@ -298,55 +298,19 @@ foundational names. Git HTTPS sources and selectors normalize before
 resolution. Missing remote locks report E503. Lock schema 1 restricts
 remote aliases more narrowly than local names.
 
-List and UTF-8 string sizes keep usize across the facade and
-evaluate the receiver once. All 24 manifest tests, 30 native tests,
-Clippy and a debug build passed. Both profiles reported exact byte
-and element counts. A record field named size still follows its own
-binding, including forbidden effects. Scalar annotations now use
-the ordinary type resolver, contextual numeric conversion and
-checked negation. Typed boolean fields supply required guards.
-All 50 selected unit and 21 native tests, Clippy and a debug build
-passed, including grouped overflow, negating an existing minimum and
-direct int64 minimum exports. Two required project fixtures passed
-in debug and release, including exact output and E201 for a private
-member. Static checks validated 654 fixtures, all 37 reference
-records and local links. The full gate is pending.
+[Manifest values](docs/MODULES.md#manifest-values-in-exports) include
+typed scalar operations, one-based indexing and usize lengths. The
+checker resolves size calls before inferring adjacent literal widths.
+Skipped operands still undergo name, type and effect checks. The
+facade checker resolves imported members and rejects transitive
+effects with E505 without running initializers.
 
-Manifest arithmetic now uses lexical operand hints and the checked
-scalar operators. In export blocks, check effects and leave final
-operator typing to the ordinary checker with its module context.
-All 26 manifest and 25 native tests, Clippy and a debug build
-passed, including fixed-width overflow and shadowed numeric operands.
-The size result of a known list, borrowed list or string supplies
-usize to an adjacent literal on either side. All 34 selected native
-tests passed with Clippy and a debug build, including module functions
-named size and evaluation of the receiver exactly once. Manifest
-float operations round at the checked width. All 25 selected native
-tests, Clippy and a debug build passed. Both profiles preserved
-signed zero, infinity, unordered comparisons and the difference
-between float32 and float64 at the exact-integer boundary.
-
-Skipped boolean operands still undergo type and effect checking.
-Facade operands wait for the resolved module graph. Transitive
-effects in manifest calls use E505. The same function may execute
-in application code. The 83 focused unit tests passed. After also
-deferring operands behind unresolved guards, all 50 native tests,
-Clippy and a debug build passed, including skipped invalid indices,
-privacy, runtime activation and lock preservation.
-
-New source projects exercised width-preserving integer arithmetic,
-short-circuiting and float rounding, plus E107 on uint8 overflow.
-Both profiles also rejected a skipped transitive debug call in an
-export with E505. Static checks validated 657 cases, all 37
-reference records and local links. The supported inputs and limits
-are documented in [Manifest values](docs/MODULES.md#manifest-values-in-exports).
-The documentation example printed 5, 8 and 4 in both profiles.
-The full gate exposed a stack overflow on a 64-term addition during
-contextual list probing. Binary checking now avoids retaining the
-larger handler's stack frame for each operand. The unchanged probe,
-22 list context tests, 34 scalar tests, 29 focused native tests and
-Clippy passed. A new test checks the exact overflow span. The CLI
-executed sums up to 255 terms. Recheck both gates on this revision.
+Five required projects exercise lexical scope, privacy, arithmetic,
+checked integer overflow and transitive effect rejection. The bundled
+compiler passed all five in both profiles. The documentation example
+printed 5, 8 and 4. Binary expressions avoid retaining the larger
+operand handler on every recursive step. The default-stack suite
+includes the 64-term list probe and exact overflow location.
 
 Native tests cover project discovery, hard links, symlink confinement,
 facades, initialization and diagnostics. Four required source cases
@@ -418,22 +382,19 @@ remain open.
 
 ## Next steps
 
-1. Check the running repository and bootstrap gates for
-   `build/verification-manifest-inputs`. Confirm the default stack,
-   all native tests and the exact pinned gaps.
-2. Check pure manifest helper calls under the compile-time budgets.
+1. Check pure manifest helper calls under the compile-time budgets.
    Test rejected effects and unchanged locks on failure.
-3. Add HTTPS retrieval to the verified store. Confirm that locked
+2. Add HTTPS retrieval to the verified store. Confirm that locked
    builds never advance a revision and offline commands never fetch.
 
 ## Validation
 
 `make check-bundle` and all 14 groups of
-`make test LOG_DIR=build/verification-offline-dependencies` passed on
-LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1. The gate passed 4,257
-library tests, four xtask tests, 987 native tests and 93 Python tests.
-The catalog validates 652 fixtures and 37 reference records. In debug
-and release, 640 required cases passed with zero failures. All 12
+`make test LOG_DIR=build/verification-manifest-inputs` passed on
+LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1. The gate passed 4,267
+library tests, four xtask tests, 1,002 native tests and 93 Python tests.
+The catalog validates 657 fixtures and 37 reference records. In debug
+and release, 645 required cases passed with zero failures. All 12
 unsupported cases matched their pinned B001 messages, including both
 integer guard proof queries.
 
@@ -443,7 +404,7 @@ integer arithmetic, inline primary width inference, bit calls in list
 capacities, integer shifts, type constructors, direct helper effect
 diagnostics, helper control scopes, structural aliases, direct generic
 functions, structural capabilities, callbacks, scalar snapshots and
-local projects, path and Git dependencies, lock updates and bootstrap
+manifest values, local projects, path and Git dependencies, lock updates and bootstrap
 assembly await human review.
 [Project verification](../STATUS.md#verification)
 
