@@ -55,6 +55,11 @@ pub(crate) struct List {
     pub(super) ty: Option<Type>,
 }
 
+pub(crate) struct Facade {
+    pub(crate) outer: Fields,
+    pub(crate) calls: BTreeMap<(usize, usize), Node>,
+}
+
 pub(crate) enum Kind {
     Scalar(Constant, Option<Type>),
     Fields(Fields),
@@ -64,7 +69,7 @@ pub(crate) enum Kind {
     Effect(String),
     Helper(hir::FunctionId),
     Deferred,
-    Facade(Arc<Fields>),
+    Facade(Arc<Facade>),
 }
 
 impl Node {
@@ -137,6 +142,7 @@ pub(super) struct Evaluation {
     pub(super) scopes: Vec<Fields>,
     pub(super) budget: Budget,
     pub(super) facade: bool,
+    pub(super) calls: BTreeMap<(usize, usize), Node>,
 }
 
 impl Evaluation {
@@ -149,6 +155,7 @@ impl Evaluation {
                 ..Budget::default()
             },
             facade: false,
+            calls: BTreeMap::new(),
         }
     }
 
@@ -263,8 +270,11 @@ impl Evaluation {
                 if facade_block(expr).is_none() {
                     return Err(Diagnostic::unsupported("computed manifest facade", span));
                 }
-                let outer = Arc::new(self.scopes[0].clone());
-                Node::new(Kind::Facade(outer), span)
+                let facade = Facade {
+                    outer: self.scopes[0].clone(),
+                    calls: std::mem::take(&mut self.calls),
+                };
+                Node::new(Kind::Facade(Arc::new(facade)), span)
             } else {
                 self.value(expr, true)?
             };

@@ -190,11 +190,11 @@ pub(crate) fn manifest_projections_count_each_ancestor_without_evaluating_runtim
 
     let source = "config:{->shape:{->width:3;->enabled:true}};10:{->4:3};->export:{}";
     let (fields, _) = evaluate(&crate::parser::parse(source).unwrap()).unwrap();
-    let Kind::Facade(outer) = fields["export"].kind.as_ref() else {
+    let Kind::Facade(facade) = fields["export"].kind.as_ref() else {
         panic!("missing facade");
     };
     let mut checker = Checker::new();
-    checker.scopes.push(scope(outer));
+    checker.scopes.push(scope(&facade.outer));
     let root = Span::new(300, 350);
 
     for (source, steps) in [

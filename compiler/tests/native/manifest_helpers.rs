@@ -371,3 +371,54 @@ pub(crate) fn record_arguments_match_named_fields_and_keep_bound_types() {
         );
     }
 }
+
+#[test]
+pub(crate) fn computed_export_calls_remain_package_local_and_keep_their_source_spans() {
+    let source = |base| {
+        format!(
+            r#"#é#
+        base<uint8>:{base}
+        add<uint8>:(n<uint8>){{->n+base}}
+        alias:add
+        make:(n<uint8>){{->value:n}}
+        values<uint8[4]>:(n<uint8>){{->[n,base]}}
+        ->export:{{
+            ->a:alias(add(3))
+            ->b:make(4).value
+            ->c:values(7).size()
+            ->d:values(6)[2]
+            ->row:make(9)
+        }}"#
+        )
+    };
+    let tree = case(
+        r#"a:@"left";b:@"right";d:@"debug"
+            d.print(a.a);d.print(b.a);d.print(b.b);d.print(a.c);d.print(b.d);d.print(a.row.value)"#,
+        &[
+            (
+                "mod.mwy",
+                r#"->import:{->left:{->path:"left"};->right:{->path:"right"}};->build:{->entry:"main.mwy"}"#,
+            ),
+            ("left/mod.mwy", &source(1)),
+            ("right/mod.mwy", &source(2)),
+        ],
+    );
+    for profile in ["debug", "release"] {
+        let ran = command(&tree.path, &["run", "--profile", profile]);
+        assert!(ran.status.success(), "{ran:?}");
+        assert_eq!(ran.stdout, b"5\n7\n4\n2\n2\n9\n");
+    }
+    let path = tree.path.join("right/mod.mwy");
+    for (replacement, code, site) in [
+        ("->a<int32>:alias(add(3))", "E207", "alias(add(3))"),
+        ("->a:alias(add(255))", "E107", "n+base"),
+    ] {
+        let src = source(2).replace("->a:alias(add(3))", replacement);
+        fs::write(&path, &src).unwrap();
+        let err = rejects(&tree.path, &["check"], code, &path);
+        assert!(
+            err.contains(&format!("\"start\":{},", src.find(site).unwrap())),
+            "{err}"
+        );
+    }
+}

@@ -2,7 +2,7 @@ use super::{
     Failure, Graph, MAX_FILES,
     load::{Loader, Location},
 };
-use crate::ast::StmtKind;
+use crate::ast::{Block, Expr, ExprKind, StmtKind};
 use crate::check::manifest;
 use crate::diagnostic::Diagnostic;
 use crate::parser::Parsed;
@@ -37,6 +37,73 @@ pub(super) fn select(mut parsed: Parsed) -> Result<Parsed, Diagnostic> {
         .retain(|(_, mark)| mark.start >= span.start && mark.end <= span.end);
     parsed.block = block.clone();
     Ok(parsed)
+}
+
+pub(super) fn prepare(
+    inputs: &manifest::Facade,
+    block: &mut Block,
+    base: usize,
+) -> Result<crate::check::Scope, Diagnostic> {
+    let mut scope = manifest::scope(&inputs.outer);
+    if inputs.calls.is_empty() {
+        return Ok(scope);
+    }
+    let mut visited = 0;
+    let mut pending = Vec::new();
+    expressions(block, &mut pending);
+    while let Some(expr) = pending.pop() {
+        let key = (expr.span.start - base, expr.span.end - base);
+        if matches!(expr.kind, ExprKind::Call { .. })
+            && let Some(result) = inputs.calls.get(&key)
+        {
+            let name = format!("\0result{}.{}", key.0, key.1);
+            scope.values.insert(
+                name.clone(),
+                crate::check::Value::Manifest(result.kind.clone()),
+            );
+            expr.kind = ExprKind::Name(name);
+            visited += 1;
+            continue;
+        }
+        match &mut expr.kind {
+            ExprKind::Unary { value, .. }
+            | ExprKind::Field { value, .. }
+            | ExprKind::Group(value) => pending.push(value),
+            ExprKind::Binary { left, right, .. } => {
+                pending.push(right);
+                pending.push(left);
+            }
+            ExprKind::Index { value, index } => {
+                pending.push(index);
+                pending.push(value);
+            }
+            ExprKind::Block(inner) => expressions(inner, &mut pending),
+            ExprKind::List(items) => pending.extend(items),
+            ExprKind::Call { callee, args } => {
+                pending.extend(args);
+                pending.push(callee);
+            }
+            _ => {}
+        }
+    }
+    if visited != inputs.calls.len() {
+        return Err(Diagnostic::unsupported(
+            "unmatched manifest call result",
+            block.span,
+        ));
+    }
+    Ok(scope)
+}
+
+pub(super) fn expressions<'a>(block: &'a mut Block, pending: &mut Vec<&'a mut Expr>) {
+    for stmt in &mut block.stmts {
+        match &mut stmt.kind {
+            StmtKind::Bind { value, .. } | StmtKind::Emit { value, .. } | StmtKind::Expr(value) => {
+                pending.push(value)
+            }
+            _ => {}
+        }
+    }
 }
 
 impl Graph {
@@ -112,6 +179,27 @@ mod tests {
     use std::fs;
 
     #[test]
+    pub(super) fn checking_a_facade_consumes_computed_calls_without_runtime_functions() {
+        let tmp = Scratch::new(&std::env::temp_dir()).unwrap();
+        let path = tmp.path.join("mod.mwy");
+        let text = "inc<int32>:(n<int32>){->n+1};->export:{->answer:inc(inc(40))}";
+        fs::write(&path, text).unwrap();
+        let packages = Packages::load(Manifest::load(path).unwrap()).unwrap();
+        let graph = Graph::facades(&packages).unwrap();
+        let file = &graph.files[0];
+        let calls = &file.facade.as_ref().unwrap().calls;
+        assert_eq!(calls.len(), 1);
+        let (&(start, end), value) = calls.first_key_value().unwrap();
+        assert_eq!(&file.source[start..end], "inc(inc(40))");
+        assert_eq!(value.integer("answer", 1, 100).unwrap(), 42);
+        assert!(graph.compile().unwrap().functions.is_empty());
+        let StmtKind::Emit { value, .. } = &file.parsed.block.stmts[0].kind else {
+            panic!("expected original emission");
+        };
+        assert!(matches!(value.kind, ExprKind::Call { .. }));
+    }
+
+    #[test]
     pub(super) fn each_facade_keeps_its_own_configuration_and_ordinary_files_keep_none() {
         let tmp = Scratch::new(&std::env::temp_dir()).unwrap();
         let manifest = tmp.path.join("mod.mwy");
@@ -138,7 +226,7 @@ mod tests {
                 assert!(file.facade.is_none());
                 continue;
             }
-            let scope = file.facade.as_ref().unwrap();
+            let scope = &file.facade.as_ref().unwrap().outer;
             assert_eq!(scope.len(), 1);
             let label = scope["label"].text("label").unwrap();
             assert!(file.path.parent().unwrap().ends_with(label));

@@ -67,10 +67,11 @@ pub(super) fn shares_one_budget_for_all_nested_record_and_list_copies() {
 pub(super) fn defers_facade_resolution_until_alias_configuration_is_known() {
     let source = r#"->export:{->api:@"wire/main.mwy"};->import:{->aliases:{->wire:"codec"}}"#;
     let fields = evaluate_source(source).unwrap();
-    let Kind::Facade(outer) = fields["export"].kind.as_ref() else {
+    let Kind::Facade(facade) = fields["export"].kind.as_ref() else {
         panic!("missing export scope");
     };
-    assert!(outer.is_empty());
+    assert!(facade.outer.is_empty());
+    assert!(facade.calls.is_empty());
     assert!(
         fields["import"]
             .fields("import")
@@ -117,9 +118,10 @@ pub(super) fn facade_scope_shares_only_preceding_bindings_and_configuration() {
     )
     .unwrap();
     assert!(!fields.contains_key("root"));
-    let Kind::Facade(outer) = fields["export"].kind.as_ref() else {
+    let Kind::Facade(facade) = fields["export"].kind.as_ref() else {
         panic!("missing export scope");
     };
+    let outer = &facade.outer;
     assert_eq!(
         outer.keys().map(String::as_str).collect::<Vec<_>>(),
         ["build", "copy", "root"]

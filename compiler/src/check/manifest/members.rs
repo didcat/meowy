@@ -22,10 +22,15 @@ impl Evaluation {
             self.value(callee, false)?
         };
 
-        if let Kind::Helper(id) = target.kind.as_ref()
-            && !self.facade
-        {
-            return self.invoke(*id, args, span);
+        if let Kind::Helper(id) = target.kind.as_ref() {
+            let facade = std::mem::take(&mut self.facade);
+            let result = self.invoke(*id, args, span);
+            self.facade = facade;
+            let result = result?;
+            if facade {
+                self.calls.insert((span.start, span.end), result.clone());
+            }
+            return Ok(result);
         }
         if let Kind::Effect(name) = target.kind.as_ref() {
             return Err(invalid(

@@ -434,6 +434,15 @@ nested lists ran. All five invalid shapes matched ordinary calls.
 All 36 manifest and 27 native tests, Clippy and a debug build
 passed, including nested lists in records, records in lists and
 argument diagnostics at the original byte offsets.
+Facade calls now record evaluated results at exact local byte
+ranges. The module checker applies them to its own AST copy after
+import discovery. Probe results cover nested calls, returned
+records and lists and exact diagnostic spans. The 45 targeted
+unit and 28 native tests, Clippy and a debug build passed. Identical
+call offsets in two packages retained distinct results. The source
+AST kept the call while the compiled program had no helper function.
+Facade-local typed arguments and runtime references to earlier
+helpers need separate handling.
 Manifest helper declarations reuse the ordinary signature and
 body checker with immutable lexical inputs. Aliases retain the
 checked function ID. Type construction and required effects share
@@ -443,9 +452,9 @@ passed, including unused invalid helpers and unchanged lock bytes.
 
 ## Next steps
 
-1. Carry exact evaluated helper results into export checking.
-   Preserve original source spans and lexical identities without
-   running configuration helpers at application startup.
+1. Resolve typed local arguments and aliases inside the facade.
+   Keep the definition scope of private helpers and distinguish
+   application calls from evaluated configuration calls.
 2. Check helper outcomes and unchanged locks through the CLI and
    required source fixtures in both profiles.
 3. Document supported helpers and gaps and rerun both gates.

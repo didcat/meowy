@@ -27,7 +27,7 @@ pub(crate) struct File {
     pub(crate) source: String,
     pub(crate) base: usize,
     pub(crate) parsed: parser::Parsed,
-    pub(crate) facade: Option<std::sync::Arc<crate::check::manifest::Fields>>,
+    pub(crate) facade: Option<std::sync::Arc<crate::check::manifest::Facade>>,
 }
 
 #[derive(Debug)]
@@ -189,12 +189,6 @@ impl Graph {
         let mut docs = BTreeMap::new();
         let mut facades = BTreeMap::new();
         for file in &self.files {
-            if let Some(outer) = &file.facade {
-                facades.insert(
-                    file.parsed.block.span.start,
-                    crate::check::manifest::scope(outer),
-                );
-            }
             if !file.parsed.docs.is_empty() {
                 let model =
                     crate::documentation::Model::at(&file.source, &file.parsed, file.base, false)
@@ -209,8 +203,14 @@ impl Graph {
         }
         for id in &self.order {
             let file = &self.files[*id];
+            let mut body = file.parsed.block.clone();
+            if let Some(inputs) = &file.facade {
+                let scope =
+                    facade::prepare(inputs, &mut body, file.base).map_err(|err| vec![err])?;
+                facades.insert(body.span.start, scope);
+            }
             let value = Expr {
-                kind: ExprKind::Block(file.parsed.block.clone()),
+                kind: ExprKind::Block(body),
                 span: file.parsed.block.span,
             };
             let kind = StmtKind::Bind {
