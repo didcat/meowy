@@ -1088,6 +1088,34 @@
       ]
     },
     {
+      "id": "project_manifest_scope_main",
+      "phase": "run",
+      "source": "sources/projects/manifest_scope/main.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "3\n11\n5\n8\n6\n7\n"
+      },
+      "reference": "../reference/modules-and-ffi.md#the-project-manifest",
+      "companions": [
+        "sources/projects/manifest_scope/mod.mwy",
+        "sources/projects/manifest_scope/settings/mod.mwy"
+      ]
+    },
+    {
+      "id": "project_manifest_scope_private",
+      "phase": "check",
+      "source": "sources/projects/manifest_scope/private.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E201"
+      },
+      "reference": "../reference/modules-and-ffi.md#files-and-exports",
+      "companions": [
+        "sources/projects/manifest_scope/mod.mwy",
+        "sources/projects/manifest_scope/settings/mod.mwy"
+      ]
+    },
+    {
       "id": "module_private_value",
       "phase": "check",
       "source": "sources/modules/module_private_value/main.mwy",

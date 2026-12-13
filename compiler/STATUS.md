@@ -307,8 +307,10 @@ the ordinary type resolver, contextual numeric conversion and
 checked negation. Typed boolean fields supply required guards.
 All 50 selected unit and 21 native tests, Clippy and a debug build
 passed, including grouped overflow, negating an existing minimum and
-direct int64 minimum exports. A project probe printed the expected
-six values and rejected a private member with E201.
+direct int64 minimum exports. Two required project fixtures passed
+in debug and release, including exact output and E201 for a private
+member. Static checks validated 654 fixtures, all 37 reference
+records and local links. The full gate is pending.
 
 Native tests cover project discovery, hard links, symlink confinement,
 facades, initialization and diagnostics. Four required source cases
@@ -380,10 +382,10 @@ remain open.
 
 ## Next steps
 
-1. Add the package scope and privacy probes to the source catalog
-   and link the new CLI evidence to its reference.
-2. Reuse checked scalar operators in manifest expressions and keep
-   short-circuit evaluation and effect checks separate.
+1. Reuse checked scalar operators in manifest expressions. Verify
+   literal context, fixed-width overflow and forbidden effects.
+2. Check short-circuited operands for validity without charging or
+   evaluating skipped work. Include source cases in both profiles.
 3. Exercise project fixtures in both profiles and run the full gate
    and bundle check before closing the slice.
 4. Check pure manifest helper calls under the compile-time budgets.

@@ -1,0 +1,13 @@
+config : @"config"
+debug : @"debug"
+
+initial <uint8> : config.initial
+row <config.Row> : config.data.values
+bytes <usize> : config.bytes
+
+debug.print(initial)
+debug.print(config.changed)
+debug.print(row[2])
+debug.print(config.last)
+debug.print(bytes)
+debug.print(config.add(4))

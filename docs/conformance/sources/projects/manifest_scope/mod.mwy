@@ -1,0 +1,6 @@
+packages : ["unused", "settings"]
+1 : 2
+
+-> import : {
+    -> config : { -> path : packages[1] }
+}
