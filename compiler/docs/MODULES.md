@@ -308,10 +308,49 @@ names use E508.
 Manifest evaluation supports immutable scalar, record and list inputs.
 The compiler validates build, test, editor and gatostyle settings. Tool
 configuration validation alone does not implement the corresponding tools.
-Unproven calls, outer captures in facades, executor setup, explicit
-optimization and link policies and nonempty native inputs in selected
-packages still report B001. Missing remote selections use E503.
+Unproven calls, executor setup, explicit optimization and link policies
+and nonempty native inputs in selected packages still report B001.
+Missing remote selections use E503.
 [Offline dependencies](#offline-dependencies) use the root lock.
+
+## Manifest values in exports
+
+An export block can read earlier immutable manifest bindings. Their names
+stay private unless the block exports them. A declaration inside the block
+shadows an outer binding only after its initializer. The same scope applies
+to numeric names and to values used in type declarations.
+
+```meowy
+width <uint8> : 3
+values : [2, 5, 8]
+
+-> export : {
+    -> <Row> : <int32[width]>
+    -> data : values
+    -> last : values[values.size()]
+    -> add <uint8> : (value <uint8>) {
+        -> value + width
+    }
+}
+```
+
+The importer sees `Row`, `data`, `last` and `add`. The
+[scope example](../../docs/conformance/sources/projects/manifest_scope/main.mwy)
+exercises this through a [path dependency](../../docs/conformance/sources/projects/manifest_scope/settings/mod.mwy).
+Records and lists preserve their immutable values. The bootstrap bounds
+construction of exported aggregates to 32 nested levels and 65,536 slots.
+Ordinary module and ownership limits also apply.
+
+Configuration expressions support scalar annotations, checked integer
+arithmetic, floating arithmetic at the declared width, comparisons,
+boolean operators, one-based list indexing and `size()` on lists and
+strings. Sizes have type `usize`. String sizes count UTF-8 bytes.
+[Skipped operands](../../docs/conformance/sources/projects/manifest_operators/data/mod.mwy)
+still undergo name, type and effect checks. Manifest evaluation never
+runs application initializers. A forbidden effect reports E505, including
+a [transitive call in a skipped operand](../../docs/conformance/sources/projects/manifest_effect/mod.mwy).
+Calls through general user helpers and composite annotations in
+configuration remain outside this slice.
 
 ## Path packages
 

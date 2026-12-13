@@ -338,7 +338,10 @@ New source projects exercised width-preserving integer arithmetic,
 short-circuiting and float rounding, plus E107 on uint8 overflow.
 Both profiles also rejected a skipped transitive debug call in an
 export with E505. Static checks validated 657 cases, all 37
-reference records and local links. The bootstrap check is running.
+reference records and local links. The supported inputs and limits
+are documented in [Manifest values](docs/MODULES.md#manifest-values-in-exports).
+The documentation example printed 5, 8 and 4 in both profiles.
+The repository gate and relocated bootstrap check are running.
 
 Native tests cover project discovery, hard links, symlink confinement,
 facades, initialization and diagnostics. Four required source cases
