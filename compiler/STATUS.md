@@ -341,7 +341,12 @@ export with E505. Static checks validated 657 cases, all 37
 reference records and local links. The supported inputs and limits
 are documented in [Manifest values](docs/MODULES.md#manifest-values-in-exports).
 The documentation example printed 5, 8 and 4 in both profiles.
-The repository gate and relocated bootstrap check are running.
+The full gate exposed a stack overflow on a 64-term addition during
+contextual list probing. Binary checking now avoids retaining the
+larger handler's stack frame for each operand. The unchanged probe,
+22 list context tests, 34 scalar tests, 29 focused native tests and
+Clippy passed. A new test checks the exact overflow span. The CLI
+executed sums up to 255 terms. Recheck both gates on this revision.
 
 Native tests cover project discovery, hard links, symlink confinement,
 facades, initialization and diagnostics. Four required source cases
@@ -413,8 +418,9 @@ remain open.
 
 ## Next steps
 
-1. Document the supported manifest expressions and run the full
-   repository gate and bundle check.
+1. Check the running repository and bootstrap gates for
+   `build/verification-manifest-inputs`. Confirm the default stack,
+   all native tests and the exact pinned gaps.
 2. Check pure manifest helper calls under the compile-time budgets.
    Test rejected effects and unchanged locks on failure.
 3. Add HTTPS retrieval to the verified store. Confirm that locked

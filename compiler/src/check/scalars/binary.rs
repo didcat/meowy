@@ -211,3 +211,13 @@ pub(crate) fn binary_plans_preserve_errors_and_required_only_value_construction(
     assert!(checker.sequences.is_empty());
     crate::compile("<T>:{n:1+2;-><uint8[n]>};v<T>:[7]").unwrap();
 }
+
+#[test]
+pub(crate) fn long_binary_chains_preserve_context_and_the_failing_subexpression() {
+    let sum = ["2"; 64].join("+");
+    crate::compile(&format!("result<uint8>:{sum}")).unwrap();
+    let source = format!("result<int8>:{sum}-1");
+    let error = &crate::compile(&source).unwrap_err()[0];
+    assert_eq!(error.code, "E107");
+    assert_eq!(&source[error.span.start..error.span.end], sum);
+}

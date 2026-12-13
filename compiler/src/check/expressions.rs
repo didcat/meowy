@@ -110,6 +110,17 @@ impl Checker {
         let number = self.numeric_expression(expr);
         let expr = number.as_deref().unwrap_or(expr);
         self.charge_integer(expr)?;
+        if let ExprKind::Binary { op, left, right } = &expr.kind {
+            return self.binary(op, left, right, expected, expr.span);
+        }
+        self.raw_operand(expr, expected)
+    }
+
+    pub(super) fn raw_operand(
+        &mut self,
+        expr: &ast::Expr,
+        expected: Option<&Type>,
+    ) -> Result<hir::Expr> {
         let (kind, ty) = match &expr.kind {
             ExprKind::Int(text) => {
                 let value = self.integer(text, false, expected, expr.span)?;
@@ -294,9 +305,7 @@ impl Checker {
                 }
                 return Ok(value);
             }
-            ExprKind::Binary { op, left, right } => {
-                return self.binary(op, left, right, expected, expr.span);
-            }
+            ExprKind::Binary { .. } => unreachable!("binary already dispatched"),
             ExprKind::Call { callee, args } => return self.call(callee, args, None, expr.span),
             ExprKind::Dispatch {
                 value,
