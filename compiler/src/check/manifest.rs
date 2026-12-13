@@ -44,11 +44,13 @@ pub(crate) struct Node {
     pub(crate) span: Span,
     pub(super) slots: usize,
     pub(super) bytes: usize,
+    pub(super) mutable: bool,
 }
 
 pub(crate) enum Kind {
     Scalar(Constant, Option<Type>),
     Fields(Fields),
+    Scratch(Fields),
     List(Vec<Node>),
     Import(String),
     Effect(String),
@@ -61,12 +63,14 @@ impl Node {
     pub(super) fn new(kind: Kind, span: Span) -> Self {
         let mut slots = 0;
         let mut bytes = 0;
+        let mut mutable = matches!(kind, Kind::Scratch(_));
         let include = |node: &Node| {
             slots += node.slots + 1;
             bytes += node.bytes;
+            mutable |= node.mutable;
         };
         match &kind {
-            Kind::Fields(fields) => fields.values().for_each(include),
+            Kind::Fields(fields) | Kind::Scratch(fields) => fields.values().for_each(include),
             Kind::List(items) => items.iter().for_each(include),
             Kind::Scalar(Constant::String(text), _) => bytes = text.len(),
             _ => {}
@@ -76,12 +80,13 @@ impl Node {
             span,
             slots,
             bytes,
+            mutable,
         }
     }
 
     pub(crate) fn fields(&self, path: &str) -> Result<&Fields> {
         match self.kind.as_ref() {
-            Kind::Fields(fields) => Ok(fields),
+            Kind::Fields(fields) | Kind::Scratch(fields) => Ok(fields),
             _ => Err(invalid(format!("expected a record at {path}"), self.span)),
         }
     }
@@ -227,6 +232,12 @@ impl Evaluation {
             };
             value.span = span;
             if emit {
+                if (root || self.facade) && value.mutable {
+                    return Err(invalid(
+                        "mutable state cannot escape manifest evaluation",
+                        span,
+                    ));
+                }
                 self.budget.charge_all(0, 0, 1)?;
                 fields.insert(name.clone(), value.clone());
             }
@@ -430,6 +441,7 @@ pub(super) fn symbol(kind: &Arc<Kind>, span: Span, checking: bool) -> Result<Val
         }
         Kind::Scalar(value, None) => Ok(Value::Constant(value.clone())),
         Kind::Fields(_) | Kind::List(_) => Ok(Value::Manifest(kind.clone())),
+        Kind::Scratch(_) => Err(invalid("cannot capture mutable manifest state", span)),
         Kind::Import(name) if checking && effect_module(name) && name != "debug" => {
             Ok(Value::Manifest(kind.clone()))
         }

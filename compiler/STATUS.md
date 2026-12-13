@@ -400,7 +400,13 @@ The next call failed with E220. Infinite restart reached the
 one-million-step limit. The 32 manifest and 17 native tests,
 Clippy and a debug build passed. Both profiles covered nested
 argument unwinding and failed resolution preserved lock absence.
-Calls inside facades remain gated.
+Named outputs and projected fields now use checked block targets.
+Mutable scratch is tracked through containers and rejected at
+the configuration boundary. All 33 manifest tests, 15 native
+tests, Clippy and a debug build passed. Both profiles used a
+helper-built build section, composed fields and reset a restarted
+output. Named emissions charge one slot without synthetic steps.
+Direct calls in facades and typed aggregate inputs remain gated.
 Manifest helper declarations reuse the ordinary signature and
 body checker with immutable lexical inputs. Aliases retain the
 checked function ID. Type construction and required effects share
@@ -410,11 +416,10 @@ passed, including unused invalid helpers and unchanged lock bytes.
 
 ## Next steps
 
-1. Interpret named record results and field projections. Keep
-   generated slot aliases out of source charges. Test composition,
-   restart, field access and configuration built by helpers.
-2. Add checked list and record arguments, list results, indexing
-   and size. Test slot and text accounting and original spans.
+1. Preserve declared list capacity and element type in checked
+   helper results. Test empty, partial and full exports.
+2. Execute list indexing and size, then accept typed record and list
+   inputs. Check slot and text accounting and original spans.
 3. Connect evaluated values to project configuration and exports.
    Verify lexical identity, source diagnostics and unchanged locks
    through the CLI and required source fixtures in both profiles.

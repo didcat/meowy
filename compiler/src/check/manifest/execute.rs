@@ -1,4 +1,6 @@
-use super::{Checker, Constant, Diagnostic, Evaluation, Kind, Node, Result, Span, Type};
+mod records;
+
+use super::{Checker, Constant, Diagnostic, Evaluation, Fields, Kind, Node, Result, Span, Type};
 use crate::ast;
 use crate::hir::{Block, BlockId, Expr, ExprKind, Function, FunctionId, LocalId, Stmt};
 use std::collections::BTreeMap;
@@ -6,6 +8,7 @@ use std::collections::BTreeMap;
 struct Frame {
     start: usize,
     locals: BTreeMap<LocalId, Node>,
+    aliases: BTreeMap<LocalId, (BlockId, String)>,
     span: Span,
 }
 
@@ -14,6 +17,7 @@ struct Target<'a> {
     pending: usize,
     values: usize,
     primary: Option<Node>,
+    fields: Fields,
     span: Span,
 }
 
@@ -21,6 +25,7 @@ enum Step<'a> {
     Body(&'a [Stmt]),
     Value(&'a Expr, bool),
     Store(LocalId),
+    Project(&'a str, bool, Span),
     Emit(BlockId),
     Branch(&'a [Stmt], &'a [Stmt]),
     Close,
@@ -103,6 +108,7 @@ impl<'a> Machine<'a, '_> {
             pending: self.pending.len(),
             values: self.values.len(),
             primary: None,
+            fields: Fields::new(),
             span,
         });
         self.pending.push(Step::Body(&body.stmts));
@@ -127,6 +133,7 @@ impl<'a> Machine<'a, '_> {
         if restart {
             self.eval.budget.charge(1, 0)?;
             target.primary = None;
+            target.fields.clear();
             self.pending.push(Step::Body(&target.body.stmts));
         }
         Ok(())
@@ -146,6 +153,7 @@ impl<'a> Machine<'a, '_> {
                     self.frames.push(Frame {
                         start: self.targets.len(),
                         locals: function.params.iter().copied().zip(args).collect(),
+                        aliases: BTreeMap::new(),
                         span,
                     });
                     self.pending.push(Step::Finish);
@@ -157,11 +165,7 @@ impl<'a> Machine<'a, '_> {
                 }
                 Step::Close => {
                     let target = self.targets.pop().expect("active block");
-                    let mut value = target.primary.unwrap_or_else(|| {
-                        Node::new(Kind::Scalar(Constant::Null, Some(Type::Null)), target.span)
-                    });
-                    value.span = target.span;
-                    self.values.push(value);
+                    self.values.push(target.finish()?);
                 }
                 Step::Branch(yes, no) => {
                     let condition = self.pop();
@@ -180,7 +184,12 @@ impl<'a> Machine<'a, '_> {
                 Step::Value(expr, own) => self.expression(expr, own)?,
                 Step::Store(id) => {
                     let node = self.pop();
-                    self.frame().locals.insert(id, node);
+                    self.store(id, node);
+                }
+                Step::Project(name, own, span) => {
+                    let base = self.pop();
+                    let value = self.eval.member(&base, name, own, span)?;
+                    self.values.push(value);
                 }
                 Step::Emit(id) => {
                     let node = self.pop();
@@ -223,11 +232,16 @@ impl<'a> Machine<'a, '_> {
             self.pending.push(Step::Body(stmts));
             return Ok(());
         }
+        if self.output(stmt)? {
+            return Ok(());
+        }
         self.eval.budget.charge(1, 0)?;
         let (action, expr, own) = match stmt {
-            Stmt::Bind { id, value } | Stmt::Assign { id, value } => {
+            Stmt::Bind { id, value } => {
+                self.frame().aliases.remove(id);
                 (Step::Store(*id), value, true)
             }
+            Stmt::Assign { id, value } => (Step::Store(*id), value, true),
             Stmt::Emit {
                 target,
                 field: None,
@@ -289,6 +303,14 @@ impl<'a> Machine<'a, '_> {
                 self.pending.push(Step::Value(left, false));
             }
             ExprKind::Block(body) => self.enter(body, span),
+            ExprKind::Field { value, index } => {
+                let Type::Record { fields, .. } = &value.ty else {
+                    return Err(Diagnostic::unsupported("manifest record projection", span));
+                };
+                self.pending
+                    .push(Step::Project(&fields[*index].name, own, span));
+                self.pending.push(Step::Value(value, false));
+            }
             ExprKind::Call { id, args, .. } => {
                 self.eval.budget.charge(1, 0)?;
                 self.pending.push(Step::Call(*id, args.len(), span));

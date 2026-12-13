@@ -166,3 +166,38 @@ pub(crate) fn helpers_select_arms_and_unwind_only_the_targeted_block() {
         assert!(!tree.path.join("mod.lock").exists());
     }
 }
+
+#[test]
+pub(crate) fn record_helpers_compose_project_sections_and_reset_restarted_fields() {
+    let root = r#"settings:(workers<int32>){
+            ->entry:"main.mwy";->jobs:workers;->profile:"release"
+        }
+        ->build:settings(2)
+        ->import:{->cfg:{->path:"settings"}}"#;
+    let package = r#"create:(n<int32>){->value:n;->next:value+1}
+        more:(n<int32>){->create(n);->last:n+2}
+        iterate:(steps<int32>){
+            i:=0
+            row:'loop{->current:i;|i<steps|{i=i+1;'loop.restart()}}
+            ->total:row.current
+        }
+        result:more(4);final:iterate(result.next)
+        ->export:{->data:result;->total:final.total}"#;
+    let tree = case(
+        r#"cfg:@"cfg";d:@"debug";d.print(cfg.data.value);d.print(cfg.data.next)
+           d.print(cfg.data.last);d.print(cfg.total)"#,
+        &[("mod.mwy", root), ("settings/mod.mwy", package)],
+    );
+    for profile in ["debug", "release"] {
+        let run = command(&tree.path, &["run", "--profile", profile]);
+        assert!(run.status.success(), "{run:?}");
+        assert_eq!(run.stdout, b"4\n5\n6\n5\n");
+    }
+    assert!(command(&tree.path, &["deps", "resolve"]).status.success());
+    let lock = tree.path.join("mod.lock");
+    let before = fs::read(&lock).unwrap();
+    let path = tree.path.join("mod.mwy");
+    fs::write(&path, root.replace("jobs:workers", "jobs:=workers")).unwrap();
+    rejects(&tree.path, &["deps", "update"], "E505", &path);
+    assert_eq!(fs::read(&lock).unwrap(), before);
+}

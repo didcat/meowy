@@ -412,3 +412,30 @@ pub(super) fn helper_execution_reuses_root_budgets_and_unwinds_failed_calls() {
         }
     }
 }
+
+#[test]
+pub(super) fn record_helpers_charge_source_fields_once_and_keep_mutable_scratch_local() {
+    let block = crate::parser::parse("f:(n<int32>){->answer:n};r:f(7)").unwrap();
+    let mut eval = Evaluation::new(block.span);
+    eval.record(&block).unwrap();
+    assert_eq!(
+        (eval.budget.steps, eval.budget.types, eval.budget.slots),
+        (10, 1, 1)
+    );
+
+    let scratch = "make:(n<int32>){->jobs:=n;jobs=jobs+1};scratch:make(5);";
+    let fields = evaluate_source(&format!("{scratch}->build:{{->jobs:scratch.jobs}}")).unwrap();
+    let jobs = &fields["build"].fields("build").unwrap()["jobs"];
+    assert_eq!(jobs.integer("jobs", 1, 10).unwrap(), 6);
+    for usage in [
+        "->build:scratch",
+        "->build:make(4)",
+        "x:{->nested:scratch};->build:x",
+        "->export:{->data:scratch}",
+        "read<int32>:(){->scratch.jobs}",
+    ] {
+        let err = evaluate_source(&format!("{scratch}{usage}")).err().unwrap();
+        assert_eq!(err.code, "E505", "{usage}: {err:?}");
+        assert!(err.message.contains("mutable"), "{err:?}");
+    }
+}
