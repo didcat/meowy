@@ -504,6 +504,19 @@ impl Checker {
                     values.push(value);
                 }
                 self.environment_arguments(id, span, &mut points, &mut values)?;
+                if self.manifest_check && self.owner == 0 {
+                    if erased {
+                        return Err(super::manifest::invalid(
+                            "manifest calls require a proven pure target",
+                            span,
+                        ));
+                    }
+                    self.purity.push(super::purity::Requirement {
+                        target: id,
+                        context: super::purity::Context::Manifest,
+                        span,
+                    });
+                }
                 if mutating {
                     self.forget_mutable();
                 }

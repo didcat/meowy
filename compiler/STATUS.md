@@ -326,12 +326,13 @@ tests, Clippy and a debug build passed. Both profiles preserved
 signed zero, infinity, unordered comparisons and the difference
 between float32 and float64 at the exact-integer boundary.
 
-Short-circuit evaluation checks skipped expressions without
-charging manifest steps, aggregate slots or text. Direct and aliased
-effects use the manifest diagnostic even when skipped. All 53 unit
-tests and 23 native tests passed with Clippy and a debug build. In a
-facade, a skipped imported field still gets B001 before the ordinary
-checker can resolve the import.
+Skipped boolean operands still undergo type and effect checking.
+Facade operands wait for the resolved module graph. Transitive
+effects in manifest calls use E505. The same function may execute
+in application code. The 83 focused unit tests passed. After also
+deferring operands behind unresolved guards, all 50 native tests,
+Clippy and a debug build passed, including skipped invalid indices,
+privacy, runtime activation and lock preservation.
 
 Native tests cover project discovery, hard links, symlink confinement,
 facades, initialization and diagnostics. Four required source cases
@@ -403,15 +404,13 @@ remain open.
 
 ## Next steps
 
-1. Check skipped facade members after imports resolve. Test valid
-   references, private fields, forbidden effects and runtime functions.
-2. Include source cases for checked arithmetic and lazy boolean
-   operands in both profiles.
-3. Exercise project fixtures in both profiles and run the full gate
-   and bundle check before closing the slice.
-4. Check pure manifest helper calls under the compile-time budgets.
+1. Include source cases for checked arithmetic and lazy boolean
+   operands in both profiles. Map the remaining capability gaps.
+2. Document lexical export inputs, run the full gate and check the
+   relocated bootstrap before closing the slice.
+3. Check pure manifest helper calls under the compile-time budgets.
    Test rejected effects and unchanged locks on failure.
-5. Add HTTPS retrieval to the verified store. Confirm that locked
+4. Add HTTPS retrieval to the verified store. Confirm that locked
    builds never advance a revision and offline commands never fetch.
 
 ## Validation

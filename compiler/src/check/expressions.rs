@@ -100,6 +100,7 @@ impl Checker {
         expected: Option<&Type>,
     ) -> Result<hir::Expr> {
         if self.manifest_check
+            && self.owner == 0
             && let ExprKind::Call { callee, .. } | ExprKind::Dispatch { callee, .. } = &expr.kind
         {
             self.check_manifest_call(callee, expr.span)?;

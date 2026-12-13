@@ -5,9 +5,14 @@ use super::{
 use crate::{ast::Span, hir::FunctionId};
 use std::collections::{BTreeMap, VecDeque};
 
+pub(super) enum Context {
+    Callback(String),
+    Manifest,
+}
+
 pub(super) struct Requirement {
     pub(super) target: FunctionId,
-    pub(super) binder: String,
+    pub(super) context: Context,
     pub(super) span: Span,
 }
 
@@ -168,14 +173,22 @@ impl Checker {
                 }
                 Some(Effect::External(owner, reason)) => {
                     let source = &self.functions[owner - 1].as_ref().unwrap().name;
-                    return Err(Self::error(
-                        "E210",
-                        format!(
-                            "`{}` does not satisfy core.Pure for `{}` because `{source}` {reason}",
-                            function.name, item.binder
+                    let name = &function.name;
+                    return Err(match &item.context {
+                        Context::Callback(binder) => Self::error(
+                            "E210",
+                            format!(
+                                "`{name}` does not satisfy core.Pure for `{binder}` because `{source}` {reason}"
+                            ),
+                            item.span,
                         ),
-                        item.span,
-                    ));
+                        Context::Manifest => super::manifest::invalid(
+                            format!(
+                                "manifest call to `{name}` is forbidden because `{source}` {reason}"
+                            ),
+                            item.span,
+                        ),
+                    });
                 }
             }
         }
@@ -201,7 +214,7 @@ mod tests {
             .id;
         checker.purity.push(Requirement {
             target,
-            binder: "F".into(),
+            context: Context::Callback("F".into()),
             span: Span::new(2, 8),
         });
         checker

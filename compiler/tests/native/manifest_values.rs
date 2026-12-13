@@ -326,3 +326,67 @@ pub(crate) fn skipped_operands_never_run_or_hide_forbidden_calls() {
         assert_eq!(fs::read(&lock).unwrap(), before);
     }
 }
+
+#[test]
+pub(crate) fn lazy_facades_validate_imported_members_and_transitive_effects_in_context() {
+    let tree = case(
+        r#"lib:@"lib";@"debug".print(lib.ok);lib.run()"#,
+        &[
+            ("mod.mwy", ROOT),
+            ("lib/mod.mwy", ""),
+            (
+                "lib/data.mwy",
+                r#"@"debug".print("init")
+                private:true;->ready:true;->pure<boolean>:(){->false}
+                side<null>:(){@"debug".print("runtime")}
+                ->effect<boolean>:(){side();->false}"#,
+            ),
+        ],
+    );
+    let path = tree.path.join("lib/mod.mwy");
+    let manifest = |condition: &str| {
+        format!(
+            r#"->export:{{data:@"./data.mwy";->ok:{condition};->run<null>:(){{data.effect()}}}}"#
+        )
+    };
+    for (condition, expected) in [
+        ("false&&data.ready", "false"),
+        ("true||data.pure()", "true"),
+        ("(1==2)&&[1,2][0]>0", "false"),
+        ("!true&&[1,2][0]>0", "false"),
+    ] {
+        fs::write(&path, manifest(condition)).unwrap();
+        let deps = command(&tree.path, &["deps", "resolve"]);
+        assert!(deps.status.success() && deps.stdout.is_empty(), "{deps:?}");
+        for profile in ["debug", "release"] {
+            let ran = command(&tree.path, &["run", "--profile", profile]);
+            assert!(ran.status.success(), "{ran:?}");
+            assert_eq!(
+                ran.stdout,
+                format!("init\n{expected}\nruntime\n").as_bytes()
+            );
+        }
+    }
+    let lock = tree.path.join("mod.lock");
+    let before = fs::read(&lock).unwrap();
+    for (condition, code, detail) in [
+        ("true||data.private", "E201", "private"),
+        ("false&&data.effect()", "E505", "side"),
+        ("(1==2)&&data.effect()", "E505", "side"),
+        ("(1==1)&&[1,2][0]>0", "E101", "position"),
+        (r#"false&&@"debug".panic("bad")"#, "E505", "debug"),
+        (r#"true||@"env".snapshot(null)"#, "E505", "env.snapshot"),
+        (
+            r#"true||({f<boolean>:(){@"debug".print("bad");->true};->f()})"#,
+            "E505",
+            "debug.print",
+        ),
+    ] {
+        fs::write(&path, manifest(condition)).unwrap();
+        for args in [&["check"][..], &["deps", "update"]] {
+            let msg = rejects(&tree.path, args, code, &path);
+            assert!(msg.contains(detail), "{msg}");
+            assert_eq!(fs::read(&lock).unwrap(), before);
+        }
+    }
+}

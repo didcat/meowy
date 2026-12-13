@@ -49,7 +49,7 @@ impl Checker {
                 }
                 self.purity.push(crate::check::purity::Requirement {
                     target: targets[&index],
-                    binder: binder.clone(),
+                    context: crate::check::purity::Context::Callback(binder.clone()),
                     span: args[index].span,
                 });
             }

@@ -15,7 +15,6 @@ impl Evaluation {
     ) -> Result<Node> {
         let first = self.value(left, false)?;
         if self.facade && matches!(first.kind.as_ref(), Kind::Deferred) {
-            self.value(right, false)?;
             return Ok(Node::new(Kind::Deferred, span));
         }
         let Kind::Scalar(Constant::Bool(value), _) = first.kind.as_ref() else {
@@ -26,12 +25,20 @@ impl Evaluation {
             ));
         };
         let second = if *value == (op == "||") {
+            if self.facade {
+                return self.read(first, false, span);
+            }
+            let start = self.checker.purity.len();
             let reach = std::mem::replace(&mut self.checker.reach, FALSE);
             let saved = std::mem::replace(&mut self.checker.manifest_check, true);
             let checked = self.checker.expression(right, Some(&Type::Bool));
             self.checker.manifest_check = saved;
             self.checker.reach = reach;
-            checked?
+            let checked = checked?;
+            if self.checker.purity.len() != start {
+                self.checker.check_purity()?;
+            }
+            checked
         } else {
             let second = self.value(right, false)?;
             if self.facade && matches!(second.kind.as_ref(), Kind::Deferred) {
