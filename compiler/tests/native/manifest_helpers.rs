@@ -201,3 +201,32 @@ pub(crate) fn record_helpers_compose_project_sections_and_reset_restarted_fields
     rejects(&tree.path, &["deps", "update"], "E505", &path);
     assert_eq!(fs::read(&lock).unwrap(), before);
 }
+
+#[test]
+pub(crate) fn helper_lists_retain_declared_capacity_in_empty_partial_and_nested_exports() {
+    let input = r#"partial<uint8[4]>:(n<uint8>){->[n,7]}
+        empty<int32[2]>:(){->[]}
+        record:(){->data:partial(9)}
+        many:(){->[partial(1),partial(2)]}
+        v:partial(3);none:empty();row:record();rows:many()
+        ->export:{->v:v;->empty:none;->row:row;->rows:rows}"#;
+    let tree = case(
+        r#"m:@"cfg";d:@"debug";x<uint8[4]>:m.v;y:x.add(8)
+           e<int32[2]>:m.empty;r<uint8[4]>:m.row.data;s<uint8[4]>:m.rows[2]
+           d.print(x.size());d.print(y[3]);d.print(e.size());d.print(r[1]);d.print(s[1])"#,
+        &[
+            (
+                "mod.mwy",
+                r#"->import:{->cfg:{->path:"settings"}};->build:{->entry:"main.mwy"}"#,
+            ),
+            ("settings/mod.mwy", input),
+        ],
+    );
+    for profile in ["debug", "release"] {
+        let run = command(&tree.path, &["run", "--profile", profile]);
+        assert!(run.status.success(), "{run:?}");
+        assert_eq!(run.stdout, b"2\n8\n0\n9\n2\n");
+    }
+    fs::write(&tree.source, r#"m:@"cfg";wrong<uint8[2]>:m.v"#).unwrap();
+    rejects(&tree.path, &["check"], "E207", &tree.source);
+}

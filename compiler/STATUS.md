@@ -406,6 +406,12 @@ the configuration boundary. All 33 manifest tests, 15 native
 tests, Clippy and a debug build passed. Both profiles used a
 helper-built build section, composed fields and reset a restarted
 output. Named emissions charge one slot without synthetic steps.
+List results now retain the checked element type and capacity.
+Arguments and elements are scheduled one at a time and each
+initialized list slot is charged separately. CLI probes preserved
+empty and partial capacities through records and nested lists. All
+34 manifest and 34 native tests, Clippy and a debug build passed.
+Nested checked children count toward the 65,536-slot export limit.
 Direct calls in facades and typed aggregate inputs remain gated.
 Manifest helper declarations reuse the ordinary signature and
 body checker with immutable lexical inputs. Aliases retain the
@@ -416,10 +422,10 @@ passed, including unused invalid helpers and unchanged lock bytes.
 
 ## Next steps
 
-1. Preserve declared list capacity and element type in checked
-   helper results. Test empty, partial and full exports.
-2. Execute list indexing and size, then accept typed record and list
-   inputs. Check slot and text accounting and original spans.
+1. Execute one-based list indexing, list and string size and
+   bounded append inside helpers. Check error order and spans.
+2. Accept typed record and list inputs. Check expected and actual
+   element types, declared capacities and slot and text budgets.
 3. Connect evaluated values to project configuration and exports.
    Verify lexical identity, source diagnostics and unchanged locks
    through the CLI and required source fixtures in both profiles.

@@ -8,7 +8,7 @@ impl Evaluation {
             let base = self.value(value, false)?;
             if name == "size" {
                 let len = match base.kind.as_ref() {
-                    Kind::List(items) => Some(items.len()),
+                    Kind::List(list) => Some(list.items.len()),
                     Kind::Scalar(Constant::String(text), _) => Some(text.len()),
                     _ => None,
                 };

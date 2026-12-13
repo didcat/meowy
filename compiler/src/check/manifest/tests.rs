@@ -12,11 +12,11 @@ pub(super) fn lexical_inputs_and_numeric_roots_use_ordinary_shadowing() {
     assert!(
         matches!(build["profile"].kind.as_ref(), Kind::Scalar(Constant::String(s), _) if s == "debug")
     );
-    let Kind::List(items) = build["native"].kind.as_ref() else {
+    let Kind::List(list) = build["native"].kind.as_ref() else {
         panic!()
     };
     assert!(
-        matches!(items[0].kind.as_ref(), Kind::Scalar(Constant::String(s), _) if s == "cat.mwy")
+        matches!(list.items[0].kind.as_ref(), Kind::Scalar(Constant::String(s), _) if s == "cat.mwy")
     );
     let span = build["entry"].span;
     assert_eq!(&source[span.start..span.end], "->entry:10.4");

@@ -12,6 +12,17 @@ struct Initializer {
 }
 
 impl Initializer {
+    pub(self) fn leaf(&mut self, kind: &Arc<Kind>, span: Span) -> Expr {
+        let name = format!("\0manifest{}", self.scope.values.len());
+        self.scope
+            .values
+            .insert(name.clone(), Value::Manifest(kind.clone()));
+        Expr {
+            kind: ExprKind::Name(name),
+            span,
+        }
+    }
+
     pub(self) fn build(
         &mut self,
         kind: &Arc<Kind>,
@@ -19,19 +30,14 @@ impl Initializer {
         depth: usize,
         flow: &mut crate::flow::Flow,
     ) -> Result<Expr> {
-        let slots = match kind.as_ref() {
-            Kind::Fields(fields) => fields.len(),
-            Kind::List(items) => items.len(),
-            Kind::Scalar(_, _) => {
-                let name = format!("\0manifest{}", self.scope.values.len());
-                self.scope
-                    .values
-                    .insert(name.clone(), Value::Manifest(kind.clone()));
-                return Ok(Expr {
-                    kind: ExprKind::Name(name),
-                    span,
-                });
-            }
+        let (slots, levels) = match kind.as_ref() {
+            Kind::Fields(fields) => (fields.len(), 1),
+            Kind::List(list) if depth != 0 && list.ty.is_some() => (
+                list.items.iter().map(|item| item.slots + 1).sum(),
+                1 + list.items.iter().map(|item| item.depth).max().unwrap_or(0),
+            ),
+            Kind::List(list) => (list.items.len(), 1),
+            Kind::Scalar(_, _) => return Ok(self.leaf(kind, span)),
             _ => {
                 return Err(Diagnostic::unsupported(
                     "manifest identity in exported data",
@@ -40,7 +46,7 @@ impl Initializer {
             }
         };
         self.slots += slots;
-        if depth >= MAX_RECORD_DEPTH || self.slots > crate::list::MAX_CAPACITY {
+        if depth + levels > MAX_RECORD_DEPTH || self.slots > crate::list::MAX_CAPACITY {
             return Err(Diagnostic::unsupported(
                 "manifest aggregate construction budget",
                 span,
@@ -72,8 +78,10 @@ impl Initializer {
                     span,
                 })
             }
-            Kind::List(items) => {
-                let values = items
+            Kind::List(list) if depth != 0 && list.ty.is_some() => return Ok(self.leaf(kind, span)),
+            Kind::List(list) => {
+                let values = list
+                    .items
                     .iter()
                     .map(|node| self.build(&node.kind, span, depth + 1, flow))
                     .collect::<Result<_>>()?;
@@ -96,9 +104,52 @@ impl Checker {
         let depth = self.scopes.len();
         self.scopes.push(initializer.scope);
         let docs = self.documentation.take();
-        let result = self.raw_expression(&expr, None);
+        let expected = match kind.as_ref() {
+            Kind::List(list) => list.ty.as_ref(),
+            _ => None,
+        };
+        let result = self.raw_expression(&expr, expected);
         self.documentation = docs;
         self.scopes.truncate(depth);
         result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::check::manifest::{Constant, List, Node};
+
+    #[test]
+    pub(super) fn nested_checked_lists_cannot_reset_the_export_slot_limit() {
+        let span = Span::new(2, 8);
+        let item = Node::new(Kind::Scalar(Constant::Int(1), None), span);
+        let ty = hir::Type::List {
+            element: Box::new(Checker::primitive("int32").unwrap()),
+            capacity: 256,
+        };
+        for n in [255, 256] {
+            let row = Node::new(
+                Kind::List(List {
+                    items: vec![item.clone(); n],
+                    ty: Some(ty.clone()),
+                }),
+                span,
+            );
+            let grid = Arc::new(Kind::List(List {
+                items: vec![row; 256],
+                ty: None,
+            }));
+            let mut init = Initializer::default();
+            let result = init.build(&grid, span, 0, &mut crate::flow::Flow::new());
+            if n == 255 {
+                result.unwrap();
+                assert_eq!(init.slots, crate::list::MAX_CAPACITY);
+            } else {
+                let error = result.unwrap_err();
+                assert_eq!((error.code, error.span), ("B001", span));
+                assert!(error.message.contains("aggregate construction budget"));
+            }
+        }
     }
 }

@@ -24,6 +24,9 @@ struct Target<'a> {
 enum Step<'a> {
     Body(&'a [Stmt]),
     Value(&'a Expr, bool),
+    Inputs(&'a [Expr], bool),
+    Element,
+    List(&'a Type, usize, Span),
     Store(LocalId),
     Project(&'a str, bool, Span),
     Emit(BlockId),
@@ -182,6 +185,23 @@ impl<'a> Machine<'a, '_> {
                     self.statement(stmt)?;
                 }
                 Step::Value(expr, own) => self.expression(expr, own)?,
+                Step::Inputs([], _) => {}
+                Step::Inputs([value, rest @ ..], elements) => {
+                    self.pending.push(Step::Inputs(rest, elements));
+                    if elements {
+                        self.pending.push(Step::Element);
+                    }
+                    self.pending.push(Step::Value(value, true));
+                }
+                Step::Element => self.eval.budget.charge_all(0, 0, 1)?,
+                Step::List(ty, count, span) => {
+                    let items = self.values.split_off(self.values.len() - count);
+                    let list = super::List {
+                        items,
+                        ty: Some(ty.clone()),
+                    };
+                    self.values.push(Node::new(Kind::List(list), span));
+                }
                 Step::Store(id) => {
                     let node = self.pop();
                     self.store(id, node);
@@ -311,11 +331,14 @@ impl<'a> Machine<'a, '_> {
                     .push(Step::Project(&fields[*index].name, own, span));
                 self.pending.push(Step::Value(value, false));
             }
+            ExprKind::List { values, list } => {
+                self.pending.push(Step::List(list, values.len(), span));
+                self.pending.push(Step::Inputs(values, true));
+            }
             ExprKind::Call { id, args, .. } => {
                 self.eval.budget.charge(1, 0)?;
                 self.pending.push(Step::Call(*id, args.len(), span));
-                self.pending
-                    .extend(args.iter().rev().map(|value| Step::Value(value, true)));
+                self.pending.push(Step::Inputs(args, false));
             }
             _ => return Err(Diagnostic::unsupported("manifest helper expression", span)),
         }

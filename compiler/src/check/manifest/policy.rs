@@ -42,7 +42,7 @@ impl Node {
 
     pub(crate) fn list(&self, path: &str) -> Result<&[Node]> {
         match self.kind.as_ref() {
-            Kind::List(values) => Ok(values),
+            Kind::List(list) => Ok(&list.items),
             _ => Err(invalid(format!("expected a list at {path}"), self.span)),
         }
     }

@@ -43,15 +43,21 @@ pub(crate) struct Node {
     pub(crate) kind: Arc<Kind>,
     pub(crate) span: Span,
     pub(super) slots: usize,
+    pub(super) depth: usize,
     pub(super) bytes: usize,
     pub(super) mutable: bool,
+}
+
+pub(crate) struct List {
+    pub(super) items: Vec<Node>,
+    pub(super) ty: Option<Type>,
 }
 
 pub(crate) enum Kind {
     Scalar(Constant, Option<Type>),
     Fields(Fields),
     Scratch(Fields),
-    List(Vec<Node>),
+    List(List),
     Import(String),
     Effect(String),
     Helper(hir::FunctionId),
@@ -62,16 +68,21 @@ pub(crate) enum Kind {
 impl Node {
     pub(super) fn new(kind: Kind, span: Span) -> Self {
         let mut slots = 0;
+        let mut depth = usize::from(matches!(
+            kind,
+            Kind::Fields(_) | Kind::List(_) | Kind::Scratch(_)
+        ));
         let mut bytes = 0;
         let mut mutable = matches!(kind, Kind::Scratch(_));
         let include = |node: &Node| {
             slots += node.slots + 1;
+            depth = depth.max(node.depth + 1);
             bytes += node.bytes;
             mutable |= node.mutable;
         };
         match &kind {
             Kind::Fields(fields) | Kind::Scratch(fields) => fields.values().for_each(include),
-            Kind::List(items) => items.iter().for_each(include),
+            Kind::List(list) => list.items.iter().for_each(include),
             Kind::Scalar(Constant::String(text), _) => bytes = text.len(),
             _ => {}
         }
@@ -79,6 +90,7 @@ impl Node {
             kind: Arc::new(kind),
             span,
             slots,
+            depth,
             bytes,
             mutable,
         }
@@ -280,7 +292,7 @@ impl Evaluation {
                     items.push(self.value(value, true)?);
                     self.budget.charge_all(0, 0, 1)?;
                 }
-                Kind::List(items)
+                Kind::List(List { items, ty: None })
             }
             ExprKind::Index { value, index } => {
                 let collection = self.value(value, false)?;
