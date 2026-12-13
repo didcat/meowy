@@ -386,7 +386,14 @@ The next package requirement is [pure configuration helpers](../docs/reference/m
 Check signatures, lexical inputs, callee effects and body types before
 evaluation. Execute checked expressions under the enclosing manifest
 budget. No initializer or host operation may run. An invalid call must
-preserve the root lock. User helper calls currently stop at B001.
+preserve the root lock. Direct and nested scalar calls now use
+explicit frames in `manifest/execute.rs`. The 32 manifest and 13
+native tests passed with Clippy and a debug build. Both profiles
+used helper results for entry selection, dependency paths and list
+extents. Exact step, call and slot counts, checked failures after
+emission, argument order and E220 on unbounded recursion are covered.
+Matcher branches, nested blocks and direct helper calls inside
+facades remain gated.
 Manifest helper declarations reuse the ordinary signature and
 body checker with immutable lexical inputs. Aliases retain the
 checked function ID. Type construction and required effects share
@@ -396,12 +403,11 @@ passed, including unused invalid helpers and unchanged lock bytes.
 
 ## Next steps
 
-1. Execute direct scalar helpers and aliases in configuration
-   with checked parameters and explicit frames. Test caller and
-   declaration scope, argument order and failure after emission.
-2. Support nested and recursive calls, matchers, local scratch,
-   loops and aggregate returns. Test shared call, step, slot, text
-   and type limits, checked failures and diagnostic spans.
+1. Add checked blocks, matchers and named leave and restart to
+   `manifest/execute.rs`. Test recursion at the call limit, scratch,
+   selected branches, unwinding and step exhaustion.
+2. Add checked list and record inputs and returns. Test slot and
+   text accounting, indices and diagnostics at original spans.
 3. Connect evaluated values to project configuration and exports.
    Verify lexical identity, source diagnostics and unchanged locks
    through the CLI and required source fixtures in both profiles.

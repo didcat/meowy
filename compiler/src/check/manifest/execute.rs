@@ -1,0 +1,234 @@
+use super::{Checker, Constant, Diagnostic, Evaluation, Kind, Node, Result, Span, Type};
+use crate::ast;
+use crate::hir::{BlockId, Expr, ExprKind, Function, FunctionId, LocalId, Stmt};
+use std::collections::BTreeMap;
+
+struct Frame {
+    block: BlockId,
+    locals: BTreeMap<LocalId, Node>,
+    primary: Option<Node>,
+    span: Span,
+}
+
+enum Step<'a> {
+    Body(&'a [Stmt]),
+    Value(&'a Expr, bool),
+    Store(LocalId),
+    Emit,
+    Discard,
+    Unary(&'a str, Span),
+    Left(&'a str, &'a Expr, Span),
+    Binary(&'a str, Span),
+    Call(FunctionId, usize, Span),
+    Finish,
+}
+
+struct Machine<'a, 'e> {
+    eval: &'e mut Evaluation,
+    functions: &'a [Option<Function>],
+    frames: Vec<Frame>,
+    pending: Vec<Step<'a>>,
+    values: Vec<Node>,
+}
+
+impl Evaluation {
+    pub(super) fn invoke(
+        &mut self,
+        id: FunctionId,
+        args: &[ast::Expr],
+        span: Span,
+    ) -> Result<Node> {
+        let function = self.checker.functions[id].as_ref().expect("checked helper");
+        if function.params.len() != args.len() {
+            return Err(Checker::error(
+                "E212",
+                format!(
+                    "{} expects {} arguments, found {}",
+                    function.name,
+                    function.params.len(),
+                    args.len()
+                ),
+                span,
+            ));
+        }
+        let params = function.params.clone();
+        let mut values = Vec::with_capacity(args.len());
+        for (arg, param) in args.iter().zip(params) {
+            let ty = self.checker.locals[param].clone();
+            values.push(self.typed(arg, &ty).map_err(Checker::argument_error)?);
+        }
+        self.checker.check_purity()?;
+        self.checker.purity.clear();
+
+        let depth = self.budget.calls.len();
+        let functions = std::mem::take(&mut self.checker.functions);
+        let result = Machine {
+            eval: self,
+            functions: &functions,
+            frames: Vec::new(),
+            pending: vec![Step::Call(id, args.len(), span)],
+            values,
+        }
+        .run();
+        self.checker.functions = functions;
+        self.budget.calls.truncate(depth);
+        result
+    }
+}
+
+impl<'a> Machine<'a, '_> {
+    pub(self) fn frame(&mut self) -> &mut Frame {
+        self.frames.last_mut().expect("active helper")
+    }
+
+    pub(self) fn pop(&mut self) -> Node {
+        self.values.pop().expect("checked helper operand")
+    }
+
+    pub(self) fn run(mut self) -> Result<Node> {
+        while let Some(step) = self.pending.pop() {
+            match step {
+                Step::Call(id, count, span) => {
+                    self.eval.budget.calls.push(span);
+                    self.eval.budget.charge(1, 0)?;
+                    let function = self.functions[id].as_ref().expect("resolved call");
+                    if function.params.len() != count {
+                        return Err(Diagnostic::unsupported("manifest helper environment", span));
+                    }
+                    let args = self.values.split_off(self.values.len() - count);
+                    self.frames.push(Frame {
+                        block: function.body.id,
+                        locals: function.params.iter().copied().zip(args).collect(),
+                        primary: None,
+                        span,
+                    });
+                    self.pending.push(Step::Finish);
+                    self.pending.push(Step::Body(&function.body.stmts));
+                }
+                Step::Finish => {
+                    let frame = self.frames.pop().expect("returning helper");
+                    self.eval.budget.calls.pop();
+                    let mut value = frame.primary.unwrap_or_else(|| {
+                        Node::new(Kind::Scalar(Constant::Null, Some(Type::Null)), frame.span)
+                    });
+                    value.span = frame.span;
+                    self.values.push(value);
+                }
+                Step::Body([]) => {}
+                Step::Body([stmt, rest @ ..]) => {
+                    self.pending.push(Step::Body(rest));
+                    self.statement(stmt)?;
+                }
+                Step::Value(expr, own) => self.expression(expr, own)?,
+                Step::Store(id) => {
+                    let node = self.pop();
+                    self.frame().locals.insert(id, node);
+                }
+                Step::Emit => {
+                    let node = self.pop();
+                    self.eval.budget.charge_all(0, 0, 1)?;
+                    self.frame().primary = Some(node);
+                }
+                Step::Discard => {
+                    self.pop();
+                }
+                Step::Unary(op, span) => {
+                    let value = self.pop().scalar()?;
+                    let result = self.eval.checker.unary_value(op, value, span)?;
+                    self.values.push(self.eval.fold(result)?);
+                }
+                Step::Left(op, right, span) => {
+                    let left = self.values.last().expect("left operand");
+                    if !matches!(
+                        (op, left.kind.as_ref()),
+                        ("&&", Kind::Scalar(Constant::Bool(false), _))
+                            | ("||", Kind::Scalar(Constant::Bool(true), _))
+                    ) {
+                        self.pending.push(Step::Binary(op, span));
+                        self.pending.push(Step::Value(right, false));
+                    }
+                }
+                Step::Binary(op, span) => {
+                    let right = self.pop().scalar()?;
+                    let left = self.pop().scalar()?;
+                    let result = self.eval.checker.binary_values(op, left, right, span)?;
+                    self.values.push(self.eval.fold(result)?);
+                }
+            }
+        }
+        Ok(self.pop())
+    }
+
+    pub(self) fn statement(&mut self, stmt: &'a Stmt) -> Result<()> {
+        if let Stmt::Statement { stmts, .. } = stmt {
+            self.pending.push(Step::Body(stmts));
+            return Ok(());
+        }
+        self.eval.budget.charge(1, 0)?;
+        let (action, expr, own) = match stmt {
+            Stmt::Bind { id, value } | Stmt::Assign { id, value } => {
+                (Step::Store(*id), value, true)
+            }
+            Stmt::Emit {
+                target,
+                field: None,
+                value,
+                ..
+            } if *target == self.frame().block => (Step::Emit, value, true),
+            Stmt::Expr(value) => (Step::Discard, value, false),
+            _ => {
+                return Err(Diagnostic::unsupported(
+                    "manifest helper statement",
+                    self.frame().span,
+                ));
+            }
+        };
+        self.pending.push(action);
+        self.pending.push(Step::Value(expr, own));
+        Ok(())
+    }
+
+    pub(self) fn expression(&mut self, expr: &'a Expr, own: bool) -> Result<()> {
+        self.eval.budget.charge(1, 0)?;
+        let span = expr.span;
+        match &expr.kind {
+            ExprKind::Int(_)
+            | ExprKind::Float(_)
+            | ExprKind::Bool(_)
+            | ExprKind::Null
+            | ExprKind::String(_) => {
+                if let ExprKind::String(text) = &expr.kind {
+                    self.eval.budget.materialize(0, 0, 0, text.len())?;
+                }
+                self.values.push(self.eval.fold(expr.clone())?);
+            }
+            ExprKind::Local(id) => {
+                let local = self
+                    .frame()
+                    .locals
+                    .get(id)
+                    .cloned()
+                    .ok_or_else(|| Diagnostic::unsupported("manifest helper local", span))?;
+                self.values.push(self.eval.read(local, own, span)?);
+            }
+            ExprKind::Unary { op, value } => {
+                self.pending.push(Step::Unary(op, span));
+                self.pending.push(Step::Value(value, false));
+            }
+            ExprKind::Binary {
+                op, left, right, ..
+            } => {
+                self.pending.push(Step::Left(op, right, span));
+                self.pending.push(Step::Value(left, false));
+            }
+            ExprKind::Call { id, args, .. } => {
+                self.eval.budget.charge(1, 0)?;
+                self.pending.push(Step::Call(*id, args.len(), span));
+                self.pending
+                    .extend(args.iter().rev().map(|value| Step::Value(value, true)));
+            }
+            _ => return Err(Diagnostic::unsupported("manifest helper expression", span)),
+        }
+        Ok(())
+    }
+}

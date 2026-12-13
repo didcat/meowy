@@ -384,3 +384,31 @@ pub(super) fn helper_signatures_charge_the_shared_type_budget() {
         }
     }
 }
+
+#[test]
+pub(super) fn helper_execution_reuses_root_budgets_and_unwinds_failed_calls() {
+    use crate::check::required::{MAX_CALLS, MAX_STEPS};
+
+    let block = crate::parser::parse("f<int32>:(x<int32>){->x};n:f(2)").unwrap();
+    for (remaining, active, limit) in [
+        (11, MAX_CALLS - 1, None),
+        (10, 0, Some("evaluation steps")),
+        (11, MAX_CALLS, Some("active source-helper calls")),
+    ] {
+        let mut eval = Evaluation::new(block.span);
+        eval.budget.steps = MAX_STEPS - remaining;
+        eval.budget.calls.resize(active, Span::new(1, 2));
+        let result = eval.record(&block);
+        assert_eq!(eval.budget.calls.len(), active);
+        assert!(eval.checker.functions[0].is_some());
+        if let Some(counter) = limit {
+            let err = result.err().unwrap();
+            assert_eq!((err.code, err.span), ("E220", block.span));
+            assert!(err.message.contains(counter), "{err:?}");
+            assert_eq!(eval.budget.charge(0, 0).unwrap_err().message, err.message);
+        } else {
+            result.unwrap();
+            assert_eq!((eval.budget.steps, eval.budget.slots), (MAX_STEPS, 1));
+        }
+    }
+}

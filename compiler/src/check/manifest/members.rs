@@ -28,6 +28,11 @@ impl Evaluation {
             self.value(callee, false)?
         };
 
+        if let Kind::Helper(id) = target.kind.as_ref()
+            && !self.facade
+        {
+            return self.invoke(*id, args, span);
+        }
         if let Kind::Effect(name) = target.kind.as_ref() {
             return Err(invalid(
                 format!("{name} is forbidden in manifest evaluation"),
