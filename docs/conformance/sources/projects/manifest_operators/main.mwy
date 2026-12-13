@@ -1,0 +1,12 @@
+data : @"data"
+debug : @"debug"
+
+width <uint8> : data.width
+count <usize> : data.count
+debug.print(width)
+debug.print(data.active)
+debug.print(data.skipped)
+debug.print(count)
+debug.print(data.single)
+debug.print(data.double)
+debug.print(1 + "é🐈".size())

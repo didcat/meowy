@@ -1,0 +1,18 @@
+start <uint8> : 9
+width : 2 * start + 1
+values : [5, 7]
+enabled : width > 0 && (values[1] == 5 || 1 / 0 > 0)
+skip : false && values[0] == 5
+small <float32> : 16777216.0
+large <float64> : 16777216.0
+single : (small + 1.0) - small
+double : (large + 1.0) - large
+
+-> export : {
+    -> width : width
+    -> active : enabled
+    -> skipped : skip
+    -> count : 1 + values.size()
+    -> single : single
+    -> double : double
+}

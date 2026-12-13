@@ -1116,6 +1116,33 @@
       ]
     },
     {
+      "id": "project_manifest_operators_main",
+      "phase": "run",
+      "source": "sources/projects/manifest_operators/main.mwy",
+      "expected": {
+        "accepted": true,
+        "stdout": "19\ntrue\nfalse\n3\n0\n1\n7\n"
+      },
+      "reference": "../reference/compile-time.md#required-evaluation-and-staging",
+      "companions": [
+        "sources/projects/manifest_operators/mod.mwy",
+        "sources/projects/manifest_operators/data/mod.mwy"
+      ]
+    },
+    {
+      "id": "project_manifest_overflow_main",
+      "phase": "check",
+      "source": "sources/projects/manifest_overflow/main.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E107"
+      },
+      "reference": "../reference/types.md#numeric-behavior",
+      "companions": [
+        "sources/projects/manifest_overflow/mod.mwy"
+      ]
+    },
+    {
       "id": "module_private_value",
       "phase": "check",
       "source": "sources/modules/module_private_value/main.mwy",

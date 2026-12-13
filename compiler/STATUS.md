@@ -334,6 +334,11 @@ deferring operands behind unresolved guards, all 50 native tests,
 Clippy and a debug build passed, including skipped invalid indices,
 privacy, runtime activation and lock preservation.
 
+New source projects exercised width-preserving integer arithmetic,
+short-circuiting and float rounding, plus E107 on uint8 overflow.
+Both profiles passed. Static checks validated 656 cases and 37
+reference records. The release-mode bootstrap check is running.
+
 Native tests cover project discovery, hard links, symlink confinement,
 facades, initialization and diagnostics. Four required source cases
 exercise re-exported values and types. Checking all 16 worked projects still
@@ -404,13 +409,11 @@ remain open.
 
 ## Next steps
 
-1. Include source cases for checked arithmetic and lazy boolean
-   operands in both profiles. Map the remaining capability gaps.
-2. Document lexical export inputs, run the full gate and check the
-   relocated bootstrap before closing the slice.
-3. Check pure manifest helper calls under the compile-time budgets.
+1. Map operator and effect evidence, document the supported manifest
+   expressions and run the full repository gate and bundle check.
+2. Check pure manifest helper calls under the compile-time budgets.
    Test rejected effects and unchanged locks on failure.
-4. Add HTTPS retrieval to the verified store. Confirm that locked
+3. Add HTTPS retrieval to the verified store. Confirm that locked
    builds never advance a revision and offline commands never fetch.
 
 ## Validation

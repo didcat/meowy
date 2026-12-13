@@ -1,0 +1,6 @@
+limit <uint8> : 255
+jobs : limit + 1
+
+-> build : {
+    -> jobs : jobs
+}
