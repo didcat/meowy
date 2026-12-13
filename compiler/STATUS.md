@@ -326,6 +326,13 @@ tests, Clippy and a debug build passed. Both profiles preserved
 signed zero, infinity, unordered comparisons and the difference
 between float32 and float64 at the exact-integer boundary.
 
+Short-circuit evaluation checks skipped expressions without
+charging manifest steps, aggregate slots or text. Direct and aliased
+effects use the manifest diagnostic even when skipped. All 53 unit
+tests and 23 native tests passed with Clippy and a debug build. In a
+facade, a skipped imported field still gets B001 before the ordinary
+checker can resolve the import.
+
 Native tests cover project discovery, hard links, symlink confinement,
 facades, initialization and diagnostics. Four required source cases
 exercise re-exported values and types. Checking all 16 worked projects still
@@ -396,8 +403,8 @@ remain open.
 
 ## Next steps
 
-1. Check skipped boolean operands without charging or evaluating
-   them. Retain static errors and forbidden effect diagnostics.
+1. Check skipped facade members after imports resolve. Test valid
+   references, private fields, forbidden effects and runtime functions.
 2. Include source cases for checked arithmetic and lazy boolean
    operands in both profiles.
 3. Exercise project fixtures in both profiles and run the full gate

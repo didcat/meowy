@@ -287,3 +287,47 @@ pub(super) fn scalar_operators_share_literal_context_and_original_failure_codes(
         assert_eq!(&source[err.span.start..err.span.end], site, "{source}");
     }
 }
+
+#[test]
+pub(super) fn short_circuiting_preserves_operand_checks_and_charges_only_evaluated_nodes() {
+    use crate::check::required::{MAX_SLOTS, MAX_STEPS, MAX_TEXT};
+
+    for expr in [
+        "false&&3/0>0",
+        "true||[3,4][0]==0",
+        r#"true||"cat".size()==3"#,
+        "false&&(true||false)",
+    ] {
+        let block = crate::parser::parse(&format!("flag:{expr}")).unwrap();
+        let mut eval = Evaluation {
+            checker: Checker::new(),
+            scopes: Vec::new(),
+            facade: false,
+            budget: Budget {
+                root: block.span,
+                steps: MAX_STEPS - 3,
+                slots: MAX_SLOTS,
+                text: MAX_TEXT,
+                ..Budget::default()
+            },
+        };
+        eval.record(&block).unwrap();
+        assert_eq!(eval.budget.steps, MAX_STEPS);
+        assert_eq!(eval.checker.reach, crate::flow::TRUE);
+        assert!(!eval.checker.manifest_check);
+    }
+    for (source, code) in [
+        ("flag:true&&3/0>0", "E107"),
+        ("flag:false||[3,4][0]==0", "E101"),
+        ("flag:false&&missing", "E201"),
+        ("flag:true||1", "E222"),
+        ("flag:true||(false&&missing)", "E201"),
+        (r#"e:@"env";f:e.snapshot;flag:true||f(null)"#, "E505"),
+        (r#"v:{->clock:@"time".now};flag:false&&v.clock()"#, "E505"),
+        (r#"flag:true||@"process".arguments(null)"#, "E505"),
+        (r#"flag:false&&@"debug".panic("bad")"#, "E505"),
+    ] {
+        let error = evaluate_source(source).err().unwrap();
+        assert_eq!(error.code, code, "{source}: {error:?}");
+    }
+}

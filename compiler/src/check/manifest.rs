@@ -1,6 +1,7 @@
 mod aggregate;
 mod custom;
 pub(crate) mod imports;
+mod lazy;
 mod members;
 mod policy;
 mod rules;
@@ -277,7 +278,10 @@ impl Evaluation {
                 let result = self.checker.unary_value(op, node.scalar()?, span)?;
                 return self.fold(result);
             }
-            ExprKind::Binary { op, left, right } if !matches!(op.as_str(), "&&" | "||") => {
+            ExprKind::Binary { op, left, right } if matches!(op.as_str(), "&&" | "||") => {
+                return self.boolean(op, left, right, span);
+            }
+            ExprKind::Binary { op, left, right } => {
                 return self.binary(op, left, right, expected, span);
             }
             ExprKind::Int(text) if expected.is_some() => {

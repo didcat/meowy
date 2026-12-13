@@ -286,3 +286,43 @@ pub(crate) fn floating_expressions_round_each_step_and_retain_unordered_comparis
     fs::write(&manifest, "a<float32>:1.5;b<float64>:1.5;c:a+b;->export:{}").unwrap();
     rejects(&tree.path, &["check"], "E213", &manifest);
 }
+
+#[test]
+pub(crate) fn skipped_operands_never_run_or_hide_forbidden_calls() {
+    let tree = case(
+        r#"m:@"lib";d:@"debug";d.print(m.first);d.print(m.second);d.print(m.third)"#,
+        &[
+            ("mod.mwy", ROOT),
+            (
+                "lib/mod.mwy",
+                r#"rows:[1,2];first:false&&rows[0]==1
+                second:true||1/0==0;third:second&&(!first||1/0>0)
+                ->export:{->first:first;->second:second;->third:third}"#,
+            ),
+        ],
+    );
+    for profile in ["debug", "release"] {
+        let ran = command(&tree.path, &["run", "--profile", profile]);
+        assert!(ran.status.success(), "{ran:?}");
+        assert_eq!(ran.stdout, b"false\ntrue\ntrue\n");
+    }
+    assert!(command(&tree.path, &["deps", "resolve"]).status.success());
+    let path = tree.path.join("lib/mod.mwy");
+    let lock = tree.path.join("mod.lock");
+    let before = fs::read(&lock).unwrap();
+    for (expr, code) in [
+        (r#"true||e.snapshot(null)"#, "E505"),
+        (r#"true||f("never")"#, "E505"),
+        ("true&&1/0>0", "E107"),
+        ("false||[1,2][0]>0", "E101"),
+        ("false&&missing", "E201"),
+    ] {
+        fs::write(
+            &path,
+            format!(r#"e:@"env";f:@"debug".print;flag:{expr};->export:{{}}"#),
+        )
+        .unwrap();
+        rejects(&tree.path, &["deps", "update"], code, &path);
+        assert_eq!(fs::read(&lock).unwrap(), before);
+    }
+}
