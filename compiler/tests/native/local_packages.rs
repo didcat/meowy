@@ -255,3 +255,75 @@ pub(crate) fn lock_requests_use_the_declaring_package_identity_and_exact_selecto
     let error = rejects(&tree.path, &["check"], "E503", &path);
     assert!(error.contains("requests[0].from"));
 }
+
+#[test]
+pub(crate) fn exports_see_prior_manifest_values_without_leaking_their_scope() {
+    let tree = case(
+        r#"m:@"lib";d:@"debug";d.print(m.initial);d.print(m.after);d.print(m.tag)
+           d.print(m.name);d.print(m.number);v<m.Row>:[1,2,3];d.print(v[3])
+           d.print(m.add(4));d.print(m.check());d.print(m.identity(9))"#,
+        &[
+            ("mod.mwy", ROOT),
+            (
+                "lib/mod.mwy",
+                r#"
+                size:3;opts:{->n:size;->ok:true};10:{->4:11}
+                true:"cat";->build:{->profile:"release"}
+                ->export:{
+                    ->initial:size;-><Row>:<int32[size]>
+                    size:5;->after:size;->tag:true;->name:build.profile;->number:10.4
+                    ->add<int32>:(v<int32>){->v+opts.n}
+                    ->check<boolean>:(){->opts.ok}
+                    ->identity<int32>:(size<int32>){->size}
+                }"#,
+            ),
+        ],
+    );
+    for profile in ["debug", "release"] {
+        let checked = command(&tree.path, &["check", "--profile", profile]);
+        assert!(
+            checked.status.success() && checked.stdout.is_empty(),
+            "{checked:?}"
+        );
+        let run = command(&tree.path, &["run", "--profile", profile]);
+        assert!(run.status.success(), "{run:?}");
+        assert_eq!(run.stdout, b"3\n5\ncat\nrelease\n11\n3\n7\ntrue\n9\n");
+    }
+    for source in ["n:size", r#"m:@"lib";n:m.opts"#, r#"m:@"lib";n:m.build"#] {
+        fs::write(&tree.source, source).unwrap();
+        rejects(&tree.path, &["check"], "E201", &tree.source);
+    }
+}
+
+#[test]
+pub(crate) fn manifest_inputs_retain_fixed_widths_spans_and_forbidden_effects() {
+    let tree = case(r#"m:@"lib""#, &[("mod.mwy", ROOT), ("lib/mod.mwy", "")]);
+    let path = tree.path.join("lib/mod.mwy");
+    for (declarations, body, code, site) in [
+        ("width:3", "->n<uint8>:width", "E207", "width"),
+        ("width:2147483648", "->n:width", "E216", "width"),
+        ("", "->n:later", "E201", "later"),
+        ("", "->f<int32>:(){->later}", "E201", "later"),
+        (
+            r#"d:@"debug";log:d.print"#,
+            r#"log("never")"#,
+            "E505",
+            "log",
+        ),
+        (
+            r#"e:@"env""#,
+            "->vars:e.snapshot(null)",
+            "E505",
+            "e.snapshot",
+        ),
+    ] {
+        let source = format!("#é#\n{declarations}\n->export:{{{body}}}\nlater:4");
+        fs::write(&path, &source).unwrap();
+        for action in [&["check"][..], &["deps", "resolve"]] {
+            let error = rejects(&tree.path, action, code, &path);
+            let offset = source.find(body).unwrap() + body.find(site).unwrap();
+            assert!(error.contains(&format!("\"start\":{offset},")), "{error}");
+            assert!(!tree.path.join("mod.lock").exists());
+        }
+    }
+}

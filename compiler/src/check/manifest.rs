@@ -240,16 +240,6 @@ impl Evaluation {
             }
             ExprKind::Name(name) => {
                 if let Some(node) = self.lookup(name).cloned() {
-                    if self.facade
-                        && self.scopes[1..]
-                            .iter()
-                            .all(|scope| !scope.contains_key(name))
-                    {
-                        return Err(Diagnostic::unsupported(
-                            "outer manifest bindings in a facade",
-                            span,
-                        ));
-                    }
                     return self.read(node, own, span);
                 }
                 let Value::Constant(value) = self.checker.value(name, span)? else {
@@ -348,6 +338,49 @@ impl Evaluation {
         }
         value.span = span;
         Ok(value)
+    }
+}
+
+pub(crate) fn scope(outer: &Fields) -> super::Scope {
+    let values = outer
+        .iter()
+        .map(|(name, input)| (name.clone(), Value::Manifest(input.kind.clone())))
+        .collect();
+    super::Scope {
+        values,
+        ..super::Scope::default()
+    }
+}
+
+pub(super) fn symbol(kind: &Arc<Kind>, span: Span) -> Result<Value> {
+    match kind.as_ref() {
+        Kind::Scalar(Constant::Int(n)) => {
+            if i32::try_from(*n).is_err() {
+                return Err(Checker::error(
+                    "E216",
+                    format!("manifest integer {n} does not fit int32"),
+                    span,
+                ));
+            }
+            Ok(Value::Static {
+                value: Constant::Int(*n),
+                ty: Type::Int {
+                    bits: 32,
+                    signed: true,
+                },
+            })
+        }
+        Kind::Scalar(value) => Ok(Value::Constant(value.clone())),
+        Kind::Fields(_) | Kind::List(_) => Ok(Value::Manifest(kind.clone())),
+        Kind::Import(name) => crate::foundation::Module::resolve(name)
+            .map(Value::Module)
+            .ok_or_else(|| Diagnostic::unsupported("manifest module identity", span)),
+        Kind::Effect(name) if name == "debug.print" => Ok(Value::Print),
+        Kind::Effect(name) if name == "debug.panic" => Ok(Value::Panic),
+        _ => Err(Diagnostic::unsupported(
+            "manifest identity in an export",
+            span,
+        )),
     }
 }
 

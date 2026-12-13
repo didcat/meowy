@@ -115,6 +115,10 @@ impl Checker {
                 value.span,
             ));
         }
+        let depth = self.scopes.len();
+        if let Some(outer) = self.facades.remove(&value.span.start) {
+            self.scopes.push(outer);
+        }
         let saved = std::mem::replace(
             &mut self.module,
             Module {
@@ -129,6 +133,7 @@ impl Checker {
         let docs = self.file_docs.remove(&value.span.start);
         let saved_docs = std::mem::replace(&mut self.documentation, docs);
         let result = self.expr_point(value, expected);
+        self.scopes.truncate(depth);
         let module = std::mem::replace(&mut self.module, saved);
         let docs = std::mem::replace(&mut self.documentation, saved_docs);
         let (point, result) = result?;

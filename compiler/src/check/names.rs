@@ -47,6 +47,7 @@ impl Checker {
             .cloned()
             .ok_or_else(|| Self::error("E201", format!("unknown value `{name}`"), span))?;
         match &value {
+            Value::Manifest(kind) => super::manifest::symbol(kind, span),
             Value::Pending(id) if self.queries[*id].owner != self.owner => Err(Self::error(
                 "E223",
                 "proof descriptors cannot be captured by another function",
@@ -544,6 +545,14 @@ impl Checker {
                 }
                 if let Some(Value::FileModule { id, ty }) = &symbol {
                     return self.module_member(*id, ty, name, expr.span);
+                }
+                if let Some(Value::Manifest(kind)) = &symbol
+                    && let super::manifest::Kind::Fields(fields) = kind.as_ref()
+                {
+                    let input = fields.get(name).ok_or_else(|| {
+                        Self::error("E201", format!("unknown record field `{name}`"), expr.span)
+                    })?;
+                    return super::manifest::symbol(&input.kind, expr.span).map(Some);
                 }
                 if let Some(Value::Module(module)) = symbol {
                     let result = match (module, name.as_str()) {

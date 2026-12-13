@@ -287,14 +287,18 @@ facade is checked without starting otherwise unused modules.
 
 Manifest evaluation now saves a shared snapshot of names preceding
 the export. Each loaded facade carries its package's own inputs.
-The checker still rejects reads until it can install a separate
-lexical scope. All 21 manifest tests, the loader isolation test,
-12 native package and alias tests, Clippy and a debug build passed.
+The loader passed 21 manifest tests, an isolation test and 12 native
+package and alias tests. A private scope now surrounds each facade's
+checker invocation, with scalar and field reads resolved through
+ordinary name lookup. All 22 focused CLI tests passed with Clippy
+and a debug build. Both profiles preserve shadowing, numeric roots,
+type extents from direct bindings and private configuration values.
+The ordinary extent form in `src/list.rs` rejects static field paths.
 
 Immutable manifest settings share the required budgets. The evaluator
 checks build, test, editor and gatostyle policy and recognizes all 35
-foundational names. Outer facade captures, unproven calls and general
-manifest evaluation remain open. Git HTTPS sources and selectors
+foundational names. Whole aggregate exports, unproven calls and
+general manifest evaluation remain open. Git HTTPS sources and selectors
 normalize before resolution. Missing remote locks report E503.
 Lock schema 1 restricts remote aliases more narrowly than the
 language restricts local names.
@@ -369,9 +373,8 @@ remain open.
 
 ## Next steps
 
-1. Install a private scope around module checking in `src/check/exports.rs`.
-   Verify scalar and field reads, function bodies, type extents,
-   shadowing and diagnostics.
+1. Accept checked static fields in ordinary list extents. Charge
+   each ancestor exactly once and retain runtime input gates.
 2. Support complete immutable records and lists. Check materialization
    budgets and failure without effects or changes to the lock.
 3. Add project fixtures and map the evidence. Run both profiles, the

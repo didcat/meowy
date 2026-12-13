@@ -60,6 +60,7 @@ pub(crate) enum Value {
         constant: Option<Constant>,
     },
     Constant(Constant),
+    Manifest(std::sync::Arc<manifest::Kind>),
     Static {
         value: Constant,
         ty: Type,
@@ -281,6 +282,7 @@ pub(crate) struct Checker {
     pub(crate) documentation: Option<crate::documentation::Model>,
     pub(crate) imports: BTreeMap<usize, String>,
     pub(crate) file_docs: BTreeMap<usize, crate::documentation::Model>,
+    pub(crate) facades: BTreeMap<usize, Scope>,
     pub(crate) exports: BTreeMap<usize, exports::Module>,
     pub(crate) module: exports::Module,
 }
@@ -293,7 +295,13 @@ pub(crate) fn check_documented(
     block: &ast::Block,
     docs: Option<crate::documentation::Model>,
 ) -> std::result::Result<(hir::Program, Option<crate::documentation::Model>), Vec<Diagnostic>> {
-    check_imports(block, docs, BTreeMap::new(), BTreeMap::new())
+    check_imports(
+        block,
+        docs,
+        BTreeMap::new(),
+        BTreeMap::new(),
+        BTreeMap::new(),
+    )
 }
 
 pub(crate) fn check_imports(
@@ -301,11 +309,13 @@ pub(crate) fn check_imports(
     docs: Option<crate::documentation::Model>,
     imports: BTreeMap<usize, String>,
     file_docs: BTreeMap<usize, crate::documentation::Model>,
+    facades: BTreeMap<usize, Scope>,
 ) -> std::result::Result<(hir::Program, Option<crate::documentation::Model>), Vec<Diagnostic>> {
     let mut checker = Checker::new();
     checker.documentation = docs;
     checker.imports = imports;
     checker.file_docs = file_docs;
+    checker.facades = facades;
     match checker.block(block, None, None) {
         Ok(body) => {
             checker.check_purity().map_err(|error| vec![error])?;
@@ -509,6 +519,7 @@ impl Checker {
             query_budgets: Vec::new(),
             documentation: None,
             file_docs: BTreeMap::new(),
+            facades: BTreeMap::new(),
             imports: BTreeMap::new(),
             exports: BTreeMap::new(),
             module: exports::Module {

@@ -187,7 +187,14 @@ impl Graph {
             return crate::compile(&self.files[0].source);
         }
         let mut docs = BTreeMap::new();
+        let mut facades = BTreeMap::new();
         for file in &self.files {
+            if let Some(outer) = &file.facade {
+                facades.insert(
+                    file.parsed.block.span.start,
+                    crate::check::manifest::scope(outer),
+                );
+            }
             if !file.parsed.docs.is_empty() {
                 let model =
                     crate::documentation::Model::at(&file.source, &file.parsed, file.base, false)
@@ -222,7 +229,8 @@ impl Graph {
             stmts: statements,
             span: self.files[0].parsed.block.span,
         };
-        crate::check::check_imports(&block, None, imports, docs).map(|(program, _)| program)
+        crate::check::check_imports(&block, None, imports, docs, facades)
+            .map(|(program, _)| program)
     }
 }
 
