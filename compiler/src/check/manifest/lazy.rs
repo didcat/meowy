@@ -1,9 +1,5 @@
-use super::{
-    Checker, Constant, Evaluation, Expr, ExprKind, Kind, Node, Result, Span, Type, Value, invalid,
-    members,
-};
+use super::{Checker, Constant, Evaluation, Expr, Kind, Node, Result, Span, Type, Value, invalid};
 use crate::flow::FALSE;
-use std::sync::Arc;
 
 impl Evaluation {
     pub(super) fn boolean(
@@ -59,48 +55,18 @@ impl Checker {
         callee: &Expr,
         span: Span,
     ) -> Result<()> {
-        if let Some(kind) = self.manifest_target(callee)
-            && let Kind::Effect(name) = kind.as_ref()
-        {
-            return Err(invalid(
-                format!("{name} is forbidden in manifest evaluation"),
-                span,
-            ));
-        }
-        if matches!(self.hint_symbol(callee), Some(Value::Print | Value::Panic)) {
-            return Err(invalid(
-                "debug output is forbidden in manifest evaluation",
-                span,
-            ));
-        }
-        Ok(())
-    }
-
-    pub(self) fn manifest_target(&self, expr: &Expr) -> Option<Arc<Kind>> {
-        let number = self.numeric_expression(expr);
-        let expr = number.as_deref().unwrap_or(expr);
-        match &expr.kind {
-            ExprKind::Group(inner) => self.manifest_target(inner),
-            ExprKind::Import(name) => Some(Arc::new(Kind::Import(name.clone()))),
-            ExprKind::Name(name) => {
-                match self
-                    .scopes
-                    .iter()
-                    .rev()
-                    .find_map(|scope| scope.values.get(name))?
-                {
-                    Value::Manifest(kind) => Some(kind.clone()),
-                    _ => None,
-                }
-            }
-            ExprKind::Field { value, name } => match self.manifest_target(value)?.as_ref() {
-                Kind::Import(module) if members::effect(module, name) => {
-                    Some(Arc::new(Kind::Effect(format!("{module}.{name}"))))
-                }
-                Kind::Fields(fields) => Some(fields.get(name)?.kind.clone()),
-                _ => None,
+        let effect = match self.hint_symbol(callee) {
+            Some(Value::Print) => "debug.print".to_owned(),
+            Some(Value::Panic) => "debug.panic".to_owned(),
+            Some(Value::Manifest(kind)) => match kind.as_ref() {
+                Kind::Effect(name) => name.clone(),
+                _ => return Ok(()),
             },
-            _ => None,
-        }
+            _ => return Ok(()),
+        };
+        Err(invalid(
+            format!("{effect} is forbidden in manifest evaluation"),
+            span,
+        ))
     }
 }

@@ -387,23 +387,21 @@ Check signatures, lexical inputs, callee effects and body types before
 evaluation. Execute checked expressions under the enclosing manifest
 budget. No initializer or host operation may run. An invalid call must
 preserve the root lock. User helper calls currently stop at B001.
-The evaluator initializes its root budget in one place and restores
-lexical state after failed records. All 28 manifest tests, 19 native
-tests, Clippy and a debug build passed. Unused helper declarations
-still fail as unsupported manifest expressions. Distinct runtime,
-facade and required checking modes now apply the manifest effect
-guard to nested required helpers while allowing application functions
-to use runtime operations. All 54 targeted unit and 27 native tests,
-Clippy and a debug build passed, including the nested effect check.
+Manifest helper declarations reuse the ordinary signature and
+body checker with immutable lexical inputs. Aliases retain the
+checked function ID. Type construction and required effects share
+the manifest root. The facade checker isolates application functions.
+All 34 selected unit and 20 native tests, Clippy and a debug build
+passed, including unused invalid helpers and unchanged lock bytes.
 
 ## Next steps
 
-1. Reuse the function checker and purity graph for manifest helper
-   declarations. Verify typed parameters, lexical captures, aliases
-   and rejected effects before enabling execution.
-2. Interpret typed calls using explicit frames and the shared step,
-   call, slot, text and type limits. Test nested and recursive calls,
-   selected arms, local scratch, loops and checked failures.
+1. Execute direct scalar helpers and aliases in configuration
+   with checked parameters and explicit frames. Test caller and
+   declaration scope, argument order and failure after emission.
+2. Support nested and recursive calls, matchers, local scratch,
+   loops and aggregate returns. Test shared call, step, slot, text
+   and type limits, checked failures and diagnostic spans.
 3. Connect evaluated values to project configuration and exports.
    Verify lexical identity, source diagnostics and unchanged locks
    through the CLI and required source fixtures in both profiles.

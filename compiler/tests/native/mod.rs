@@ -71,6 +71,7 @@ pub(crate) mod list_contexts;
 pub(crate) mod lists;
 pub(crate) mod local_packages;
 pub(crate) mod lockfiles;
+pub(crate) mod manifest_helpers;
 pub(crate) mod manifest_values;
 pub(crate) mod mixed_headers;
 pub(crate) mod mixed_primary_inputs;

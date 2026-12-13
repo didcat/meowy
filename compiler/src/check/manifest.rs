@@ -1,5 +1,6 @@
 mod aggregate;
 mod custom;
+mod helpers;
 pub(crate) mod imports;
 mod lazy;
 mod members;
@@ -50,6 +51,7 @@ pub(crate) enum Kind {
     List(Vec<Node>),
     Import(String),
     Effect(String),
+    Helper(hir::FunctionId),
     Deferred,
     Facade(Arc<Fields>),
 }
@@ -91,6 +93,7 @@ pub(crate) fn invalid(message: impl Into<String>, span: Span) -> Diagnostic {
 pub(crate) fn evaluate(block: &Block) -> Result<(Fields, imports::Imports)> {
     let mut eval = Evaluation::new(block.span);
     let fields = eval.record(block)?;
+    eval.checker.check_purity()?;
     let mut imports = imports::Imports::default();
     for (name, value) in &fields {
         match name.as_str() {
@@ -197,6 +200,14 @@ impl Evaluation {
             {
                 return Err(invalid(format!("unknown manifest field {name:?}"), span));
             }
+            if !self.facade
+                && !emit
+                && let ExprKind::Function { params, body } = &expr.kind
+            {
+                let input = self.helper(name, annotation, params, body, span)?;
+                self.scopes.last_mut().unwrap().insert(name.clone(), input);
+                continue;
+            }
             let mut value = if let Some(ty) = annotation.filter(|_| !self.facade) {
                 let ty = self.scalar_type(ty)?;
                 self.typed(expr, &ty)?
@@ -218,8 +229,11 @@ impl Evaluation {
                 self.budget.charge_all(0, 0, 1)?;
                 fields.insert(name.clone(), value.clone());
             }
-            self.checker
-                .declare(name, Value::Manifest(value.kind.clone()), span)?;
+            let binding = match value.kind.as_ref() {
+                Kind::Helper(id) => self.helper_binding(*id),
+                _ => Value::Manifest(value.kind.clone()),
+            };
+            self.checker.declare(name, binding, span)?;
             self.scopes.last_mut().unwrap().insert(name.clone(), value);
         }
         Ok(fields)
@@ -340,21 +354,7 @@ impl Evaluation {
                 Kind::Scalar(value, None)
             }
             ExprKind::TypeValue(_) | ExprKind::Function { .. } if self.facade => Kind::Deferred,
-            ExprKind::Import(name)
-                if self.facade
-                    || matches!(
-                        name.as_str(),
-                        "debug"
-                            | "io"
-                            | "fs"
-                            | "env"
-                            | "process"
-                            | "net"
-                            | "tls"
-                            | "time"
-                            | "random"
-                    ) =>
-            {
+            ExprKind::Import(name) if self.facade || effect_module(name) => {
                 Kind::Import(name.clone())
             }
             ExprKind::Field { value, name } => {
@@ -387,7 +387,25 @@ pub(crate) fn scope(outer: &Fields) -> super::Scope {
     }
 }
 
-pub(super) fn symbol(kind: &Arc<Kind>, span: Span) -> Result<Value> {
+pub(super) fn effect_module(name: &str) -> bool {
+    matches!(
+        name,
+        "debug" | "io" | "fs" | "env" | "process" | "net" | "tls" | "time" | "random"
+    )
+}
+
+pub(super) fn effect_member(kind: &Kind, name: &str) -> Option<Value> {
+    if let Kind::Import(module) = kind
+        && members::effect(module, name)
+    {
+        return Some(Value::Manifest(Arc::new(Kind::Effect(format!(
+            "{module}.{name}"
+        )))));
+    }
+    None
+}
+
+pub(super) fn symbol(kind: &Arc<Kind>, span: Span, checking: bool) -> Result<Value> {
     match kind.as_ref() {
         Kind::Scalar(value, Some(ty)) => Ok(Value::Static {
             value: value.clone(),
@@ -411,11 +429,15 @@ pub(super) fn symbol(kind: &Arc<Kind>, span: Span) -> Result<Value> {
         }
         Kind::Scalar(value, None) => Ok(Value::Constant(value.clone())),
         Kind::Fields(_) | Kind::List(_) => Ok(Value::Manifest(kind.clone())),
+        Kind::Import(name) if checking && effect_module(name) && name != "debug" => {
+            Ok(Value::Manifest(kind.clone()))
+        }
         Kind::Import(name) => crate::foundation::Module::resolve(name)
             .map(Value::Module)
             .ok_or_else(|| Diagnostic::unsupported("manifest module identity", span)),
         Kind::Effect(name) if name == "debug.print" => Ok(Value::Print),
         Kind::Effect(name) if name == "debug.panic" => Ok(Value::Panic),
+        Kind::Effect(_) if checking => Ok(Value::Manifest(kind.clone())),
         _ => Err(Diagnostic::unsupported(
             "manifest identity in an export",
             span,

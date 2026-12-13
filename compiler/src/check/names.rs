@@ -47,7 +47,7 @@ impl Checker {
             .cloned()
             .ok_or_else(|| Self::error("E201", format!("unknown value `{name}`"), span))?;
         match &value {
-            Value::Manifest(kind) => super::manifest::symbol(kind, span),
+            Value::Manifest(kind) => super::manifest::symbol(kind, span, self.checking_manifest()),
             Value::Pending(id) if self.queries[*id].owner != self.owner => Err(Self::error(
                 "E223",
                 "proof descriptors cannot be captured by another function",
@@ -513,6 +513,14 @@ impl Checker {
                 if let Some(target) = self.imports.get(&expr.span.start).cloned() {
                     return self.import_module(&target, expr.span).map(Some);
                 }
+                if self.checking_manifest()
+                    && super::manifest::effect_module(name)
+                    && Module::resolve(name).is_none()
+                {
+                    return Ok(Some(Value::Manifest(std::sync::Arc::new(
+                        super::manifest::Kind::Import(name.clone()),
+                    ))));
+                }
                 let module = Module::resolve(name).ok_or_else(|| {
                     Diagnostic::unsupported(format!("module import `@\"{name}\"`"), expr.span)
                 })?;
@@ -552,7 +560,18 @@ impl Checker {
                     let input = fields.get(name).ok_or_else(|| {
                         Self::error("E201", format!("unknown record field `{name}`"), expr.span)
                     })?;
-                    return super::manifest::symbol(&input.kind, expr.span).map(Some);
+                    return super::manifest::symbol(
+                        &input.kind,
+                        expr.span,
+                        self.checking_manifest(),
+                    )
+                    .map(Some);
+                }
+                if self.checking_manifest()
+                    && let Some(Value::Manifest(kind)) = &symbol
+                    && let Some(effect) = super::manifest::effect_member(kind, name)
+                {
+                    return Ok(Some(effect));
                 }
                 if let Some(Value::Module(module)) = symbol {
                     let result = match (module, name.as_str()) {

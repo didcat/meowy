@@ -333,3 +333,54 @@ pub(super) fn required_contexts_check_nested_effects_without_restricting_runtime
     assert_eq!(error.code, "E505");
     assert!(error.message.contains("debug.print"));
 }
+
+#[test]
+pub(super) fn helper_declarations_use_lexical_inputs_and_validate_every_body() {
+    for source in [
+        "n<uint8>:3;f<uint8>:(x<uint8>){->x+n};copy:f;g:(){->copy(4)}",
+        "f<int32>:(n<int32>)'out{|n==0|{'out->0;'out.leave()};->f(n-1)}",
+        "base:1;f<int32>:(base<int32>){v:=base;v=v+1;->v}",
+        r#"clock:@"time";f<int32>:(clock<int32>){->clock+2}"#,
+    ] {
+        evaluate_source(source).unwrap_or_else(|err| panic!("{source}: {err:?}"));
+    }
+    for (source, code) in [
+        ("f<int32>:(){->missing};missing:5", "E201"),
+        ("f:(n<int32>,n<int32>){->n}", "E203"),
+        ("f<int32>:(){->true}", "E207"),
+        ("f<int32>:(v<int32>){->v};g:(){->f(false)}", "E212"),
+        (r#"f<null>:(){@"time".now()}"#, "E505"),
+        (r#"e:@"env";f<null>:(){op:e.snapshot;op(null)}"#, "E505"),
+        (r#"f<null>:(){d:@"debug";|false|d.print(7)}"#, "E505"),
+        (
+            r#"f<null>:(){p:@"process";args:p.arguments;args(null)}"#,
+            "E505",
+        ),
+    ] {
+        let error = evaluate_source(source).err().unwrap();
+        assert_eq!(error.code, code, "{source}: {error:?}");
+    }
+}
+
+#[test]
+pub(super) fn helper_signatures_charge_the_shared_type_budget() {
+    use crate::check::required::MAX_TYPES;
+
+    let block = crate::parser::parse("a<int32>:1;f<int32>:(x<int32>){->x+a}").unwrap();
+    for remaining in [2, 3] {
+        let mut eval = Evaluation::new(block.span);
+        eval.budget.types = MAX_TYPES - remaining;
+        let result = eval.record(&block);
+        assert_eq!(eval.checker.manifest_mode, Mode::Runtime);
+        assert!(eval.checker.type_work.is_none());
+        if remaining == 3 {
+            result.unwrap();
+            assert_eq!(eval.budget.types, MAX_TYPES);
+            assert_eq!(eval.checker.functions.len(), 1);
+        } else {
+            let err = result.err().unwrap();
+            assert_eq!((err.code, err.span), ("E220", block.span));
+            assert!(err.message.contains("type nodes"));
+        }
+    }
+}
