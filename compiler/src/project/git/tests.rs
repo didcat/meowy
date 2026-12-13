@@ -99,11 +99,13 @@ pub(super) fn missing_or_malformed_protocol_output_is_not_a_source_diagnostic() 
         "id tree\n",
         "id unknown 3\n",
     ] {
-        let code = object_size(header, "id", "tree").unwrap_err().code;
+        let code = object_header(header, "id", &["tree"]).unwrap_err().code;
         assert_eq!(code, "B002", "{header:?}");
     }
     assert_eq!(
-        object_size("id missing\n", "id", "tree").unwrap_err().code,
+        object_header("id missing\n", "id", &["tree"])
+            .unwrap_err()
+            .code,
         "E501"
     );
 }
@@ -230,5 +232,34 @@ pub(super) fn extraction_rechecks_even_an_internally_invalid_member() {
             files: [(path.to_owned(), file)].into(),
         };
         assert_eq!(input.stage().err().unwrap().code, "E501");
+    }
+}
+
+#[test]
+pub(super) fn peeling_requires_a_commit_and_checks_declared_target_types() {
+    let dir = repository_fixture();
+    let tree = put(&dir, "tree", b"");
+    let id = commit(&dir, &tree);
+    let tag = |target: &str, kind: &str| {
+        let text = format!("object {target}\ntype {kind}\ntag example\n\nmessage\n");
+        put(&dir, "tag", text.as_bytes())
+    };
+    let valid = tag(&id, "commit");
+    Objects::read(&dir.path, |git| {
+        assert_eq!(git.peel(id.clone())?, id);
+        assert_eq!(git.peel(valid.clone())?, id);
+        Ok(())
+    })
+    .unwrap();
+    for bad in [
+        tree.clone(),
+        tag(&tree, "tree"),
+        tag(&id, "tag"),
+        tag(&valid, "commit"),
+        tag("main", "commit"),
+        put(&dir, "tag", b"missing"),
+    ] {
+        let error = Objects::read(&dir.path, |git| git.peel(bad)).unwrap_err();
+        assert_eq!(error.code, "E501", "{}", error.message);
     }
 }

@@ -329,11 +329,17 @@ Commands validate all facades without starting modules or requiring
 an application entry. Under a project directory lock, they recheck
 input snapshots and prior lock bytes before replacing `mod.lock`.
 
-All 18 project and seven dependency command tests, Clippy and a
-debug build passed. Changed inputs, replaced locks, symlinks,
-competing writers and invalid commands preserve prior bytes. A
-no-op preserves the inode. A nested update reported both digests.
-Both update forms reject changed content at a retained revision.
+Changed inputs, replaced locks, symlinks, competing writers and
+invalid commands preserve prior bytes. A no-op preserves the inode.
+A nested update reported both digests. Both update forms reject
+changed content at a retained revision.
+
+Raw reads recompute Git IDs with the pinned SHA-1 crate. The lock
+still uses SHA-256. All eight command tests passed, including a first
+resolution that rejected substituted tags, commits, trees and blobs
+with E504, then accepted restored packed objects. All 19 project
+tests, five Git package execution tests, Clippy and a debug build
+passed, including malformed-tag checks.
 
 ## Bootstrap distribution
 

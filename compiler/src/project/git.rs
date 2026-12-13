@@ -8,6 +8,7 @@ use crate::check::Result;
 use crate::check::manifest::source;
 use crate::diagnostic::Diagnostic;
 use crate::driver::Scratch;
+use sha1::{Digest, Sha1};
 use std::env;
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -85,35 +86,29 @@ pub(super) fn selector(remote: &crate::check::manifest::imports::Remote) -> Resu
     if !repo.join("objects").is_dir() || repo.is_symlink() {
         return Err(missing());
     }
-    let lookup = |args: &[&str]| {
-        let result = command()?
-            .current_dir(&repo)
-            .arg("--git-dir=.")
-            .args(args)
-            .output()
-            .map_err(tool)?;
-        if result.status.code().is_none() {
-            return Err(tool("selector lookup terminated abnormally"));
-        }
-        let value = std::str::from_utf8(&result.stdout)
-            .map_err(|_| tool("invalid Git selector output"))?
-            .trim_end();
-        if !result.status.success() || !source::revision(value) {
-            return Err(missing());
-        }
-        Ok(value.to_owned())
-    };
-    let id = lookup(&["show-ref", "--verify", "--hash", "--", &name])?;
-    if remote.kind == "tag" {
-        lookup(&[
-            "rev-parse",
-            "--verify",
-            "--end-of-options",
-            &format!("{id}^{{commit}}"),
-        ])
-    } else {
-        Ok(id)
+    let result = command()?
+        .current_dir(&repo)
+        .arg("--git-dir=.")
+        .args(["show-ref", "--verify", "--hash", "--", &name])
+        .output()
+        .map_err(tool)?;
+    if result.status.code().is_none() {
+        return Err(tool("selector lookup terminated abnormally"));
     }
+    let id = std::str::from_utf8(&result.stdout)
+        .map_err(|_| tool("invalid Git selector output"))?
+        .trim_end();
+    if !result.status.success() || !source::revision(id) {
+        return Err(missing());
+    }
+    if remote.kind != "tag" {
+        return Ok(id.to_owned());
+    }
+    Objects::read(&repo, |git| git.peel(id.to_owned())).map_err(|mut error| {
+        error.span = remote.span;
+        error.message = format!("{} at {name}: {}", remote.fetch, error.message);
+        error
+    })
 }
 
 pub(super) fn manifest(revision: &Revision, span: Span) -> Result<super::Manifest> {
@@ -249,7 +244,52 @@ impl Objects {
         Ok(tree.into())
     }
 
-    pub(super) fn object(&mut self, id: &str, kind: &str) -> Result<Vec<u8>> {
+    pub(super) fn peel(&mut self, mut id: String) -> Result<String> {
+        let mut expected = None;
+        for _ in 0..crate::modules::MAX_DEPTH {
+            let (kind, data) = self.raw(&id, &["tag", "commit"])?;
+            if expected.is_some_and(|wanted| wanted != kind) {
+                return Err(unavailable("annotated tag target has the wrong type"));
+            }
+            if kind == "commit" {
+                return Ok(id);
+            }
+            let mut lines = data.split(|b| *b == b'\n');
+            let invalid = || unavailable("invalid annotated tag target");
+            let target = lines
+                .next()
+                .and_then(|line| line.strip_prefix(b"object "))
+                .and_then(|value| std::str::from_utf8(value).ok())
+                .filter(|value| source::revision(value))
+                .ok_or_else(invalid)?;
+            expected = Some(match lines.next() {
+                Some(b"type commit") => "commit",
+                Some(b"type tag") => "tag",
+                _ => return Err(invalid()),
+            });
+            if !lines
+                .next()
+                .is_some_and(|line| line.starts_with(b"tag ") && line.len() > 4)
+            {
+                return Err(invalid());
+            }
+            id = target.to_owned();
+        }
+        Err(Diagnostic::unsupported(
+            "Git tag depth limit",
+            Span::default(),
+        ))
+    }
+
+    pub(super) fn object(&mut self, id: &str, kind: &'static str) -> Result<Vec<u8>> {
+        self.raw(id, &[kind]).map(|(_, data)| data)
+    }
+
+    pub(super) fn raw(
+        &mut self,
+        id: &str,
+        kinds: &[&'static str],
+    ) -> Result<(&'static str, Vec<u8>)> {
         if !source::revision(id) {
             return Err(unavailable("expected an exact SHA-1 object ID"));
         }
@@ -260,7 +300,7 @@ impl Objects {
             .take(128)
             .read_line(&mut header)
             .map_err(tool)?;
-        let size = object_size(&header, id, kind)?;
+        let (kind, size) = object_header(&header, id, kinds)?;
         self.remaining = self
             .remaining
             .checked_sub(size)
@@ -272,11 +312,26 @@ impl Objects {
         if data.pop() != Some(b'\n') {
             return Err(tool("invalid Git object terminator"));
         }
-        Ok(data)
+        let mut hash = Sha1::new();
+        hash.update(format!("{kind} {size}\0"));
+        hash.update(&data);
+        let actual = format!("{:x}", hash.finalize());
+        if actual != id {
+            return Err(Diagnostic::new(
+                "E504",
+                format!("Git {kind} expected {id}, found {actual}"),
+                Span::default(),
+            ));
+        }
+        Ok((kind, data))
     }
 }
 
-pub(super) fn object_size(header: &str, id: &str, kind: &str) -> Result<usize> {
+pub(super) fn object_header(
+    header: &str,
+    id: &str,
+    kinds: &[&'static str],
+) -> Result<(&'static str, usize)> {
     if header == format!("{id} missing\n") {
         return Err(unavailable(&format!("missing Git object {id}")));
     }
@@ -288,14 +343,17 @@ pub(super) fn object_size(header: &str, id: &str, kind: &str) -> Result<usize> {
         .next()
         .filter(|kind| matches!(*kind, "commit" | "blob" | "tree" | "tag"))
         .ok_or_else(|| tool("invalid object type"))?;
-    if actual != kind {
-        return Err(unavailable(&format!("expected Git {kind} {id}")));
-    }
-    fields
+    let kind = kinds
+        .iter()
+        .copied()
+        .find(|kind| *kind == actual)
+        .ok_or_else(|| unavailable(&format!("expected Git {} {id}", kinds.join(" or "))))?;
+    let size = fields
         .next()
         .and_then(|v| v.parse::<usize>().ok())
         .filter(|_| fields.next().is_none())
-        .ok_or_else(|| tool("invalid object size"))
+        .ok_or_else(|| tool("invalid object size"))?;
+    Ok((kind, size))
 }
 
 #[cfg(test)]

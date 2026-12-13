@@ -327,3 +327,51 @@ pub(crate) fn updates_report_both_revisions_and_never_repin_changed_content() {
         rejected(&case, args, "E504");
     }
 }
+
+#[test]
+pub(crate) fn first_resolution_verifies_every_object_in_a_tagged_tree_before_writing() {
+    let case = Case::new("unresolved");
+    let repo = store(&case, SOURCE);
+    let manifest = format!("->import:{{->item:{{->fetch:\"{SOURCE}\";->tag:\"release\"}}}}");
+    fs::write(case.path.join("mod.mwy"), manifest).unwrap();
+
+    let chain = |body: &str| {
+        let package = package(&case, SOURCE, &[("mod.mwy", body)]);
+        let commit = package["revision"].as_str().unwrap().to_owned();
+        let tree = git(&repo, &["rev-parse", &format!("{commit}^{{tree}}")], b"");
+        let blob = git(&repo, &["hash-object", "--stdin"], body.as_bytes());
+        let tag = |kind: &str, id: &str| {
+            let text = format!(
+                "object {id}\ntype {kind}\ntag release\ntagger fixture <test@example.invalid> 1000000000 +0000\n\nrelease\n"
+            );
+            git(
+                &repo,
+                &["hash-object", "-w", "-t", "tag", "--stdin"],
+                text.as_bytes(),
+            )
+        };
+        let inner = tag("commit", &commit);
+        let outer = tag("tag", &inner);
+        [outer, inner, commit, tree, blob]
+    };
+    let correct = chain("->export:{->x:1}");
+    let other = chain("->export:{->x:2}");
+    select(&case, SOURCE, "tags/release", &correct[0]);
+    let object = |id: &str| repo.join("objects").join(&id[..2]).join(&id[2..]);
+    let saved = case.path.join("saved");
+    for (id, changed) in correct.iter().zip(&other) {
+        fs::rename(object(id), &saved).unwrap();
+        fs::hard_link(object(changed), object(id)).unwrap();
+        let error = rejected(&case, &["deps", "resolve"], "E504");
+        assert!(
+            error.contains(id) && error.contains(changed) && error.contains(SOURCE),
+            "{error}"
+        );
+        assert!(!case.path.join("mod.lock").exists());
+        fs::rename(&saved, object(id)).unwrap();
+    }
+    git(&repo, &["repack", "-a", "-d", "-q"], b"");
+    assert!(correct.iter().all(|id| !object(id).exists()));
+    let lock = resolve(&case);
+    assert_eq!(lock["packages"][0]["revision"], correct[2]);
+}
