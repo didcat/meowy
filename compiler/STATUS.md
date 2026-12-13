@@ -320,8 +320,11 @@ passed, including fixed-width overflow and shadowed numeric operands.
 The size result of a known list, borrowed list or string supplies
 usize to an adjacent literal on either side. All 34 selected native
 tests passed with Clippy and a debug build, including module functions
-named size and evaluation of the receiver exactly once. Floating
-manifest arithmetic still gets B001.
+named size and evaluation of the receiver exactly once. Manifest
+float operations round at the checked width. All 25 selected native
+tests, Clippy and a debug build passed. Both profiles preserved
+signed zero, infinity, unordered comparisons and the difference
+between float32 and float64 at the exact-integer boundary.
 
 Native tests cover project discovery, hard links, symlink confinement,
 facades, initialization and diagnostics. Four required source cases
@@ -393,10 +396,10 @@ remain open.
 
 ## Next steps
 
-1. Fold manifest float operations at their declared precision and
-   check rounding, signed zero, infinities and NaN in both profiles.
-2. Check skipped boolean operands without charging or evaluating
-   them. Include source cases in both profiles.
+1. Check skipped boolean operands without charging or evaluating
+   them. Retain static errors and forbidden effect diagnostics.
+2. Include source cases for checked arithmetic and lazy boolean
+   operands in both profiles.
 3. Exercise project fixtures in both profiles and run the full gate
    and bundle check before closing the slice.
 4. Check pure manifest helper calls under the compile-time budgets.

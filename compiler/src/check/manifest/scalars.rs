@@ -51,6 +51,7 @@ impl Evaluation {
         let value = self
             .checker
             .constant(&expr)
+            .or_else(|| float_result(&expr))
             .ok_or_else(|| Diagnostic::unsupported("manifest scalar evaluation", expr.span))?;
         Ok(Node::new(Kind::Scalar(value, Some(expr.ty)), expr.span))
     }
@@ -118,4 +119,36 @@ impl Evaluation {
         let result = self.checker.binary_values(op, first, second, span)?;
         self.fold(result)
     }
+}
+
+pub(super) fn float_result(expr: &hir::Expr) -> Option<Constant> {
+    let hir::ExprKind::Binary {
+        op, left, right, ..
+    } = &expr.kind
+    else {
+        return None;
+    };
+    let (hir::ExprKind::Float(a), hir::ExprKind::Float(b), Type::Float { bits }) =
+        (&left.kind, &right.kind, &left.ty)
+    else {
+        return None;
+    };
+    let (a, b) = (*a, *b);
+    Some(match (op.as_str(), bits) {
+        ("+", 32) => Constant::Float(f64::from(a as f32 + b as f32)),
+        ("-", 32) => Constant::Float(f64::from(a as f32 - b as f32)),
+        ("*", 32) => Constant::Float(f64::from(a as f32 * b as f32)),
+        ("/", 32) => Constant::Float(f64::from(a as f32 / b as f32)),
+        ("+", 64) => Constant::Float(a + b),
+        ("-", 64) => Constant::Float(a - b),
+        ("*", 64) => Constant::Float(a * b),
+        ("/", 64) => Constant::Float(a / b),
+        ("==", _) => Constant::Bool(a == b),
+        ("!=", _) => Constant::Bool(a != b),
+        ("<", _) => Constant::Bool(a < b),
+        ("<=", _) => Constant::Bool(a <= b),
+        (">", _) => Constant::Bool(a > b),
+        (">=", _) => Constant::Bool(a >= b),
+        _ => return None,
+    })
 }

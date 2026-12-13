@@ -248,3 +248,41 @@ pub(crate) fn inferred_size_operands_in_manifest_records_keep_their_width() {
         assert_eq!(ran.stdout, b"3\n12\n");
     }
 }
+
+#[test]
+pub(crate) fn floating_expressions_round_each_step_and_retain_unordered_comparisons() {
+    let tree = case(
+        r#"m:@"lib";d:@"debug";a<float32>:m.single;b<float64>:m.double
+            d.print(a);d.print(b);d.print(m.equal);d.print(m.unequal)
+            d.print(m.less);d.print(m.negative);d.print(m.same);d.print(m.infinite)
+            d.print(m.nan!=m.nan);d.print(1.0/m.signed<0.0)"#,
+        &[
+            ("mod.mwy", ROOT),
+            (
+                "lib/mod.mwy",
+                r#"
+                small<float32>:16777216.0;big<float64>:16777216.0
+                single:(small+1.0)-small;double:(1.0+big)-big
+                nan<float32>:0.0/0.0;inf<float32>:3.4028235e38*2.0;zero<float64>:-0.0
+                equal:nan==nan;unequal:nan!=nan;less:nan<1.0
+                negative:1.0/zero<0.0;normal:zero==0.0;infinite:inf>3.4028235e38
+                ->export:{
+                    ->single:single;->double:double;->equal:equal;->unequal:unequal
+                    ->less:less;->negative:negative;->same:normal;->infinite:infinite
+                    ->nan:nan;->signed:zero
+                }"#,
+            ),
+        ],
+    );
+    for profile in ["debug", "release"] {
+        let ran = command(&tree.path, &["run", "--profile", profile]);
+        assert!(ran.status.success(), "{ran:?}");
+        assert_eq!(
+            ran.stdout,
+            b"0\n1\nfalse\ntrue\nfalse\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+        );
+    }
+    let manifest = tree.path.join("lib/mod.mwy");
+    fs::write(&manifest, "a<float32>:1.5;b<float64>:1.5;c:a+b;->export:{}").unwrap();
+    rejects(&tree.path, &["check"], "E213", &manifest);
+}
