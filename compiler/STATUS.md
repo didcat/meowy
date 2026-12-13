@@ -345,7 +345,9 @@ The module, package and artifact records include native tests for
 the offline graph and lock writer. Static checks passed for all 37
 reference records and 652 fixtures. The source catalog cannot stage
 a Git store or lock alongside a project. Those cases run through
-the native CLI suite and bundle checker.
+the native CLI suite and bundle checker. The documented cache
+setup selected the declared branch from a fresh local bare clone.
+Both update forms retained the lock and the test program printed 73.
 
 ## Bootstrap distribution
 
@@ -372,8 +374,10 @@ remain open.
 
 ## Next steps
 
-1. Document offline store setup in `docs/MODULES.md` and run
-   the full repository gate. HTTPS transport remains open.
+1. Confirm the offline dependency milestone with `make test`
+   across all groups. Check pinned gaps against the recorded blockers.
+2. Continue with manifest evaluation and HTTPS transport after
+   the offline handoff.
 
 ## Validation
 

@@ -308,10 +308,10 @@ names use E508.
 Manifest evaluation supports immutable scalar, record and list inputs.
 The compiler validates build, test, editor and gatostyle settings. Tool
 configuration validation alone does not implement the corresponding tools.
-Unproven calls, outer captures in facades, selected Git content, executor
-setup, explicit optimization and link policies and nonempty native inputs
-in selected packages still report B001. Missing remote selections use E503.
-Ordinary commands never write a lock.
+Unproven calls, outer captures in facades, executor setup, explicit
+optimization and link policies and nonempty native inputs in selected
+packages still report B001. Missing remote selections use E503.
+[Offline dependencies](#offline-dependencies) use the root lock.
 
 ## Path packages
 
@@ -354,3 +354,67 @@ even with the same release label. A lock mismatch is E507.
 The compiler rechecks local source, manifest and lock snapshots before
 checking the application. Only declared imports enter the execution
 graph. An unused lock entry cannot introduce a module.
+
+## Offline dependencies
+
+Run dependency commands in the project directory or a subdirectory.
+The nearest `mod.mwy` supplies the imports. No application entry is
+required. The bootstrap reads a local Git store even when `--offline`
+is omitted. HTTPS retrieval is still pending.
+
+### Prepare the store
+
+Each [canonical source URL](../../docs/reference/packages-and-builds.md#sources-revisions-and-identities)
+maps to a self-contained bare SHA-1 repository under
+`$XDG_CACHE_HOME/meowy/git`. If the cache root is unset or relative,
+the compiler uses `$HOME/.cache`. The directory name is the lowercase
+hexadecimal SHA-256 of the URL bytes without a trailing newline.
+
+For example, given a trusted local copy of the geometry repository,
+populate an empty cache entry from its branches and tags.
+
+```sh
+url=https://example.com/geometry.git
+key=$(printf %s "$url" | sha256sum | cut -d ' ' -f 1)
+case ${XDG_CACHE_HOME:-} in
+    /*) store=$XDG_CACHE_HOME/meowy/git ;;
+    *)  store=$HOME/.cache/meowy/git ;;
+esac
+mkdir -p "$store"
+git clone --bare --no-local ./geometry "$store/$key"
+```
+
+Use absolute cache paths. Keep the exact commit, its complete tree
+and any required `refs/heads/NAME` or `refs/tags/NAME` available.
+The compiler peels annotated tags to a commit. The object store
+cannot depend on alternates or a lazy fetch.
+
+### Select revisions
+
+```sh
+meowy deps resolve --offline
+meowy deps update geometry --offline
+meowy deps update --offline
+meowy check --offline
+```
+
+- `resolve` keeps matching pins, fills missing requests and removes
+  unreachable ones. Changing a selector requires an explicit update.
+- `update geometry` selects that root remote dependency again and
+  updates requests reached only through it. Shared requests stay pinned.
+- `update` selects all remote requests, including those declared by
+  local path packages. Only this form can adopt a new distribution.
+- `check`, `build` and `run` read the root lock without rewriting it.
+
+The compiler checks Git object IDs and the [whole-tree digest](../../docs/reference/packages-and-builds.md#content-verification),
+including tracked files that the application never imports. Missing
+objects or selector metadata produce E501. An identity or digest
+mismatch produces E504. Dependency commands check the manifests and
+public facades without running initializers. They report selection
+changes and replace `mod.lock` atomically after rechecking the inputs.
+
+The bootstrap limits each Git reader to 256 MiB of raw object data,
+a tag chain to 32 objects including the commit, and a tree to 65,536
+entries and 16 MiB of combined path bytes. Exceeding a limit reports
+B001. Schema 1 requires remote request aliases to match
+`[A-Za-z_][A-Za-z0-9_]*`. Digit-leading local names remain available.

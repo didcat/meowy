@@ -840,6 +840,12 @@ to assemble and verify a local compiler with its tool libraries, runtime
 and host target inputs. See [lock and distribution identity](docs/MODULES.md#lock-and-distribution-identity)
 for the effect on locked builds.
 
+[Offline dependencies](docs/MODULES.md#offline-dependencies) use a
+prepopulated bare Git store. `meowy deps resolve --offline` fills missing
+requests. Use `meowy deps update geometry --offline` to update one root
+remote alias or omit the alias to update all requests. The development
+compiler uses `/usr/bin/git`. The bundle includes its own Git executable.
+
 ## CLI behavior
 
 `meowy help` lists the implemented commands and options. For `check`, `build`
