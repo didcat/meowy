@@ -1,7 +1,6 @@
 use super::{
     Checker, Constant, Diagnostic, Evaluation, Expr, ExprKind, Kind, Node, Result, Span, Type, hir,
 };
-use crate::ast::{TypeExpr, TypeKind};
 
 impl Node {
     pub(super) fn scalar(&self) -> Result<hir::Expr> {
@@ -30,26 +29,6 @@ impl Node {
 }
 
 impl Evaluation {
-    pub(super) fn annotation(&mut self, ty: &TypeExpr) -> Result<Type> {
-        if !matches!(ty.kind, TypeKind::Name(_) | TypeKind::List { .. }) {
-            return Err(Diagnostic::unsupported(
-                "composite manifest annotation",
-                ty.span,
-            ));
-        }
-        self.checking(|checker| checker.source_type(ty, true))
-    }
-
-    pub(super) fn typed(&mut self, expr: &Expr, ty: &Type) -> Result<Node> {
-        let node = self.operand(expr, true, Some(ty))?;
-        if matches!(ty, Type::List { .. }) {
-            node.check_type(ty)?;
-            return Ok(node);
-        }
-        let checked = Checker::expected_value(node.scalar()?, ty, expr.span)?;
-        self.fold(checked)
-    }
-
     pub(super) fn fold(&self, expr: hir::Expr) -> Result<Node> {
         let value = self
             .checker

@@ -425,7 +425,9 @@ All 36 manifest and 28 native tests, Clippy and a debug build
 passed. An eight-slot list of two strings charged two elements
 and six UTF-8 bytes per materialization. Ordinary function probes
 confirm E204 for missing record fields, E212 for extra fields or
-wrong types and E216 for literal overflow.
+wrong types and E216 for literal overflow. Input shape checking
+and typed annotations in `manifest/inputs.rs` passed all 36
+manifest and 18 focused native tests, Clippy and a debug build.
 Manifest helper declarations reuse the ordinary signature and
 body checker with immutable lexical inputs. Aliases retain the
 checked function ID. Type construction and required effects share
