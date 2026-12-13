@@ -345,11 +345,14 @@ passed, including malformed-tag checks.
 
 [Offline assembly](../tools/README.md#offline-bootstrap-bundle) uses a
 Rust xtask and remapped build paths. Clean builds in two source trees
-matched all 1,966 inventory entries, modes and descriptor bytes.
-`make check-bundle` independently verifies the schema, payloads and
-library resolution, runs the locked geometry project after relocation
-in both profiles and tests E507 for a changed startup object. The
-development identity includes the executable, embedded runtime,
+matched all 1,975 inventory entries, file modes and descriptor bytes.
+`make check-bundle` passed schema, payload and library checks. With
+empty PATH after relocation, the bundled tools generated the expected
+lock, handled named and full updates, preserved pins without branch
+metadata and ran local and Git packages in both profiles. Missing
+branch metadata blocked an update with E501. Changing a startup
+object blocked execution with E507. The four verifier tests passed.
+The development identity includes the executable, embedded runtime,
 host tools, shared libraries and target link inputs. The CLI reports
 the real compiler versions. The verifier passed a Python 3.10 grammar
 check but that interpreter is unavailable on this host.
@@ -363,10 +366,10 @@ remain open.
 
 ## Next steps
 
-1. Verify dependency commands in the relocated bundle with empty
-   PATH and compare the generated lock to an independent record.
-2. Map package and artifact evidence, document the store and rerun
-   both gates. HTTPS transport remains open.
+1. Map offline Git execution and lock writing to the package,
+   module and artifact records. Recheck the coverage inventory.
+2. Document offline store setup in `docs/MODULES.md` and run
+   the full repository gate. HTTPS transport remains open.
 
 ## Validation
 

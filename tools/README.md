@@ -90,17 +90,19 @@ The current bootstrap builder uses Arch Linux x86-64, the
 `ldd`, `pacman` and the installed GNU, Linux and Clang development files.
 Cargo needs a populated cache for the locked target dependencies.
 The Rust [xtask](../compiler/xtask/main.rs) copies the compiler, Clang,
-LLD, non-platform shared libraries, runtime archive, headers and target
+LLD, Git, non-platform shared libraries, runtime archive, headers and target
 link inputs. It stages schemas, tool versions, crate versions and notices
 under `share/meowy`. Application linking invokes the bundled LLD with
 explicit file paths. The available foundational operations are compiled
 into the bootstrap.
 
 `make check-bundle` builds the bundle and verifies its schema, sorted
-inventory, byte sizes and hashes. It checks library resolution after
-relocation and checks and runs a locked geometry project in both profiles
-with an empty tool search path. It changes a startup object only in the
-temporary copy and requires E507 before execution. This check runs the
+inventory, byte sizes and hashes. With an empty tool search path after
+relocation, it verifies library resolution and runs local and locked
+Git projects in both profiles. It compares the generated lock against
+an independent calculation and tests [offline updates](../docs/cli/README.md#profiles-targets-and-dependencies)
+with and without branch metadata. It changes a startup object only in
+the temporary copy and requires E507 before execution. The check runs
 locally built tools. A digest alone cannot establish trust in an unknown
 executable.
 

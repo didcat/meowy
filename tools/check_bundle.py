@@ -133,15 +133,42 @@ def git_project(root, work, identity):
                "selector": {"kind": "hash", "value": revision}}
     lock = {"schema": "meowy.lock", "version": 1, "distribution": identity,
             "packages": [package], "requests": [request]}
-    (app / "mod.lock").write_text(json.dumps(lock) + "\n")
+    tool = root / "bin/meowy"
+    path = app / "mod.lock"
     (app / "mod.mwy").write_text(
         f'-> import : {{ -> geometry : {{ -> fetch : "{url}"; -> hash : "{revision}" }} }}\n'
         '-> build : { -> entry : "main.mwy" }\n')
     (app / "main.mwy").write_text('g : @"geometry"\n@"debug".print(g.count)\n')
+
+    def verify(*args):
+        output = run(tool, app, "deps", *args, "--offline").stdout
+        if json.loads(path.read_bytes(), object_pairs_hook=record) != lock:
+            raise ValueError(f"unexpected lock after deps {args}")
+        return output
+
+    output = verify("resolve")
+    if revision.encode() not in output or package["digest"].encode() not in output:
+        raise ValueError("first resolution omitted the selected revision or digest")
     for profile in ["debug", "release"]:
-        result = run(root / "bin/meowy", app, "run", "--offline", "--profile", profile)
+        result = run(tool, app, "run", "--offline", "--profile", profile)
         if result.stdout != b"17\n":
             raise ValueError("bundled Git object lookup failed")
+
+    manifest = app / "mod.mwy"
+    manifest.write_text(manifest.read_text().replace(f'hash : "{revision}"', 'ref : "main"'))
+    git("update-ref", "refs/heads/main", revision)
+    request["selector"] = {"kind": "ref", "value": "refs/heads/main"}
+    verify("update", "geometry")
+    before = path.read_bytes()
+    (repo / "refs/heads/main").rename(work / "saved ref")
+    verify("resolve")
+    failed = run(tool, app, "deps", "update", "--offline", "--json", status=1)
+    if failed.stdout or json.loads(failed.stderr)["code"] != "E501" or path.read_bytes() != before:
+        raise ValueError("missing branch metadata did not preserve the prior lock")
+    git("update-ref", "refs/heads/main", revision)
+    verify("update")
+    if path.read_bytes() != before:
+        raise ValueError("unchanged selection changed the lock")
 
 
 def relocate(source, identity):
@@ -188,7 +215,7 @@ def main():
     identity = validate(root)
     relocate(root, identity)
     print(f"Verified {identity['version']} {identity['digest']}")
-    print("Passed local relocation, locked debug/release runs and damaged-input rejection.")
+    print("Passed relocation, offline resolution and updates, locked debug/release runs and damaged-input rejection.")
 
 
 if __name__ == "__main__":
