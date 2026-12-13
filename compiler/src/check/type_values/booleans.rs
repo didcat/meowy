@@ -70,7 +70,14 @@ impl Checker {
                     if literal.is_none() {
                         self.charge_ancestors(expr)?;
                     }
-                    if let Some(Value::Constant(Constant::Bool(value))) = self.hint_symbol(expr) {
+                    if let Some(
+                        Value::Constant(Constant::Bool(value))
+                        | Value::Static {
+                            value: Constant::Bool(value),
+                            ty: Type::Bool,
+                        },
+                    ) = self.hint_symbol(expr)
+                    {
                         Some(Input {
                             derived: false,
                             value: Some(value),

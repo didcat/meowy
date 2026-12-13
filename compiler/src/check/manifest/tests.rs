@@ -224,3 +224,35 @@ pub(super) fn size_reads_the_receiver_once_without_materializing_a_second_copy()
     };
     assert_eq!(ty, &Checker::primitive("usize").unwrap());
 }
+
+#[test]
+pub(super) fn scalar_annotations_check_the_original_expression_and_charge_type_nodes() {
+    for (src, code, site) in [
+        ("n<int8>:-(128)", "E216", "128"),
+        ("n<int8>:128", "E216", "128"),
+        ("n<uint8>:-1", "E222", "-1"),
+        ("n<int8>:-128;x:-n", "E107", "-n"),
+        ("n:1;copy<uint8>:n", "E207", "n"),
+        ("n<boolean>:1", "E207", "1"),
+        ("n<float32>:1e52", "E216", "1e52"),
+        ("n<Other>:1", "E202", "<Other>"),
+        ("->export<int32>:1", "E505", "->export<int32>:1"),
+    ] {
+        let err = evaluate_source(src).err().unwrap();
+        assert_eq!(err.code, code, "{src}: {err:?}");
+        assert_eq!(&src[err.span.start..err.span.end], site, "{src}");
+    }
+
+    let block = crate::parser::parse("x<int8>:-128;copy<int8>:x").unwrap();
+    let mut eval = Evaluation {
+        checker: Checker::new(),
+        scopes: Vec::new(),
+        facade: false,
+        budget: Budget {
+            root: block.span,
+            ..Budget::default()
+        },
+    };
+    eval.record(&block).unwrap();
+    assert_eq!((eval.budget.steps, eval.budget.types), (7, 2));
+}

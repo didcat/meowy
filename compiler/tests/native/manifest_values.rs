@@ -170,3 +170,37 @@ pub(crate) fn sizes_keep_the_target_usize_width_in_project_settings_and_exports(
         rejects(&tree.path, &["deps", "resolve"], code, &manifest);
     }
 }
+
+#[test]
+pub(crate) fn scalar_annotations_retain_widths_in_exports_functions_and_required_guards() {
+    let tree = case(
+        r#"m:@"lib";d:@"debug";low<int8>:m.low;high<uint64>:m.high
+           single<float32>:m.single;row<m.Row>:[7,9]
+           d.print(low);d.print(high);d.print(single);d.print(m.label);d.print(m.on)
+           d.print(m.read());d.print(row[2]);d.print(m.direct)"#,
+        &[
+            ("mod.mwy", ROOT),
+            (
+                "lib/mod.mwy",
+                r#"min<int8>:-128;max<uint64>:18446744073709551615
+                single<float32>:1.25;tag<string>:"hello";opts:{->on<boolean>:true;->width<uint8>:2}
+                ->export:{
+                    ->low:min;->high:max;->single:single;->label:tag;->on:opts.on
+                    ->direct<int64>:-9223372036854775808
+                    ->read<int8>:(){->min}
+                    -><Row>:{|opts.on|-><int32[opts.width]>}
+                }"#,
+            ),
+        ],
+    );
+    for profile in ["debug", "release"] {
+        let ran = command(&tree.path, &["run", "--profile", profile]);
+        assert!(ran.status.success(), "{ran:?}");
+        assert_eq!(
+            ran.stdout,
+            b"-128\n18446744073709551615\n1.25\nhello\ntrue\n-128\n9\n-9223372036854775808\n"
+        );
+    }
+    fs::write(&tree.source, r#"m:@"lib";x<int32>:m.low"#).unwrap();
+    rejects(&tree.path, &["check"], "E207", &tree.source);
+}

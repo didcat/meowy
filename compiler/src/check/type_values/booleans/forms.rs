@@ -42,13 +42,11 @@ impl Checker {
                         expr.span,
                     )
                 }),
-            ExprKind::Field { .. } => {
-                if let Some(Value::Constant(value)) = self.hint_symbol(expr) {
-                    Ok(Self::constant_expr(value, expr.span).ty)
-                } else {
-                    self.required_path(expr).map(|(_, ty, _)| ty)
-                }
-            }
+            ExprKind::Field { .. } => match self.hint_symbol(expr) {
+                Some(Value::Static { ty, .. }) => Ok(ty),
+                Some(Value::Constant(value)) => Ok(Self::constant_expr(value, expr.span).ty),
+                _ => self.required_path(expr).map(|(_, ty, _)| ty),
+            },
             ExprKind::Block(block) => {
                 self.required_block_form(block, "boolean operand", depth, count)?;
                 Ok(Type::Bool)

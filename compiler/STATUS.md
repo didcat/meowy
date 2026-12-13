@@ -302,7 +302,13 @@ List and UTF-8 string sizes keep usize across the facade and
 evaluate the receiver once. All 24 manifest tests, 30 native tests,
 Clippy and a debug build passed. Both profiles reported exact byte
 and element counts. A record field named size still follows its own
-binding, including forbidden effects.
+binding, including forbidden effects. Scalar annotations now use
+the ordinary type resolver, contextual numeric conversion and
+checked negation. Typed boolean fields supply required guards.
+All 50 selected unit and 21 native tests, Clippy and a debug build
+passed, including grouped overflow, negating an existing minimum and
+direct int64 minimum exports. A project probe printed the expected
+six values and rejected a private member with E201.
 
 Native tests cover project discovery, hard links, symlink confinement,
 facades, initialization and diagnostics. Four required source cases
@@ -374,12 +380,12 @@ remain open.
 
 ## Next steps
 
-1. Check scalar annotations in `manifest.rs` using the ordinary
-   literal and type rules. Test widths, overflow and export identity.
+1. Add the package scope and privacy probes to the source catalog
+   and link the new CLI evidence to its reference.
 2. Reuse checked scalar operators in manifest expressions and keep
    short-circuit evaluation and effect checks separate.
-3. Add project fixtures and map the evidence. Run both profiles, the
-   full gate and the bundle check before closing the slice.
+3. Exercise project fixtures in both profiles and run the full gate
+   and bundle check before closing the slice.
 4. Check pure manifest helper calls under the compile-time budgets.
    Test rejected effects and unchanged locks on failure.
 5. Add HTTPS retrieval to the verified store. Confirm that locked

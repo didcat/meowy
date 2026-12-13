@@ -4,6 +4,7 @@ pub(crate) mod imports;
 mod members;
 mod policy;
 mod rules;
+mod scalars;
 pub(crate) mod source;
 mod style;
 mod tools;
@@ -83,7 +84,11 @@ pub(crate) fn evaluate(block: &Block) -> Result<(Fields, imports::Imports)> {
     let mut imports = imports::Imports::default();
     for (name, value) in &fields {
         match name.as_str() {
-            "export" => {}
+            "export" => {
+                if !matches!(value.kind.as_ref(), Kind::Facade(_)) {
+                    return Err(invalid("expected an export facade", value.span));
+                }
+            }
             "build" => policy::build(value.fields(name)?)?,
             "test" | "lsp" => tools::validate(name, value)?,
             "gatostyle" => style::validate(value.fields(name)?, None)?,
@@ -109,20 +114,20 @@ impl Evaluation {
         for stmt in &block.stmts {
             self.budget.charge(1, 0)?;
             let span = stmt.span;
-            let (name, expr, emit) = match &stmt.kind {
+            let (name, expr, annotation, emit) = match &stmt.kind {
                 StmtKind::Bind {
                     name,
                     ty,
                     mutable: false,
                     value,
-                } if self.facade || ty.is_none() => (name, value, false),
+                } => (name, value, ty.as_ref(), false),
                 StmtKind::Emit {
                     name: Some(name),
                     ty,
                     label: None,
                     mutable: false,
                     value,
-                } if self.facade || ty.is_none() => (name, value, true),
+                } => (name, value, ty.as_ref(), true),
                 StmtKind::TypeAlias { .. } if self.facade => continue,
                 StmtKind::Emit {
                     name: None,
@@ -159,7 +164,10 @@ impl Evaluation {
             {
                 return Err(invalid(format!("unknown manifest field {name:?}"), span));
             }
-            let mut value = if root && emit && name == "export" {
+            let mut value = if let Some(ty) = annotation.filter(|_| !self.facade) {
+                let ty = self.scalar_type(ty)?;
+                self.typed(expr, &ty)?
+            } else if root && emit && name == "export" {
                 self.facade = true;
                 let value = self.value(expr, true)?;
                 self.facade = false;
@@ -188,8 +196,17 @@ impl Evaluation {
     }
 
     pub(super) fn value(&mut self, expr: &Expr, own: bool) -> Result<Node> {
+        self.operand(expr, own, None)
+    }
+
+    pub(super) fn operand(
+        &mut self,
+        expr: &Expr,
+        own: bool,
+        expected: Option<&Type>,
+    ) -> Result<Node> {
         if let ExprKind::Group(value) = &expr.kind {
-            return self.value(value, own);
+            return self.operand(value, own, expected);
         }
         let number = Checker::numeric_lookup(expr, |name| self.lookup(name).is_some());
         let expr = number.as_deref().unwrap_or(expr);
@@ -236,20 +253,14 @@ impl Evaluation {
                 Kind::Scalar(Constant::String(text.clone()), None)
             }
             ExprKind::Float(text) => {
-                let value = Checker::floating(text, None, span)?;
-                let hir::ExprKind::Float(n) = value.kind else {
-                    unreachable!()
-                };
-                Kind::Scalar(Constant::Float(n), None)
+                let value = Checker::floating(text, expected, span)?;
+                return self.fold(value);
             }
             ExprKind::Unary { op, value } if op == "-" => {
-                match self.value(value, false)?.kind.as_ref() {
-                    Kind::Scalar(Constant::Int(n), None) => Kind::Scalar(Constant::Int(-n), None),
-                    Kind::Scalar(Constant::Float(n), None) => {
-                        Kind::Scalar(Constant::Float(-n), None)
-                    }
-                    _ => return Err(invalid("expected a number for negation", span)),
-                }
+                return self.negate(value, expected, span);
+            }
+            ExprKind::Int(text) if expected.is_some() => {
+                return self.fold(self.checker.integer(text, false, expected, span)?);
             }
             ExprKind::Int(text) => {
                 let ty = Type::Int {
