@@ -341,6 +341,12 @@ with E504, then accepted restored packed objects. All 19 project
 tests, five Git package execution tests, Clippy and a debug build
 passed, including malformed-tag checks.
 
+The module, package and artifact records include native tests for
+the offline graph and lock writer. Static checks passed for all 37
+reference records and 652 fixtures. The source catalog cannot stage
+a Git store or lock alongside a project. Those cases run through
+the native CLI suite and bundle checker.
+
 ## Bootstrap distribution
 
 [Offline assembly](../tools/README.md#offline-bootstrap-bundle) uses a
@@ -366,9 +372,7 @@ remain open.
 
 ## Next steps
 
-1. Map offline Git execution and lock writing to the package,
-   module and artifact records. Recheck the coverage inventory.
-2. Document offline store setup in `docs/MODULES.md` and run
+1. Document offline store setup in `docs/MODULES.md` and run
    the full repository gate. HTTPS transport remains open.
 
 ## Validation
