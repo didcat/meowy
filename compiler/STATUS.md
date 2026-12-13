@@ -324,8 +324,8 @@ A diamond shares initialization. Two separate packages referencing the
 same external source each get their own instance. The application
 supplies build policy. Dependency locks are ignored. Selected native
 artifacts remain gated. The runner uses offline project mode only for
-an adjacent manifest declared in the fixture. Thirteen project cases
-cover accepted execution and invalid imports and settings.
+an adjacent manifest declared in the fixture. Project cases cover
+accepted execution and invalid imports and settings.
 
 Exact-byte source, manifest and lock snapshots share the protected
 input list. Schema 1 locks reject duplicate keys and invalid encoding,
@@ -359,8 +359,8 @@ requests. A full update produced `2, 2, 2`.
 ## Bootstrap distribution
 
 [Offline assembly](../tools/README.md#offline-bootstrap-bundle) uses a
-Rust xtask and remapped build paths. Clean builds in two source trees
-matched all 1,975 inventory entries, file modes and descriptor bytes.
+Rust xtask and remapped build paths. Earlier clean builds in two
+source trees matched all 1,975 entries, file modes and descriptor bytes.
 `make check-bundle` passed schema, payload and library checks. With
 empty PATH after relocation, the bundled tools generated the expected
 lock, handled named and full updates, preserved pins without branch
@@ -382,7 +382,7 @@ remain open.
 
 ## Manifest helpers
 
-Checked manifest helpers can compute project settings, dependency paths
+[Checked helpers](docs/MODULES.md#manifest-helpers) can compute settings, dependency paths
 and exported constants. Private helpers use the existing type checker,
 lexical bindings, effect graph and compile-time budgets. The evaluator
 uses explicit frames for calls, blocks and named transfers. It supports
@@ -396,30 +396,30 @@ collects remaining helpers and transitive callees. The checker binds
 their declarations and aliases in lexical order for runtime calls,
 including skipped operands. Purely static calls emit no helper code.
 
-All 61 focused unit and 37 native tests passed with Clippy and a debug
-build. Tests cover separate packages, declaration order, shadowing,
-privacy, diagnostics and preservation of locks on failure. Manual runs
-also exercised recursion and function re-exports. The project fixture
-printed 55, 9, 10 and 11 and rejected private access with E201 in
-both profiles. Unbounded recursion gave E220 and an unused helper
-reading the clock gave E505. The 661-case inventory and local link
-checks passed.
+Native tests cover separate packages, declaration order, shadowing,
+privacy, diagnostics and preservation of locks on failure. All four
+required helper cases passed in both profiles with the development
+and bundled compilers. The program printed 55, 9, 10 and 11. Private
+access gave E201, unbounded recursion E220 and a clock read in an
+unused helper E505. The documentation example produced 10 and 11.
 
 ## Next steps
 
-1. Document the supported forms in `docs/MODULES.md`. Verify both
-   profiles with the repository gate and the relocated bundle.
-2. HTTPS retrieval in `src/project/git.rs` remains open. Preserve
-   offline behavior and verify selected revisions before lock changes.
+1. Add HTTPS retrieval for missing Git content in `src/project/git.rs`.
+   Keep offline reads transport-free and preserve existing lock pins.
+   Test cached and missing revisions and unchanged locks on failure.
+2. Check the retrieved tree with the existing Git object and digest
+   checks before use. Verify resolution and both update modes with the
+   repository gate and relocated bootstrap bundle.
 
 ## Validation
 
 `make check-bundle` and all 14 groups of
-`make test LOG_DIR=build/verification-manifest-inputs` passed on
-LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1. The gate passed 4,267
-library tests, four xtask tests, 1,002 native tests and 93 Python tests.
-The catalog validates 657 fixtures and 37 reference records. In debug
-and release, 645 required cases passed with zero failures. All 12
+`make test LOG_DIR=build/verification-manifest-helpers` passed on
+LLVM/Clang/LLD/ar 23.1.7 and Rust 1.100.1. The gate passed 4,278
+library tests, four xtask tests, 1,013 native tests and 93 Python tests.
+The catalog validates 661 fixtures and 37 reference records. In debug
+and release, 649 required cases passed with zero failures. All 12
 unsupported cases matched their pinned B001 messages, including both
 integer guard proof queries.
 
@@ -428,9 +428,9 @@ unary scalar analysis, binary bitwise analysis, direct and projected checked
 integer arithmetic, inline primary width inference, bit calls in list
 capacities, integer shifts, type constructors, direct helper effect
 diagnostics, helper control scopes, structural aliases, direct generic
-functions, structural capabilities, callbacks, scalar snapshots and
-manifest values, local projects, path and Git dependencies, lock updates and bootstrap
-assembly await human review.
+functions, structural capabilities, callbacks, scalar snapshots,
+manifest values and helpers, local projects, path and Git dependencies,
+lock updates and bootstrap assembly await human review.
 [Project verification](../STATUS.md#verification)
 
 ## Numeric shadowing implementation
@@ -447,7 +447,7 @@ escape. Both compiler profiles and editor suites cover this behavior.
   Descriptor construction and type inspection must charge retained logical
   budgets before proof outcomes and flags can be enabled.
 - General required evaluation and specialization, mixed union subtraction,
-  first-class metatypes, pure manifest helpers, online package retrieval,
+  first-class metatypes, other manifest expressions, online package retrieval,
   public FFI, broader ownership and deferred cleanup remain open.
 - Full library, public artifact/replay and LSP support, minimum-platform and
   distribution qualification, and human release acceptance remain open.

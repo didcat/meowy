@@ -349,8 +349,42 @@ strings. Sizes have type `usize`. String sizes count UTF-8 bytes.
 still undergo name, type and effect checks. Manifest evaluation never
 runs application initializers. A forbidden effect reports E505, including
 a [transitive call in a skipped operand](../../docs/conformance/sources/projects/manifest_effect/mod.mwy).
-Calls through general user helpers and composite annotations in
-configuration remain outside this slice.
+
+## Manifest helpers
+
+A pure helper in `mod.mwy` can compute settings, dependency paths or
+exported values. It reads immutable bindings visible at its declaration.
+An exported function can call the same private helper at runtime.
+
+```meowy
+base <uint8> : 3
+inc <uint8> : (value <uint8>) { -> value + base }
+twice <uint8> : (n <uint8>) { -> inc(inc(n)) }
+
+-> export : {
+    -> initial : twice(4)
+    -> run <uint8> : (n <uint8>) { -> twice(n) }
+}
+```
+
+The compiler computes `initial` as 10 during manifest evaluation.
+Calling `run(5)` produces 11. An importer cannot call `inc` or `twice`
+directly. The [example project](../../docs/conformance/sources/projects/manifest_helpers/main.mwy)
+also uses helpers to [select an entry and dependency](../../docs/conformance/sources/projects/manifest_helpers/mod.mwy)
+and to [read a list inside a record](../../docs/conformance/sources/projects/manifest_helpers/settings/mod.mwy).
+
+The bootstrap supports typed scalars, immutable named fields and
+fixed-capacity lists. Helpers can use local scratch, matcher arms,
+named `leave()` and `restart()`, aliases and recursive calls. Configuration
+cannot retain mutable fields. Helper arguments that depend on unresolved
+application values, records with a non-null primary, references, resources
+and proof queries remain unsupported in manifest evaluation.
+
+Calls share the manifest's [evaluation budgets](../../docs/reference/compile-time.md#evaluation-budgets).
+[Exceeding 256 active calls](../../docs/conformance/sources/projects/manifest_depth/mod.mwy)
+reports E220. The compiler checks effects even in unused helper bodies.
+For example, [reading a clock](../../docs/conformance/sources/projects/manifest_io/mod.mwy)
+reports E505.
 
 ## Path packages
 
