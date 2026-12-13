@@ -204,3 +204,26 @@ pub(crate) fn scalar_annotations_retain_widths_in_exports_functions_and_required
     fs::write(&tree.source, r#"m:@"lib";x<int32>:m.low"#).unwrap();
     rejects(&tree.path, &["check"], "E207", &tree.source);
 }
+
+#[test]
+pub(crate) fn operators_keep_fixed_inputs_and_use_actual_facade_contexts() {
+    let tree = case(
+        r#"m:@"lib";d:@"debug";n<uint8>:m.n;d.print(n);d.print(m.k);d.print(m.valid)
+           d.print(m.selected);d.print(m.wide)"#,
+        &[
+            ("mod.mwy", ROOT),
+            (
+                "lib/mod.mwy",
+                r#"cfg:{->n<uint8>:3};n:2*cfg.n+1;k: -17%5;flag:!(cfg.n<2)
+                entries:[1,4,9]
+                ->export:{->n:n;->k:k;->valid:flag;->selected:entries[cfg.n-1]
+                    ->wide<uint64>:2147483647+1}"#,
+            ),
+        ],
+    );
+    for profile in ["debug", "release"] {
+        let ran = command(&tree.path, &["run", "--profile", profile]);
+        assert!(ran.status.success(), "{ran:?}");
+        assert_eq!(ran.stdout, b"7\n-2\ntrue\n4\n2147483648\n");
+    }
+}

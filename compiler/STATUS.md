@@ -312,6 +312,14 @@ in debug and release, including exact output and E201 for a private
 member. Static checks validated 654 fixtures, all 37 reference
 records and local links. The full gate is pending.
 
+Manifest arithmetic now uses lexical operand hints and the checked
+scalar operators. In export blocks, check effects and leave final
+operator typing to the ordinary checker with its module context.
+All 26 manifest and 25 native tests, Clippy and a debug build
+passed, including fixed-width overflow and shadowed numeric operands.
+A literal to the left of a size call gets E213 in standalone code and
+manifests. Floating arithmetic still gets B001.
+
 Native tests cover project discovery, hard links, symlink confinement,
 facades, initialization and diagnostics. Four required source cases
 exercise re-exported values and types. Checking all 16 worked projects still
@@ -382,10 +390,11 @@ remain open.
 
 ## Next steps
 
-1. Reuse checked scalar operators in manifest expressions. Verify
-   literal context, fixed-width overflow and forbidden effects.
-2. Check short-circuited operands for validity without charging or
-   evaluating skipped work. Include source cases in both profiles.
+1. Propagate the known usize result of list and string size calls
+   to the left literal. Test ordinary and manifest expressions.
+2. Fold manifest float operations at their declared precision. Then
+   check skipped boolean operands without charging or evaluating
+   them. Include source cases in both profiles.
 3. Exercise project fixtures in both profiles and run the full gate
    and bundle check before closing the slice.
 4. Check pure manifest helper calls under the compile-time budgets.

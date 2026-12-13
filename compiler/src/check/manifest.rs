@@ -110,6 +110,7 @@ impl Evaluation {
     pub(super) fn record(&mut self, block: &Block) -> Result<Fields> {
         let root = self.scopes.is_empty();
         self.scopes.push(Fields::new());
+        self.checker.scopes.push(super::Scope::default());
         let mut fields = Fields::new();
         for stmt in &block.stmts {
             self.budget.charge(1, 0)?;
@@ -185,8 +186,11 @@ impl Evaluation {
                 self.budget.charge_all(0, 0, 1)?;
                 fields.insert(name.clone(), value.clone());
             }
+            self.checker
+                .declare(name, Value::Manifest(value.kind.clone()), span)?;
             self.scopes.last_mut().unwrap().insert(name.clone(), value);
         }
+        self.checker.scopes.pop();
         self.scopes.pop();
         Ok(fields)
     }
@@ -225,6 +229,12 @@ impl Evaluation {
             ExprKind::Index { value, index } => {
                 let collection = self.value(value, false)?;
                 let position = self.value(index, false)?;
+                if self.facade
+                    && (matches!(collection.kind.as_ref(), Kind::Deferred)
+                        || matches!(position.kind.as_ref(), Kind::Deferred))
+                {
+                    return Ok(Node::new(Kind::Deferred, span));
+                }
                 let items = collection.list("indexed manifest value")?;
                 let n = match position.kind.as_ref() {
                     Kind::Scalar(Constant::Int(n), _) => *n,
@@ -258,6 +268,17 @@ impl Evaluation {
             }
             ExprKind::Unary { op, value } if op == "-" => {
                 return self.negate(value, expected, span);
+            }
+            ExprKind::Unary { op, value } if op == "!" => {
+                let node = self.value(value, false)?;
+                if self.facade {
+                    return Ok(Node::new(Kind::Deferred, span));
+                }
+                let result = self.checker.unary_value(op, node.scalar()?, span)?;
+                return self.fold(result);
+            }
+            ExprKind::Binary { op, left, right } if !matches!(op.as_str(), "&&" | "||") => {
+                return self.binary(op, left, right, expected, span);
             }
             ExprKind::Int(text) if expected.is_some() => {
                 return self.fold(self.checker.integer(text, false, expected, span)?);

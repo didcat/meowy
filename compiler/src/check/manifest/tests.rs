@@ -256,3 +256,34 @@ pub(super) fn scalar_annotations_check_the_original_expression_and_charge_type_n
     eval.record(&block).unwrap();
     assert_eq!((eval.budget.steps, eval.budget.types), (7, 2));
 }
+
+#[test]
+pub(super) fn scalar_operators_share_literal_context_and_original_failure_codes() {
+    let source = r#"jobs<uint8>:3;extra:2*jobs+1;label:"cat";1<uint8>:2
+        ->build:{->jobs:extra-1}
+        ->test:{->version:01;->fail_fast:!(extra<jobs);->allow_empty:label<"cats"}"#;
+    let fields = evaluate_source(source).unwrap();
+    let build = fields["build"].fields("build").unwrap();
+    assert_eq!(build["jobs"].integer("jobs", 1, 255).unwrap(), 5);
+    let test = fields["test"].fields("test").unwrap();
+    assert!(test["fail_fast"].boolean("fail_fast").unwrap());
+    assert!(test["allow_empty"].boolean("allow_empty").unwrap());
+    for (source, code, site) in [
+        ("x<uint8>:255;y:x+1", "E107", "x+1"),
+        ("x<uint8>:1;y:256+x", "E216", "256"),
+        ("x<uint8>:1;y<int8>:2;n:x+y", "E213", "x+y"),
+        ("x<uint8>:7;1:2;n:x-1", "E213", "x-1"),
+        ("x:1/(4-4)", "E107", "1/(4-4)"),
+        ("x<int8>:-128;y:x/(-1)", "E107", "x/(-1)"),
+        ("x:!3", "E222", "!3"),
+        (
+            r#"d:@"debug";n:4+d.print("bad")"#,
+            "E505",
+            r#"d.print("bad")"#,
+        ),
+    ] {
+        let err = evaluate_source(source).err().unwrap();
+        assert_eq!(err.code, code, "{source}: {err:?}");
+        assert_eq!(&source[err.span.start..err.span.end], site, "{source}");
+    }
+}

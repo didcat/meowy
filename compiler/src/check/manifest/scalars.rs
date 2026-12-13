@@ -74,8 +74,48 @@ impl Evaluation {
             self.budget.charge(1, 0)?;
             return self.fold(self.checker.integer(text, true, expected, span)?);
         }
-        let input = self.operand(value, false, expected)?.scalar()?;
-        let result = self.checker.unary_value("-", input, span)?;
+        let input = self.operand(value, false, expected)?;
+        if self.facade && matches!(input.kind.as_ref(), Kind::Deferred) {
+            return Ok(Node::new(Kind::Deferred, span));
+        }
+        let result = self.checker.unary_value("-", input.scalar()?, span)?;
+        self.fold(result)
+    }
+
+    pub(super) fn binary(
+        &mut self,
+        op: &str,
+        left: &Expr,
+        right: &Expr,
+        expected: Option<&Type>,
+        span: Span,
+    ) -> Result<Node> {
+        if self.facade {
+            self.value(left, false)?;
+            self.value(right, false)?;
+            return Ok(Node::new(Kind::Deferred, span));
+        }
+        let context = self
+            .checker
+            .hint(left)
+            .or_else(|| self.checker.hint(right))
+            .or_else(|| {
+                if matches!(op, "==" | "!=" | "<" | ">" | "<=" | ">=") {
+                    None
+                } else {
+                    expected.cloned()
+                }
+            });
+        let first = self.operand(left, false, context.as_ref())?;
+        if matches!(first.kind.as_ref(), Kind::Fields(_) | Kind::List(_)) {
+            return Err(Diagnostic::unsupported(
+                "aggregate operators in manifests",
+                span,
+            ));
+        }
+        let first = first.scalar()?;
+        let second = self.operand(right, false, Some(&first.ty))?.scalar()?;
+        let result = self.checker.binary_values(op, first, second, span)?;
         self.fold(result)
     }
 }
