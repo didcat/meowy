@@ -469,3 +469,62 @@ pub(crate) fn local_export_inputs_use_lexical_type_aliases_before_helper_calls()
         rejects(&tree.path, &["check"], code, &path);
     }
 }
+
+#[test]
+pub(crate) fn runtime_calls_use_private_helpers_in_their_own_definition_scope() {
+    let package = |base| {
+        format!(
+            r#"#é#
+        base:{base}
+        inc<int32>:(n<int32>){{->n+base+1}}
+        alias:inc
+        twice<int32>:(n<int32>){{->alias(alias(n))}}
+        positive<boolean>:(n<int32>){{->n>0}}
+        unused<int32>:(){{->0}}
+        1:90
+        ->export:{{
+            direct:alias
+            ->constant:direct(3)
+            ->ready:true||positive(0)
+            ->call<int32>:(base<int32>){{->twice(base)}}
+            ->forward<(int32)->int32>:inc
+            ->shadow<int32>:(inc<int32>){{->inc}}
+        }}"#
+        )
+    };
+    let tree = case(
+        r#"d:@"debug";a:@"left";b:@"right"
+           d.print(a.constant);d.print(b.constant);d.print(a.ready)
+           d.print(a.call(5));d.print(b.call(5));d.print(b.forward(8));d.print(a.shadow(42))"#,
+        &[
+            (
+                "mod.mwy",
+                r#"->import:{->left:{->path:"a"};->right:{->path:"b"}};->build:{->entry:"main.mwy"}"#,
+            ),
+            ("a/mod.mwy", &package(2)),
+            ("b/mod.mwy", &package(4)),
+        ],
+    );
+    let deps = command(&tree.path, &["deps", "resolve"]);
+    assert!(deps.status.success() && deps.stdout.is_empty(), "{deps:?}");
+    for profile in ["debug", "release"] {
+        let run = command(&tree.path, &["run", "--profile", profile]);
+        assert!(run.status.success(), "{run:?}");
+        assert_eq!(run.stdout, b"6\n8\ntrue\n11\n15\n13\n42\n");
+    }
+
+    for private in ["inc", "alias", "twice", "positive", "unused", "direct"] {
+        fs::write(&tree.source, format!(r#"m:@"left";m.{private}(2)"#)).unwrap();
+        rejects(&tree.path, &["check"], "E201", &tree.source);
+    }
+    let path = tree.path.join("b/mod.mwy");
+    let before = fs::read(tree.path.join("mod.lock")).unwrap();
+    let src = package(4).replace("twice(base)", "twice(false)");
+    fs::write(&path, &src).unwrap();
+    let err = rejects(&tree.path, &["deps", "update"], "E212", &path);
+    assert!(
+        err.contains(&format!("\"start\":{},", src.find("false").unwrap())),
+        "{err}"
+    );
+    assert_eq!(fs::read(tree.path.join("mod.lock")).unwrap(), before);
+}

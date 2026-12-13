@@ -2,13 +2,14 @@ use super::{
     Failure, Graph, MAX_FILES,
     load::{Loader, Location},
 };
-use crate::ast::{Block, Expr, ExprKind, StmtKind};
-use crate::check::manifest;
+use crate::ast::{Block, Expr, ExprKind, Stmt, StmtKind};
+use crate::check::{Facade, FacadeBinding, Scope, manifest};
 use crate::diagnostic::Diagnostic;
 use crate::parser::Parsed;
 use crate::project::Packages;
+use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) fn select(mut parsed: Parsed) -> Result<Parsed, Diagnostic> {
+pub(super) fn select(mut parsed: Parsed, helpers: &mut Vec<Stmt>) -> Result<Parsed, Diagnostic> {
     let block = parsed
         .block
         .stmts
@@ -35,7 +36,27 @@ pub(super) fn select(mut parsed: Parsed) -> Result<Parsed, Diagnostic> {
     parsed
         .marks
         .retain(|(_, mark)| mark.start >= span.start && mark.end <= span.end);
-    parsed.block = block.clone();
+    let block = block.clone();
+    for stmt in parsed
+        .block
+        .stmts
+        .into_iter()
+        .take_while(|stmt| stmt.span.start < span.start)
+    {
+        if matches!(
+            stmt.kind,
+            StmtKind::Bind {
+                value: Expr {
+                    kind: ExprKind::Function { .. },
+                    ..
+                },
+                ..
+            }
+        ) {
+            helpers.push(stmt);
+        }
+    }
+    parsed.block = block;
     Ok(parsed)
 }
 
@@ -104,6 +125,81 @@ pub(super) fn expressions<'a>(block: &'a mut Block, pending: &mut Vec<&'a mut Ex
             _ => {}
         }
     }
+}
+
+pub(super) fn bind(
+    file: &super::File,
+    inputs: &manifest::Facade,
+    body: &Block,
+    mut scope: Scope,
+) -> Result<Facade, Diagnostic> {
+    use super::discover::{Node, Scan};
+
+    let mut bindings = Vec::new();
+    if file.helpers.is_empty() {
+        return Ok(Facade { scope, bindings });
+    }
+    let helper = |name: &str| {
+        let value = inputs.outer.get(name)?;
+        if let manifest::Kind::Helper(id) = value.kind.as_ref() {
+            Some(*id)
+        } else {
+            None
+        }
+    };
+    let mut definitions = BTreeMap::new();
+    for stmt in &file.helpers {
+        if let StmtKind::Bind { name, .. } = &stmt.kind
+            && let Some(id) = helper(name)
+        {
+            definitions.insert(id, stmt);
+        }
+    }
+    let mut needed = BTreeSet::new();
+    let mut scan = Scan {
+        pending: Vec::new(),
+        work: 0,
+        span: body.span,
+    };
+    scan.push(Node::Block(body))?;
+    while let Some(node) = scan.pending.pop() {
+        if let Node::Expr(expr) = &node
+            && let Some(name) = expr.spelling()
+            && let Some(id) = helper(name)
+            && needed.insert(id)
+            && let Some(decl) = definitions.get(&id)
+        {
+            scan.push(Node::Stmt(decl))?;
+        }
+        scan.children(node)?;
+    }
+    if needed.is_empty() {
+        return Ok(Facade { scope, bindings });
+    }
+
+    let mut ordered: Vec<_> = inputs.outer.iter().collect();
+    ordered.sort_by_key(|(_, node)| node.span.start);
+    for (name, node) in ordered {
+        let value = scope.values.remove(name).expect("saved manifest input");
+        let binding = if let Some(id) = helper(name) {
+            if !needed.contains(&id) {
+                continue;
+            }
+            let span =
+                crate::ast::Span::new(file.base + node.span.start, file.base + node.span.end);
+            if let Some(stmt) = definitions.get(&id)
+                && stmt.span == span
+            {
+                FacadeBinding::Helper(id, Box::new((*stmt).clone()))
+            } else {
+                FacadeBinding::Alias(name.clone(), id, span)
+            }
+        } else {
+            FacadeBinding::Input(name.clone(), value)
+        };
+        bindings.push(binding);
+    }
+    Ok(Facade { scope, bindings })
 }
 
 impl Graph {
@@ -197,6 +293,26 @@ mod tests {
             panic!("expected original emission");
         };
         assert!(matches!(value.kind, ExprKind::Call { .. }));
+    }
+
+    #[test]
+    pub(super) fn private_declarations_are_rebound_only_for_residual_calls_and_their_callees() {
+        let tmp = Scratch::new(&std::env::temp_dir()).unwrap();
+        let path = tmp.path.join("mod.mwy");
+        let source = r#"f<int32>:(n<int32>){->n+1}
+            twice<int32>:(n<int32>){->f(f(n))}
+            unused<int32>:(){->2}
+            sum<int32>:(n<int32>)'result{
+                |n==0|{'result->0;'result.leave()}
+                ->n+sum(n-1)
+            }
+            ->export:{->fixed:unused();->call<int32>:(n<int32>){->twice(sum(n))}}"#;
+        fs::write(&path, source).unwrap();
+        let packages = Packages::load(Manifest::load(path).unwrap()).unwrap();
+        let graph = Graph::facades(&packages).unwrap();
+        let program = graph.compile().unwrap();
+        let names: Vec<_> = program.functions.iter().map(|f| f.name.as_str()).collect();
+        assert_eq!(names, ["f", "twice", "sum", "call"]);
     }
 
     #[test]

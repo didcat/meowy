@@ -161,6 +161,17 @@ pub(crate) struct InputUse {
     pub(crate) root: Span,
 }
 
+pub(crate) struct Facade {
+    pub(crate) scope: Scope,
+    pub(crate) bindings: Vec<FacadeBinding>,
+}
+
+pub(crate) enum FacadeBinding {
+    Input(String, Value),
+    Helper(hir::FunctionId, Box<ast::Stmt>),
+    Alias(String, hir::FunctionId, Span),
+}
+
 pub(crate) struct Checker {
     pub(crate) scopes: Vec<Scope>,
     pub(crate) frames: Vec<Frame>,
@@ -283,7 +294,7 @@ pub(crate) struct Checker {
     pub(crate) documentation: Option<crate::documentation::Model>,
     pub(crate) imports: BTreeMap<usize, String>,
     pub(crate) file_docs: BTreeMap<usize, crate::documentation::Model>,
-    pub(crate) facades: BTreeMap<usize, Scope>,
+    pub(crate) facades: BTreeMap<usize, Facade>,
     pub(crate) exports: BTreeMap<usize, exports::Module>,
     pub(crate) module: exports::Module,
 }
@@ -310,7 +321,7 @@ pub(crate) fn check_imports(
     docs: Option<crate::documentation::Model>,
     imports: BTreeMap<usize, String>,
     file_docs: BTreeMap<usize, crate::documentation::Model>,
-    facades: BTreeMap<usize, Scope>,
+    facades: BTreeMap<usize, Facade>,
 ) -> std::result::Result<(hir::Program, Option<crate::documentation::Model>), Vec<Diagnostic>> {
     let mut checker = Checker::new();
     checker.documentation = docs;

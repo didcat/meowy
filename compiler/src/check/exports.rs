@@ -104,6 +104,47 @@ impl Checker {
             .map(|(_, value, module)| (value, module))
     }
 
+    pub(super) fn install_facade(&mut self, facade: super::Facade) -> Result<()> {
+        use super::FacadeBinding;
+
+        self.scopes.push(facade.scope);
+        let mut declared = BTreeMap::new();
+        for binding in facade.bindings {
+            match binding {
+                FacadeBinding::Input(name, value) => {
+                    self.scopes.last_mut().unwrap().values.insert(name, value);
+                }
+                FacadeBinding::Helper(key, stmt) => {
+                    let ast::StmtKind::Bind {
+                        name,
+                        ty,
+                        value:
+                            ast::Expr {
+                                kind: ExprKind::Function { params, body },
+                                ..
+                            },
+                        ..
+                    } = &stmt.kind
+                    else {
+                        return Err(Diagnostic::unsupported(
+                            "missing private helper declaration",
+                            stmt.span,
+                        ));
+                    };
+                    self.declare_function(name, ty.as_ref(), params, body, stmt.span)?;
+                    declared.insert(key, self.value(name, stmt.span)?);
+                }
+                FacadeBinding::Alias(name, key, span) => {
+                    let value = declared.get(&key).ok_or_else(|| {
+                        Diagnostic::unsupported("private helper outside its definition scope", span)
+                    })?;
+                    self.declare(&name, value.clone(), span)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
     pub(crate) fn module_value_point(
         &mut self,
         value: &ast::Expr,
@@ -119,8 +160,13 @@ impl Checker {
         let facade = self.facades.remove(&value.span.start);
         let mode = self.manifest_mode;
         if let Some(outer) = facade {
+            self.manifest_mode = super::manifest::Mode::Required;
+            if let Err(error) = self.install_facade(outer) {
+                self.scopes.truncate(depth);
+                self.manifest_mode = mode;
+                return Err(error);
+            }
             self.manifest_mode = super::manifest::Mode::Facade;
-            self.scopes.push(outer);
         }
         let saved = std::mem::replace(
             &mut self.module,

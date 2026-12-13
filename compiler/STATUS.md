@@ -382,91 +382,33 @@ remain open.
 
 ## Manifest helpers
 
-The next package requirement is [pure configuration helpers](../docs/reference/modules-and-ffi.md#the-project-manifest).
-Check signatures, lexical inputs, callee effects and body types before
-evaluation. Execute checked expressions under the enclosing manifest
-budget. No initializer or host operation may run. An invalid call must
-preserve the root lock. Direct and nested scalar calls now use
-explicit frames in `manifest/execute.rs`. The 32 manifest and 13
-native tests passed with Clippy and a debug build. Both profiles
-used helper results for entry selection, dependency paths and list
-extents. Exact step, call and slot counts, checked failures after
-emission, argument order and E220 on unbounded recursion are covered.
-Matcher branches, nested blocks and named transfers now use a
-per-call range of block targets. Leave retains the emitted value.
-Restart discards partial results and resumes with outer scratch
-intact. A recursive sum returned 32,640 at 256 active calls.
-The next call failed with E220. Infinite restart reached the
-one-million-step limit. The 32 manifest and 17 native tests,
-Clippy and a debug build passed. Both profiles covered nested
-argument unwinding and failed resolution preserved lock absence.
-Named outputs and projected fields now use checked block targets.
-Mutable scratch is tracked through containers and rejected at
-the configuration boundary. All 33 manifest tests, 15 native
-tests, Clippy and a debug build passed. Both profiles used a
-helper-built build section, composed fields and reset a restarted
-output. Named emissions charge one slot without synthetic steps.
-List results now retain the checked element type and capacity.
-Arguments and elements are scheduled one at a time and each
-initialized list slot is charged separately. CLI probes preserved
-empty and partial capacities through records and nested lists. All
-34 manifest and 34 native tests, Clippy and a debug build passed.
-Nested checked children count toward the 65,536-slot export limit.
-Size and one-based index checks are shared across helpers and
-configuration. All 35 manifest and 35 native tests, Clippy and a
-debug build passed. Append preserves the receiver snapshot and
-reports argument failures before fullness. Indexing charges text
-copies only when materialized. Direct calls in facades and typed
-record inputs remain gated. List parameters and annotations now
-use the expected element type on fresh literals and retain the
-capacity of existing values. Probes covered fresh empty lists,
-nested literals, fixed numeric names and E212, E216 and E103.
-All 36 manifest and 28 native tests, Clippy and a debug build
-passed. An eight-slot list of two strings charged two elements
-and six UTF-8 bytes per materialization. Ordinary function probes
-confirm E204 for missing record fields, E212 for extra fields or
-wrong types and E216 for literal overflow. Input shape checking
-and typed annotations in `manifest/inputs.rs` passed all 36
-manifest and 18 focused native tests, Clippy and a debug build.
-Record literals now receive each expected field type by name.
-Bound records retain their shape. Probes for reordered fields and
-nested lists ran. All five invalid shapes matched ordinary calls.
-All 36 manifest and 27 native tests, Clippy and a debug build
-passed, including nested lists in records, records in lists and
-argument diagnostics at the original byte offsets.
-Facade calls now record evaluated results at exact local byte
-ranges. The module checker applies them to its own AST copy after
-import discovery. Probe results cover nested calls, returned
-records and lists and exact diagnostic spans. The 45 targeted
-unit and 28 native tests, Clippy and a debug build passed. Identical
-call offsets in two packages retained distinct results. The source
-AST kept the call while the compiled program had no helper function.
-Scalar annotations inside exports now use lexical aliases and the
-prelude type environment before a helper reads an argument. Direct
-and aliased scalar probes preserved local widths, including a
-shadowed uint8. A computed argument got E212 because all facade
-operators were deferred. Evaluate known scalar operands with the
-resolved context and defer unresolved module inputs. All 44
-native tests passed with Clippy and a debug build, including
-type aliases before and after shadowing, E216, E107 and E212.
-Runtime helper references remain open.
-Manifest helper declarations reuse the ordinary signature and
-body checker with immutable lexical inputs. Aliases retain the
-checked function ID. Type construction and required effects share
-the manifest root. The facade checker isolates application functions.
-All 34 selected unit and 20 native tests, Clippy and a debug build
-passed, including unused invalid helpers and unchanged lock bytes.
+Checked manifest helpers can compute project settings, dependency paths
+and exported constants. Private helpers use the existing type checker,
+lexical bindings, effect graph and compile-time budgets. The evaluator
+uses explicit frames for calls, blocks and named transfers. It supports
+scalar operations, local assignments, records and fixed-capacity lists.
+Typed arguments preserve bound widths and capacities. Mutable scratch
+cannot escape into configuration.
+
+Static results replace only matching spans in the checked copy of the
+export block. Import discovery still sees the original AST. The graph
+collects remaining helpers and transitive callees. The checker binds
+their declarations and aliases in lexical order for runtime calls,
+including skipped operands. Purely static calls emit no helper code.
+
+All 61 focused unit and 37 native tests passed with Clippy and a debug
+build. Tests cover separate packages, declaration order, shadowing,
+privacy, diagnostics and preservation of locks on failure. Manual runs
+also exercised recursion and function re-exports.
 
 ## Next steps
 
-1. Retain private helper declarations when application code or
-   skipped operands still reference them. Rebind function IDs in
-   source order and verify private scope and runtime execution.
-2. Check helper outcomes and unchanged locks through the CLI and
-   required source fixtures in both profiles.
-3. Document supported helpers and gaps and rerun both gates.
-4. Add HTTPS retrieval to the verified store. Confirm that locked
-   builds never advance a revision and offline commands never fetch.
+1. Require configuration, runtime and privacy examples in the project
+   catalog. Exercise E220 and E505 separately and regenerate coverage.
+2. Document the supported forms in `docs/MODULES.md`. Verify both
+   profiles with the repository gate and the relocated bundle.
+3. HTTPS retrieval in `src/project/git.rs` remains open. Preserve
+   offline behavior and verify selected revisions before lock changes.
 
 ## Validation
 

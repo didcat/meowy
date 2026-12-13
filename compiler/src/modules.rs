@@ -28,6 +28,7 @@ pub(crate) struct File {
     pub(crate) base: usize,
     pub(crate) parsed: parser::Parsed,
     pub(crate) facade: Option<std::sync::Arc<crate::check::manifest::Facade>>,
+    pub(super) helpers: Vec<Stmt>,
 }
 
 #[derive(Debug)]
@@ -207,7 +208,8 @@ impl Graph {
             if let Some(inputs) = &file.facade {
                 let scope =
                     facade::prepare(inputs, &mut body, file.base).map_err(|err| vec![err])?;
-                facades.insert(body.span.start, scope);
+                let facade = facade::bind(file, inputs, &body, scope).map_err(|err| vec![err])?;
+                facades.insert(body.span.start, facade);
             }
             let value = Expr {
                 kind: ExprKind::Block(body),

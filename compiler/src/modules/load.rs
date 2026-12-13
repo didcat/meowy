@@ -72,10 +72,11 @@ impl<'a> Loader<'a> {
             .packages
             .map(|packages| &packages.manifests[package])
             .filter(|input| input.path == path);
+        let mut helpers = Vec::new();
         let parsed = crate::parser::parse_documented_at(&source, base)
             .and_then(|parsed| {
                 if manifest.is_some() {
-                    super::facade::select(parsed).map_err(|error| vec![error])
+                    super::facade::select(parsed, &mut helpers).map_err(|error| vec![error])
                 } else {
                     Ok(parsed)
                 }
@@ -114,6 +115,7 @@ impl<'a> Loader<'a> {
             base,
             parsed,
             facade,
+            helpers,
         });
         let block = &self.graph.files[id].parsed.block;
         let imports = if self.packages.is_some() {
