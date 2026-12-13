@@ -128,3 +128,39 @@ pub(super) fn facade_scope_shares_only_preceding_bindings_and_configuration() {
     assert_eq!(label.text("label").unwrap(), "initial");
     assert_eq!((fields["export"].slots, fields["export"].bytes), (0, 0));
 }
+
+#[test]
+pub(super) fn an_index_copies_only_the_selected_output_and_shares_the_manifest_budget() {
+    use crate::check::required::{MAX_SLOTS, MAX_TEXT};
+
+    for (output, slots) in [("rows[1]", 5), ("rows[1].label", 4)] {
+        let src = format!(r#"rows:[{{->label:"é"}}];->export:{{->value:{output}}}"#);
+        let block = crate::parser::parse(&src).unwrap();
+        for (space, bytes, failure) in [
+            (slots, 4, None),
+            (slots - 1, 4, Some("aggregate slots")),
+            (slots, 3, Some("text bytes")),
+        ] {
+            let mut eval = Evaluation {
+                checker: Checker::new(),
+                scopes: Vec::new(),
+                facade: false,
+                budget: Budget {
+                    root: block.span,
+                    slots: MAX_SLOTS - space,
+                    text: MAX_TEXT - bytes,
+                    ..Budget::default()
+                },
+            };
+            let result = eval.record(&block);
+            if let Some(counter) = failure {
+                let err = result.err().unwrap();
+                assert_eq!((err.code, err.span), ("E220", block.span));
+                assert!(err.message.contains(counter), "{err:?}");
+            } else {
+                result.unwrap();
+                assert_eq!((eval.budget.slots, eval.budget.text), (MAX_SLOTS, MAX_TEXT));
+            }
+        }
+    }
+}

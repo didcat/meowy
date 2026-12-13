@@ -204,6 +204,29 @@ impl Evaluation {
                 }
                 Kind::List(items)
             }
+            ExprKind::Index { value, index } => {
+                let collection = self.value(value, false)?;
+                let position = self.value(index, false)?;
+                let items = collection.list("indexed manifest value")?;
+                let n = match position.kind.as_ref() {
+                    Kind::Scalar(Constant::Int(n)) => *n,
+                    Kind::Scalar(Constant::String(_)) => {
+                        return Err(Diagnostic::unsupported(
+                            "named-list alias lookup",
+                            index.span,
+                        ));
+                    }
+                    _ => {
+                        return Err(Checker::error(
+                            "E222",
+                            "list positions require an integer",
+                            index.span,
+                        ));
+                    }
+                };
+                let offset = Checker::list_offset(n, Some(items.len()), items.len(), index.span)?;
+                return self.read(items[offset].clone(), own, span);
+            }
             ExprKind::String(parts) => {
                 let [StringPart::Text(text)] = parts.as_slice() else {
                     return Err(Diagnostic::unsupported("manifest interpolation", span));

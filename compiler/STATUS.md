@@ -300,8 +300,11 @@ Clippy and a debug build passed. Whole aggregate reads use checked
 record and list construction with fixed leaf types. Both profiles
 exercised nested data and local copies. The 36 distinct native tests,
 Clippy and a debug build passed. Excessive nesting stopped lock
-creation. Manifest indexing still reports B001 and list size lookup
-reports E505.
+creation. Manifest indexing now shares the ordinary list offset
+check. All 44 selected unit tests, 21 native tests, Clippy and a
+debug build passed. Both profiles selected the expected entry and
+package paths. Invalid positions preserved the prior lock. Tests
+checked exact slot and UTF-8 copy budgets. List size still gets E505.
 
 Immutable manifest settings share the required budgets. The evaluator
 checks build, test, editor and gatostyle policy and recognizes all 35
@@ -381,11 +384,10 @@ remain open.
 
 ## Next steps
 
-1. Evaluate one-based list selections and reject invalid positions
-   in manifest values. Test copied elements and source locations.
-2. Retain scalar types across manifests and exports for list sizes
-   and typed bindings. Exercise materialization budgets and failure
-   without effects or changes to the lock.
+1. Preserve the scalar type in manifest values, including projected
+   inputs, using existing literal and configuration checks.
+2. Evaluate list and UTF-8 string sizes as usize, then handle scalar
+   annotations. Test widths, overflow, shadowing and export identity.
 3. Add project fixtures and map the evidence. Run both profiles, the
    full gate and the bundle check before closing the slice.
 4. Check pure manifest helper calls under the compile-time budgets.

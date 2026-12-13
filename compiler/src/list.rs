@@ -544,8 +544,19 @@ impl Checker {
         }
         if self.reach != FALSE
             && let Some(Constant::Int(position)) = self.constant(&index)
-            && (position < 1 || position > length.unwrap_or(capacity) as i128)
         {
+            Self::list_offset(position, length, capacity, index.span)?;
+        }
+        Ok((point, index))
+    }
+
+    pub(crate) fn list_offset(
+        position: i128,
+        length: Option<usize>,
+        capacity: usize,
+        span: Span,
+    ) -> Result<usize> {
+        if position < 1 || position > length.unwrap_or(capacity) as i128 {
             return Err(Self::error(
                 "E101",
                 format!(
@@ -554,10 +565,10 @@ impl Checker {
                         .map(|length| length.to_string())
                         .unwrap_or_else(|| format!("at most {capacity}"))
                 ),
-                index.span,
+                span,
             ));
         }
-        Ok((point, index))
+        Ok(position as usize - 1)
     }
 
     pub(crate) fn element_parent(

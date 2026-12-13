@@ -84,3 +84,48 @@ pub(crate) fn deeply_shared_data_stops_before_constructing_the_export() {
     );
     assert!(!tree.path.join("mod.lock").exists());
 }
+
+#[test]
+pub(crate) fn one_based_selections_resolve_configuration_paths_and_exported_records() {
+    let tree = case(
+        r#"m:@"lib";d:@"debug";d.print(m.value);d.print(m.first.name)"#,
+        &[
+            (
+                "mod.mwy",
+                r#"1:2;paths:["absent","lib"];files:["none.mwy","main.mwy"]
+                ->import:{->lib:{->path:paths[1]}};->build:{->entry:files[1]}"#,
+            ),
+            (
+                "lib/mod.mwy",
+                r#"first:{->name:"A"};last:{->name:"B"};rows:[first,last];1:2
+                ->export:{->value:rows[1].name;->first:rows[01]}"#,
+            ),
+        ],
+    );
+    for profile in ["debug", "release"] {
+        let ran = command(&tree.path, &["run", "--profile", profile]);
+        assert!(ran.status.success(), "{ran:?}");
+        assert_eq!(ran.stdout, b"B\nA\n");
+    }
+    assert!(command(&tree.path, &["deps", "resolve"]).status.success());
+    let lock = tree.path.join("mod.lock");
+    let before = fs::read(&lock).unwrap();
+    let path = tree.path.join("lib/mod.mwy");
+    for (index, code) in [
+        ("0", "E101"),
+        ("-1", "E101"),
+        ("3", "E101"),
+        ("true", "E222"),
+    ] {
+        let src = format!("#é#\nitems:[2,5];->export:{{->value:items[{index}]}}");
+        fs::write(&path, &src).unwrap();
+        for args in [&["check"][..], &["deps", "update"]] {
+            let err = rejects(&tree.path, args, code, &path);
+            assert!(
+                err.contains(&format!("\"start\":{},", src.rfind(index).unwrap())),
+                "{err}"
+            );
+            assert_eq!(fs::read(&lock).unwrap(), before);
+        }
+    }
+}
