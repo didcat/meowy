@@ -72,3 +72,84 @@ impl Evaluation {
         Ok(Node::new(Kind::List(list), span))
     }
 }
+
+impl Node {
+    pub(super) fn check_type(&self, expected: &Type) -> Result<()> {
+        let mismatch = || {
+            Checker::error(
+                "E207",
+                format!("expected manifest value of type {expected:?}"),
+                self.span,
+            )
+        };
+        match (self.kind.as_ref(), expected) {
+            (Kind::List(list), Type::List { element, capacity }) => {
+                if let Some(ty) = &list.ty {
+                    if ty != expected {
+                        return Err(mismatch());
+                    }
+                } else {
+                    if list.items.len() != *capacity || list.items.is_empty() {
+                        return Err(mismatch());
+                    }
+                    for item in &list.items {
+                        item.check_type(element)?;
+                    }
+                }
+            }
+            (Kind::Scalar(_, _), _) => {
+                Checker::expected_value(self.scalar()?, expected, self.span)?;
+            }
+            _ => return Err(mismatch()),
+        }
+        Ok(())
+    }
+}
+
+impl Evaluation {
+    pub(super) fn list_value(
+        &mut self,
+        values: &[super::Expr],
+        expected: Option<&Type>,
+        span: Span,
+    ) -> Result<Kind> {
+        let inferred = if expected.is_none() && !self.facade {
+            self.checker.list_hint(values).filter(|ty| {
+                matches!(ty, Type::List { element, .. }
+                    if matches!(**element, Type::Int { .. } | Type::Float { .. }))
+            })
+        } else {
+            None
+        };
+        let ty = expected.or(inferred.as_ref());
+        let element = if let Some(Type::List { element, capacity }) = ty {
+            if values.len() > *capacity {
+                return Err(Checker::error(
+                    "E103",
+                    format!(
+                        "list has {} elements but capacity is {capacity}",
+                        values.len()
+                    ),
+                    span,
+                ));
+            }
+            Some(element.as_ref())
+        } else {
+            None
+        };
+        let mut items = Vec::with_capacity(values.len());
+        for value in values {
+            let item = if let Some(element) = element {
+                self.typed(value, element)?
+            } else {
+                self.value(value, true)?
+            };
+            items.push(item);
+            self.budget.charge_all(0, 0, 1)?;
+        }
+        Ok(Kind::List(List {
+            items,
+            ty: ty.filter(|ty| matches!(ty, Type::List { .. })).cloned(),
+        }))
+    }
+}

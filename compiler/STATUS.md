@@ -417,7 +417,15 @@ configuration. All 35 manifest and 35 native tests, Clippy and a
 debug build passed. Append preserves the receiver snapshot and
 reports argument failures before fullness. Indexing charges text
 copies only when materialized. Direct calls in facades and typed
-aggregate inputs remain gated.
+record inputs remain gated. List parameters and annotations now
+use the expected element type on fresh literals and retain the
+capacity of existing values. Probes covered fresh empty lists,
+nested literals, fixed numeric names and E212, E216 and E103.
+All 36 manifest and 28 native tests, Clippy and a debug build
+passed. An eight-slot list of two strings charged two elements
+and six UTF-8 bytes per materialization. Ordinary function probes
+confirm E204 for missing record fields, E212 for extra fields or
+wrong types and E216 for literal overflow.
 Manifest helper declarations reuse the ordinary signature and
 body checker with immutable lexical inputs. Aliases retain the
 checked function ID. Type construction and required effects share
@@ -427,15 +435,13 @@ passed, including unused invalid helpers and unchanged lock bytes.
 
 ## Next steps
 
-1. Accept typed list arguments with contextual element widths,
-   exact capacities for bound inputs and checked slot accounting.
-2. Check record arguments in declaration shape and preserve nested
+1. Check record arguments in declaration shape and preserve nested
    field and list types. Test unknown, missing and mistyped fields.
-3. Connect evaluated values to project configuration and exports.
+2. Connect evaluated values to project configuration and exports.
    Verify lexical identity, source diagnostics and unchanged locks
    through the CLI and required source fixtures in both profiles.
-4. Document supported helpers and gaps and rerun both gates.
-5. Add HTTPS retrieval to the verified store. Confirm that locked
+3. Document supported helpers and gaps and rerun both gates.
+4. Add HTTPS retrieval to the verified store. Confirm that locked
    builds never advance a revision and offline commands never fetch.
 
 ## Validation

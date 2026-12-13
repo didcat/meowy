@@ -228,7 +228,7 @@ impl Evaluation {
                 continue;
             }
             let mut value = if let Some(ty) = annotation.filter(|_| !self.facade) {
-                let ty = self.scalar_type(ty)?;
+                let ty = self.annotation(ty)?;
                 self.typed(expr, &ty)?
             } else if root && emit && name == "export" {
                 self.facade = true;
@@ -287,14 +287,7 @@ impl Evaluation {
         self.budget.charge(1, 0)?;
         let kind = match &expr.kind {
             ExprKind::Block(block) => Kind::Fields(self.record(block)?),
-            ExprKind::List(values) => {
-                let mut items = Vec::new();
-                for value in values {
-                    items.push(self.value(value, true)?);
-                    self.budget.charge_all(0, 0, 1)?;
-                }
-                Kind::List(List { items, ty: None })
-            }
+            ExprKind::List(values) => self.list_value(values, expected, span)?,
             ExprKind::Index { value, index } => {
                 let collection = self.value(value, false)?;
                 let position = self.value(index, false)?;

@@ -30,19 +30,22 @@ impl Node {
 }
 
 impl Evaluation {
-    pub(super) fn scalar_type(&mut self, ty: &TypeExpr) -> Result<Type> {
-        if !matches!(ty.kind, TypeKind::Name(_)) {
+    pub(super) fn annotation(&mut self, ty: &TypeExpr) -> Result<Type> {
+        if !matches!(ty.kind, TypeKind::Name(_) | TypeKind::List { .. }) {
             return Err(Diagnostic::unsupported(
                 "composite manifest annotation",
                 ty.span,
             ));
         }
-        self.budget.charge(1, 1)?;
-        self.checker.source_type(ty, false)
+        self.checking(|checker| checker.source_type(ty, true))
     }
 
     pub(super) fn typed(&mut self, expr: &Expr, ty: &Type) -> Result<Node> {
         let node = self.operand(expr, true, Some(ty))?;
+        if matches!(ty, Type::List { .. }) {
+            node.check_type(ty)?;
+            return Ok(node);
+        }
         let checked = Checker::expected_value(node.scalar()?, ty, expr.span)?;
         self.fold(checked)
     }

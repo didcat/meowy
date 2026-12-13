@@ -1,4 +1,4 @@
-use super::{Diagnostic, Evaluation, Kind, Mode, Node, Result, Span, Value};
+use super::{Checker, Diagnostic, Evaluation, Kind, Mode, Node, Result, Span, Value};
 use crate::ast::{Block, Param, TypeExpr};
 use crate::check::{
     purity::{Context, Requirement},
@@ -7,6 +7,24 @@ use crate::check::{
 use crate::hir::{FunctionId, Type};
 
 impl Evaluation {
+    pub(super) fn checking<T>(
+        &mut self,
+        check: impl FnOnce(&mut Checker) -> Result<T>,
+    ) -> Result<T> {
+        let mode = std::mem::replace(&mut self.checker.manifest_mode, Mode::Required);
+        let prior = self.checker.type_work.replace(Work {
+            ordinary: true,
+            logical: std::mem::take(&mut self.budget),
+            ..Work::default()
+        });
+        let result = check(&mut self.checker);
+        self.budget = std::mem::replace(&mut self.checker.type_work, prior)
+            .expect("manifest helper budget")
+            .logical;
+        self.checker.manifest_mode = mode;
+        result
+    }
+
     pub(super) fn helper(
         &mut self,
         name: &str,
@@ -16,19 +34,8 @@ impl Evaluation {
         span: Span,
     ) -> Result<Node> {
         self.budget.charge(1, 0)?;
-        let mode = std::mem::replace(&mut self.checker.manifest_mode, Mode::Required);
-        let prior = self.checker.type_work.replace(Work {
-            ordinary: true,
-            logical: std::mem::take(&mut self.budget),
-            ..Work::default()
-        });
         let first = self.checker.locals.len();
-        let result = self.checker.declare_function(name, ty, params, body, span);
-        self.budget = std::mem::replace(&mut self.checker.type_work, prior)
-            .expect("manifest helper budget")
-            .logical;
-        self.checker.manifest_mode = mode;
-        let id = result?;
+        let id = self.checking(|checker| checker.declare_function(name, ty, params, body, span))?;
         let function = self.checker.functions[id].as_ref().expect("checked helper");
         if self.checker.locals[first..]
             .iter()

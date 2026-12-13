@@ -451,3 +451,22 @@ pub(super) fn helper_index_materializes_only_copied_text_and_the_initialized_slo
         assert_eq!((eval.budget.text, eval.budget.slots), (bytes, 3));
     }
 }
+
+#[test]
+pub(super) fn list_arguments_charge_initialized_slots_and_utf8_copies_only() {
+    for (args, slots, bytes) in [
+        (r#"n:count(["é","🐈"])"#, 3, 6),
+        (r#"list<string[8]>:["é","🐈"];n:count(list)"#, 5, 12),
+        ("n:count([])", 1, 0),
+    ] {
+        let source = format!("count<usize>:(items<string[8]>){{->items.size()}};{args}");
+        let block = crate::parser::parse(&source).unwrap();
+        let mut eval = Evaluation::new(block.span);
+        eval.record(&block).unwrap();
+        assert_eq!(
+            (eval.budget.slots, eval.budget.text),
+            (slots, bytes),
+            "{source}"
+        );
+    }
+}

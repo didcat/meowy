@@ -283,3 +283,46 @@ pub(crate) fn helper_collection_operations_snapshot_receivers_before_argument_ef
         );
     }
 }
+
+#[test]
+pub(crate) fn list_arguments_apply_context_to_literals_and_preserve_bound_shapes() {
+    let helpers = r#"
+        second<uint8>:(xs<uint8[2]>){->xs[2]}
+        count<usize>:(xs<int32[4]>){->xs.size()}
+        read<uint8>:(rows<uint8[2][2]>){->rows[2][1]}
+        cap:3
+        file<string>:(paths<string[cap]>){->paths[1]}
+    "#;
+    let values = r#"
+        n<uint8>:3;inputs:[n,255];paths<string[cap]>:["entry.mwy"]
+        a:second(inputs);b:second([7,8]);c:count([]);d:read([[4,5],[9]]);e:file(paths)
+        ->export:{->a:a;->b:b;->c:c;->d:d;->e:e}
+    "#;
+    let tree = case(
+        r#"m:@"cfg";d:@"debug";d.print(m.a);d.print(m.b);d.print(m.c);d.print(m.d);d.print(m.e)"#,
+        &[
+            (
+                "mod.mwy",
+                r#"->import:{->cfg:{->path:"settings"}};->build:{->entry:"main.mwy"}"#,
+            ),
+            ("settings/mod.mwy", &format!("{helpers}{values}")),
+        ],
+    );
+    for profile in ["debug", "release"] {
+        let run = command(&tree.path, &["run", "--profile", profile]);
+        assert!(run.status.success(), "{run:?}");
+        assert_eq!(run.stdout, b"255\n8\n0\n9\nentry.mwy\n");
+    }
+    let path = tree.path.join("settings/mod.mwy");
+    for (actual, code) in [
+        ("x:[1,2];v:second(x)", "E212"),
+        ("x<uint8[3]>:[1,2];v:second(x)", "E212"),
+        ("v:second([1,256])", "E216"),
+        ("v:second([1,2,3])", "E103"),
+        ("v:second([1])", "E101"),
+        (r#"v:second([1,"bad"])"#, "E212"),
+    ] {
+        fs::write(&path, format!("{helpers}{actual};->export:{{}}")).unwrap();
+        rejects(&tree.path, &["check"], code, &path);
+    }
+}
