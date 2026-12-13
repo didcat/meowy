@@ -1,11 +1,18 @@
 use super::{Checker, Constant, Diagnostic, Evaluation, Kind, Node, Result, Span, Type};
 use crate::ast;
-use crate::hir::{BlockId, Expr, ExprKind, Function, FunctionId, LocalId, Stmt};
+use crate::hir::{Block, BlockId, Expr, ExprKind, Function, FunctionId, LocalId, Stmt};
 use std::collections::BTreeMap;
 
 struct Frame {
-    block: BlockId,
+    start: usize,
     locals: BTreeMap<LocalId, Node>,
+    span: Span,
+}
+
+struct Target<'a> {
+    body: &'a Block,
+    pending: usize,
+    values: usize,
     primary: Option<Node>,
     span: Span,
 }
@@ -14,7 +21,9 @@ enum Step<'a> {
     Body(&'a [Stmt]),
     Value(&'a Expr, bool),
     Store(LocalId),
-    Emit,
+    Emit(BlockId),
+    Branch(&'a [Stmt], &'a [Stmt]),
+    Close,
     Discard,
     Unary(&'a str, Span),
     Left(&'a str, &'a Expr, Span),
@@ -27,6 +36,7 @@ struct Machine<'a, 'e> {
     eval: &'e mut Evaluation,
     functions: &'a [Option<Function>],
     frames: Vec<Frame>,
+    targets: Vec<Target<'a>>,
     pending: Vec<Step<'a>>,
     values: Vec<Node>,
 }
@@ -66,6 +76,7 @@ impl Evaluation {
             eval: self,
             functions: &functions,
             frames: Vec::new(),
+            targets: Vec::new(),
             pending: vec![Step::Call(id, args.len(), span)],
             values,
         }
@@ -85,6 +96,42 @@ impl<'a> Machine<'a, '_> {
         self.values.pop().expect("checked helper operand")
     }
 
+    pub(self) fn enter(&mut self, body: &'a Block, span: Span) {
+        self.pending.push(Step::Close);
+        self.targets.push(Target {
+            body,
+            pending: self.pending.len(),
+            values: self.values.len(),
+            primary: None,
+            span,
+        });
+        self.pending.push(Step::Body(&body.stmts));
+    }
+
+    pub(self) fn target(&self, id: BlockId) -> usize {
+        let start = self.frames.last().expect("active helper").start;
+        start
+            + self.targets[start..]
+                .iter()
+                .rposition(|target| target.body.id == id)
+                .expect("active helper target")
+    }
+
+    pub(self) fn transfer(&mut self, id: BlockId, restart: bool) -> Result<()> {
+        self.eval.budget.charge(1, 0)?;
+        let index = self.target(id);
+        self.targets.truncate(index + 1);
+        let target = &mut self.targets[index];
+        self.pending.truncate(target.pending);
+        self.values.truncate(target.values);
+        if restart {
+            self.eval.budget.charge(1, 0)?;
+            target.primary = None;
+            self.pending.push(Step::Body(&target.body.stmts));
+        }
+        Ok(())
+    }
+
     pub(self) fn run(mut self) -> Result<Node> {
         while let Some(step) = self.pending.pop() {
             match step {
@@ -97,22 +144,33 @@ impl<'a> Machine<'a, '_> {
                     }
                     let args = self.values.split_off(self.values.len() - count);
                     self.frames.push(Frame {
-                        block: function.body.id,
+                        start: self.targets.len(),
                         locals: function.params.iter().copied().zip(args).collect(),
-                        primary: None,
                         span,
                     });
                     self.pending.push(Step::Finish);
-                    self.pending.push(Step::Body(&function.body.stmts));
+                    self.enter(&function.body, span);
                 }
                 Step::Finish => {
-                    let frame = self.frames.pop().expect("returning helper");
+                    self.frames.pop().expect("returning helper");
                     self.eval.budget.calls.pop();
-                    let mut value = frame.primary.unwrap_or_else(|| {
-                        Node::new(Kind::Scalar(Constant::Null, Some(Type::Null)), frame.span)
+                }
+                Step::Close => {
+                    let target = self.targets.pop().expect("active block");
+                    let mut value = target.primary.unwrap_or_else(|| {
+                        Node::new(Kind::Scalar(Constant::Null, Some(Type::Null)), target.span)
                     });
-                    value.span = frame.span;
+                    value.span = target.span;
                     self.values.push(value);
+                }
+                Step::Branch(yes, no) => {
+                    let condition = self.pop();
+                    let selected = if condition.boolean("helper condition")? {
+                        yes
+                    } else {
+                        no
+                    };
+                    self.pending.push(Step::Body(selected));
                 }
                 Step::Body([]) => {}
                 Step::Body([stmt, rest @ ..]) => {
@@ -124,10 +182,11 @@ impl<'a> Machine<'a, '_> {
                     let node = self.pop();
                     self.frame().locals.insert(id, node);
                 }
-                Step::Emit => {
+                Step::Emit(id) => {
                     let node = self.pop();
                     self.eval.budget.charge_all(0, 0, 1)?;
-                    self.frame().primary = Some(node);
+                    let index = self.target(id);
+                    self.targets[index].primary = Some(node);
                 }
                 Step::Discard => {
                     self.pop();
@@ -174,7 +233,15 @@ impl<'a> Machine<'a, '_> {
                 field: None,
                 value,
                 ..
-            } if *target == self.frame().block => (Step::Emit, value, true),
+            } => (Step::Emit(*target), value, true),
+            Stmt::If {
+                condition,
+                then,
+                otherwise,
+                ..
+            } => (Step::Branch(then, otherwise), condition, false),
+            Stmt::Leave { target, .. } => return self.transfer(*target, false),
+            Stmt::Restart { target, .. } => return self.transfer(*target, true),
             Stmt::Expr(value) => (Step::Discard, value, false),
             _ => {
                 return Err(Diagnostic::unsupported(
@@ -221,6 +288,7 @@ impl<'a> Machine<'a, '_> {
                 self.pending.push(Step::Left(op, right, span));
                 self.pending.push(Step::Value(left, false));
             }
+            ExprKind::Block(body) => self.enter(body, span),
             ExprKind::Call { id, args, .. } => {
                 self.eval.budget.charge(1, 0)?;
                 self.pending.push(Step::Call(*id, args.len(), span));

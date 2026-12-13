@@ -392,8 +392,15 @@ native tests passed with Clippy and a debug build. Both profiles
 used helper results for entry selection, dependency paths and list
 extents. Exact step, call and slot counts, checked failures after
 emission, argument order and E220 on unbounded recursion are covered.
-Matcher branches, nested blocks and direct helper calls inside
-facades remain gated.
+Matcher branches, nested blocks and named transfers now use a
+per-call range of block targets. Leave retains the emitted value.
+Restart discards partial results and resumes with outer scratch
+intact. A recursive sum returned 32,640 at 256 active calls.
+The next call failed with E220. Infinite restart reached the
+one-million-step limit. The 32 manifest and 17 native tests,
+Clippy and a debug build passed. Both profiles covered nested
+argument unwinding and failed resolution preserved lock absence.
+Calls inside facades remain gated.
 Manifest helper declarations reuse the ordinary signature and
 body checker with immutable lexical inputs. Aliases retain the
 checked function ID. Type construction and required effects share
@@ -403,11 +410,11 @@ passed, including unused invalid helpers and unchanged lock bytes.
 
 ## Next steps
 
-1. Add checked blocks, matchers and named leave and restart to
-   `manifest/execute.rs`. Test recursion at the call limit, scratch,
-   selected branches, unwinding and step exhaustion.
-2. Add checked list and record inputs and returns. Test slot and
-   text accounting, indices and diagnostics at original spans.
+1. Interpret named record results and field projections. Keep
+   generated slot aliases out of source charges. Test composition,
+   restart, field access and configuration built by helpers.
+2. Add checked list and record arguments, list results, indexing
+   and size. Test slot and text accounting and original spans.
 3. Connect evaluated values to project configuration and exports.
    Verify lexical identity, source diagnostics and unchanged locks
    through the CLI and required source fixtures in both profiles.

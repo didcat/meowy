@@ -107,3 +107,62 @@ pub(crate) fn calls_compute_configuration_from_typed_arguments_in_declaration_sc
         assert_eq!(fs::read(&lock).unwrap(), before);
     }
 }
+
+#[test]
+pub(crate) fn helpers_select_arms_and_unwind_only_the_targeted_block() {
+    let helper = r#"
+        sum<int32>:(n<int32>)'out{
+            |n==0|{'out->0;'out.leave()}
+            ->n+sum(n-1)
+        }
+        loop_sum<int32>:(n<int32>){
+            total:=0;i:=n
+            'loop{
+                |i==0|'loop.leave()
+                total=total+i;i=i-1;'loop.restart()
+            }
+            ->total
+        }
+        cycle<int32>:(n<int32>){
+            i:=0
+            a:'loop{->i;|i<n|{i=i+1;'loop.restart()}}
+            ->a
+        }
+        twice<int32>:(n<int32>){->n*2}
+        nested<int32>:(b<boolean>)'out{
+            ->3+twice({|b|{'out->42;'out.leave()};->5})
+        }
+        a:sum(255);b:loop_sum(20);c:cycle(4);d:nested(true);e:nested(false)
+        ->export:{->a:a;->b:b;->c:c;->d:d;->e:e}"#;
+    let tree = case(
+        r#"m:@"cfg";d:@"debug";d.print(m.a);d.print(m.b);d.print(m.c);d.print(m.d);d.print(m.e)"#,
+        &[
+            (
+                "mod.mwy",
+                r#"->import:{->cfg:{->path:"settings"}};->build:{->entry:"main.mwy"}"#,
+            ),
+            ("settings/mod.mwy", helper),
+        ],
+    );
+    for profile in ["debug", "release"] {
+        let run = command(&tree.path, &["run", "--profile", profile]);
+        assert!(run.status.success(), "{run:?}");
+        assert_eq!(run.stdout, b"32640\n210\n4\n42\n13\n");
+    }
+    let path = tree.path.join("settings/mod.mwy");
+    for (src, counter) in [
+        (
+            helper.replace("sum(255)", "sum(256)"),
+            "active source-helper calls limit 256",
+        ),
+        (
+            "f<null>:()'loop{'loop.restart()};v:f()".to_owned(),
+            "evaluation steps limit 1000000",
+        ),
+    ] {
+        fs::write(&path, src).unwrap();
+        let err = rejects(&tree.path, &["deps", "resolve"], "E220", &path);
+        assert!(err.contains(counter), "{err}");
+        assert!(!tree.path.join("mod.lock").exists());
+    }
+}
