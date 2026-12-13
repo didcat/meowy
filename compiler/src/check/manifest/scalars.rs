@@ -73,11 +73,6 @@ impl Evaluation {
         expected: Option<&Type>,
         span: Span,
     ) -> Result<Node> {
-        if self.facade {
-            self.value(left, false)?;
-            self.value(right, false)?;
-            return Ok(Node::new(Kind::Deferred, span));
-        }
         let context = self
             .checker
             .hint(left)
@@ -90,6 +85,10 @@ impl Evaluation {
                 }
             });
         let first = self.operand(left, false, context.as_ref())?;
+        if self.facade && !matches!(first.kind.as_ref(), Kind::Scalar(..)) {
+            self.value(right, false)?;
+            return Ok(Node::new(Kind::Deferred, span));
+        }
         if matches!(first.kind.as_ref(), Kind::Fields(_) | Kind::List(_)) {
             return Err(Diagnostic::unsupported(
                 "aggregate operators in manifests",
@@ -97,8 +96,13 @@ impl Evaluation {
             ));
         }
         let first = first.scalar()?;
-        let second = self.operand(right, false, Some(&first.ty))?.scalar()?;
-        let result = self.checker.binary_values(op, first, second, span)?;
+        let second = self.operand(right, false, Some(&first.ty))?;
+        if self.facade && !matches!(second.kind.as_ref(), Kind::Scalar(..)) {
+            return Ok(Node::new(Kind::Deferred, span));
+        }
+        let result = self
+            .checker
+            .binary_values(op, first, second.scalar()?, span)?;
         self.fold(result)
     }
 }

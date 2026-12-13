@@ -441,8 +441,15 @@ records and lists and exact diagnostic spans. The 45 targeted
 unit and 28 native tests, Clippy and a debug build passed. Identical
 call offsets in two packages retained distinct results. The source
 AST kept the call while the compiled program had no helper function.
-Facade-local typed arguments and runtime references to earlier
-helpers need separate handling.
+Scalar annotations inside exports now use lexical aliases and the
+prelude type environment before a helper reads an argument. Direct
+and aliased scalar probes preserved local widths, including a
+shadowed uint8. A computed argument got E212 because all facade
+operators were deferred. Evaluate known scalar operands with the
+resolved context and defer unresolved module inputs. All 44
+native tests passed with Clippy and a debug build, including
+type aliases before and after shadowing, E216, E107 and E212.
+Runtime helper references remain open.
 Manifest helper declarations reuse the ordinary signature and
 body checker with immutable lexical inputs. Aliases retain the
 checked function ID. Type construction and required effects share
@@ -452,9 +459,9 @@ passed, including unused invalid helpers and unchanged lock bytes.
 
 ## Next steps
 
-1. Resolve typed local arguments and aliases inside the facade.
-   Keep the definition scope of private helpers and distinguish
-   application calls from evaluated configuration calls.
+1. Retain private helper declarations when application code or
+   skipped operands still reference them. Rebind function IDs in
+   source order and verify private scope and runtime execution.
 2. Check helper outcomes and unchanged locks through the CLI and
    required source fixtures in both profiles.
 3. Document supported helpers and gaps and rerun both gates.

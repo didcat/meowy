@@ -64,6 +64,19 @@ impl Node {
 }
 
 impl Evaluation {
+    pub(super) fn facade_type(&self, ty: &TypeExpr) -> Option<Type> {
+        let TypeKind::Name(name) = &ty.kind else {
+            return None;
+        };
+        if let Some(ty) = self.aliases.iter().rev().find_map(|scope| scope.get(name)) {
+            return ty.clone();
+        }
+        let crate::check::Spec::Data(ty) = self.checker.scopes.first()?.types.get(name)? else {
+            return None;
+        };
+        Some(ty.clone())
+    }
+
     pub(super) fn annotation(&mut self, ty: &TypeExpr) -> Result<Type> {
         if !matches!(
             ty.kind,
@@ -79,6 +92,12 @@ impl Evaluation {
 
     pub(super) fn typed(&mut self, expr: &Expr, ty: &Type) -> Result<Node> {
         let node = self.operand(expr, true, Some(ty))?;
+        if matches!(node.kind.as_ref(), Kind::Deferred) {
+            return Err(Diagnostic::unsupported(
+                "unresolved facade input to a manifest helper",
+                expr.span,
+            ));
+        }
         if matches!(ty, Type::List { .. } | Type::Record { .. }) {
             node.check_type(ty).map_err(|mut error| {
                 if error.code == "E207" {

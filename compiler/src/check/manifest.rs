@@ -140,6 +140,7 @@ pub(crate) fn evaluate(block: &Block) -> Result<(Fields, imports::Imports)> {
 pub(super) struct Evaluation {
     pub(super) checker: Checker,
     pub(super) scopes: Vec<Fields>,
+    pub(super) aliases: Vec<BTreeMap<String, Option<Type>>>,
     pub(super) budget: Budget,
     pub(super) facade: bool,
     pub(super) calls: BTreeMap<(usize, usize), Node>,
@@ -150,6 +151,7 @@ impl Evaluation {
         Self {
             checker: Checker::new(),
             scopes: Vec::new(),
+            aliases: Vec::new(),
             budget: Budget {
                 root,
                 ..Budget::default()
@@ -172,10 +174,12 @@ impl Evaluation {
         let facade = self.facade;
         let depth = self.checker.scopes.len();
         self.scopes.push(Fields::new());
+        self.aliases.push(BTreeMap::new());
         self.checker.scopes.push(super::Scope::default());
         let result = self.fields(block, root, expected);
         self.checker.scopes.truncate(depth);
         self.scopes.pop();
+        self.aliases.pop();
         self.facade = facade;
         result
     }
@@ -204,7 +208,20 @@ impl Evaluation {
                     mutable: false,
                     value,
                 } => (name, value, ty.as_ref(), true),
-                StmtKind::TypeAlias { .. } if self.facade => continue,
+                StmtKind::TypeAlias {
+                    name, params, ty, ..
+                } if self.facade => {
+                    let resolved = if params.is_empty() {
+                        self.facade_type(ty)
+                    } else {
+                        None
+                    };
+                    self.aliases
+                        .last_mut()
+                        .unwrap()
+                        .insert(name.clone(), resolved);
+                    continue;
+                }
                 StmtKind::Emit {
                     name: None,
                     value,
@@ -260,6 +277,16 @@ impl Evaluation {
                     value.check_type(expected)?;
                 }
                 value
+            } else if let Some(ty) = annotation.and_then(|input| self.facade_type(input))
+                && !matches!(expr.kind, ExprKind::Function { .. })
+            {
+                self.budget.charge(1, 1)?;
+                let input = self.operand(expr, true, Some(&ty))?;
+                if matches!(input.kind.as_ref(), Kind::Scalar(..)) {
+                    self.fold(Checker::expected_value(input.scalar()?, &ty, expr.span)?)?
+                } else {
+                    input
+                }
             } else if let Some(expected) = slot {
                 self.typed(expr, expected)?
             } else if root && emit && name == "export" {
@@ -367,7 +394,7 @@ impl Evaluation {
             }
             ExprKind::Unary { op, value } if op == "!" => {
                 let node = self.value(value, false)?;
-                if self.facade {
+                if self.facade && matches!(node.kind.as_ref(), Kind::Deferred) {
                     return Ok(Node::new(Kind::Deferred, span));
                 }
                 let result = self.checker.unary_value(op, node.scalar()?, span)?;

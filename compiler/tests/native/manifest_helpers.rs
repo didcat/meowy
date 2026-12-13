@@ -422,3 +422,50 @@ pub(crate) fn computed_export_calls_remain_package_local_and_keep_their_source_s
         );
     }
 }
+
+#[test]
+pub(crate) fn local_export_inputs_use_lexical_type_aliases_before_helper_calls() {
+    let declarations = r#"
+        inc<uint8>:(n<uint8>){->n+1}
+        next<int32>:(n<int32>){->n+1}
+        negate<boolean>:(b<boolean>){-> !b}
+    "#;
+    let body = r#"
+        ->export:{
+            <Small>:<uint8>
+            x<Small>:250+2
+            first:inc(x)
+            <uint8>:<int32>
+            y<uint8>:300
+            ->small:inc(first)
+            ->wide:next(y)
+            enabled<boolean>:1<2
+            ->disabled:negate(enabled)
+        }"#;
+    let tree = case(
+        r#"m:@"cfg";d:@"debug";small<uint8>:m.small;wide<int32>:m.wide
+           d.print(small);d.print(wide);d.print(m.disabled)"#,
+        &[
+            (
+                "mod.mwy",
+                r#"->import:{->cfg:{->path:"settings"}};->build:{->entry:"main.mwy"}"#,
+            ),
+            ("settings/mod.mwy", &format!("{declarations}{body}")),
+        ],
+    );
+    for profile in ["debug", "release"] {
+        let run = command(&tree.path, &["run", "--profile", profile]);
+        assert!(run.status.success(), "{run:?}");
+        assert_eq!(run.stdout, b"254\n301\nfalse\n");
+    }
+    let path = tree.path.join("settings/mod.mwy");
+    for (replacement, code) in [
+        ("x<Small>:256", "E216"),
+        ("x<Small>:255+1", "E107"),
+        ("x<int32>:252", "E212"),
+    ] {
+        let input = body.replace("x<Small>:250+2", replacement);
+        fs::write(&path, format!("{declarations}{input}")).unwrap();
+        rejects(&tree.path, &["check"], code, &path);
+    }
+}
