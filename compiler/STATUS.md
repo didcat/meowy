@@ -390,13 +390,17 @@ preserve the root lock. User helper calls currently stop at B001.
 The evaluator initializes its root budget in one place and restores
 lexical state after failed records. All 28 manifest tests, 19 native
 tests, Clippy and a debug build passed. Unused helper declarations
-still fail as unsupported manifest expressions.
+still fail as unsupported manifest expressions. Distinct runtime,
+facade and required checking modes now apply the manifest effect
+guard to nested required helpers while allowing application functions
+to use runtime operations. All 54 targeted unit and 27 native tests,
+Clippy and a debug build passed, including the nested effect check.
 
 ## Next steps
 
-1. Separate the manifest and facade checking contexts. Reuse the
-   function checker and purity graph to validate helper declarations,
-   parameters, immutable captures and aliases. Test rejected effects.
+1. Reuse the function checker and purity graph for manifest helper
+   declarations. Verify typed parameters, lexical captures, aliases
+   and rejected effects before enabling execution.
 2. Interpret typed calls using explicit frames and the shared step,
    call, slot, text and type limits. Test nested and recursive calls,
    selected arms, local scratch, loops and checked failures.

@@ -19,6 +19,23 @@ use std::sync::Arc;
 
 pub(crate) type Fields = BTreeMap<String, Node>;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Mode {
+    Runtime,
+    Facade,
+    Required,
+}
+
+impl Checker {
+    pub(super) fn checking_manifest(&self) -> bool {
+        match self.manifest_mode {
+            Mode::Runtime => false,
+            Mode::Facade => self.owner == 0,
+            Mode::Required => true,
+        }
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct Node {
     pub(crate) kind: Arc<Kind>,

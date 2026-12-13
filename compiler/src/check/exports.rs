@@ -117,8 +117,9 @@ impl Checker {
         }
         let depth = self.scopes.len();
         let facade = self.facades.remove(&value.span.start);
-        let mode = std::mem::replace(&mut self.manifest_check, facade.is_some());
+        let mode = self.manifest_mode;
         if let Some(outer) = facade {
+            self.manifest_mode = super::manifest::Mode::Facade;
             self.scopes.push(outer);
         }
         let saved = std::mem::replace(
@@ -136,7 +137,7 @@ impl Checker {
         let saved_docs = std::mem::replace(&mut self.documentation, docs);
         let result = self.expr_point(value, expected);
         self.scopes.truncate(depth);
-        self.manifest_check = mode;
+        self.manifest_mode = mode;
         let module = std::mem::replace(&mut self.module, saved);
         let docs = std::mem::replace(&mut self.documentation, saved_docs);
         let (point, result) = result?;

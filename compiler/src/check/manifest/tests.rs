@@ -282,7 +282,7 @@ pub(super) fn short_circuiting_preserves_operand_checks_and_charges_only_evaluat
         eval.record(&block).unwrap();
         assert_eq!(eval.budget.steps, MAX_STEPS);
         assert_eq!(eval.checker.reach, crate::flow::TRUE);
-        assert!(!eval.checker.manifest_check);
+        assert_eq!(eval.checker.manifest_mode, Mode::Runtime);
     }
     for (source, code) in [
         ("flag:true&&3/0>0", "E107"),
@@ -312,4 +312,24 @@ pub(super) fn failed_manifest_scopes_leave_no_names_or_export_mode_for_the_calle
     assert!(eval.checker.value("outer", block.span).is_err());
     assert!(eval.checker.value("inner", block.span).is_err());
     assert!(eval.budget.steps > 0);
+}
+
+#[test]
+pub(super) fn required_contexts_check_nested_effects_without_restricting_runtime_exports() {
+    let mut checker = Checker::new();
+    for (mode, root, function) in [
+        (Mode::Runtime, false, false),
+        (Mode::Facade, true, false),
+        (Mode::Required, true, true),
+    ] {
+        checker.manifest_mode = mode;
+        checker.owner = 0;
+        assert_eq!(checker.checking_manifest(), root);
+        checker.owner = 1;
+        assert_eq!(checker.checking_manifest(), function);
+    }
+    let src = r#"skip:true||({f<boolean>:(){@"debug".print("bad");->true};->false})"#;
+    let error = evaluate_source(src).err().unwrap();
+    assert_eq!(error.code, "E505");
+    assert!(error.message.contains("debug.print"));
 }

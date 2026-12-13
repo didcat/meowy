@@ -30,9 +30,9 @@ impl Evaluation {
             }
             let start = self.checker.purity.len();
             let reach = std::mem::replace(&mut self.checker.reach, FALSE);
-            let saved = std::mem::replace(&mut self.checker.manifest_check, true);
+            let saved = std::mem::replace(&mut self.checker.manifest_mode, super::Mode::Required);
             let checked = self.checker.expression(right, Some(&Type::Bool));
-            self.checker.manifest_check = saved;
+            self.checker.manifest_mode = saved;
             self.checker.reach = reach;
             let checked = checked?;
             if self.checker.purity.len() != start {
