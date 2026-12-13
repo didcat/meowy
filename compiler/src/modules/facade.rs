@@ -103,3 +103,46 @@ impl Graph {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::driver::Scratch;
+    use crate::project::Manifest;
+    use std::fs;
+
+    #[test]
+    pub(super) fn each_facade_keeps_its_own_configuration_and_ordinary_files_keep_none() {
+        let tmp = Scratch::new(&std::env::temp_dir()).unwrap();
+        let manifest = tmp.path.join("mod.mwy");
+        fs::write(
+            &manifest,
+            r#"->import:{->left:{->path:"left"};->right:{->path:"right"}}"#,
+        )
+        .unwrap();
+        for name in ["left", "right"] {
+            let dir = tmp.path.join(name);
+            fs::create_dir(&dir).unwrap();
+            fs::write(
+                dir.join("mod.mwy"),
+                format!(r#"label:"{name}";->export:{{->api:@"./api.mwy"}};later:0"#),
+            )
+            .unwrap();
+            fs::write(dir.join("api.mwy"), "->n:1").unwrap();
+        }
+        let packages = Packages::load(Manifest::load(manifest).unwrap()).unwrap();
+        let graph = Graph::facades(&packages).unwrap();
+        assert_eq!(graph.files.len(), 4);
+        for file in &graph.files {
+            if file.path.ends_with("api.mwy") {
+                assert!(file.facade.is_none());
+                continue;
+            }
+            let scope = file.facade.as_ref().unwrap();
+            assert_eq!(scope.len(), 1);
+            let label = scope["label"].text("label").unwrap();
+            assert!(file.path.parent().unwrap().ends_with(label));
+            assert!(!file.parsed.block.stmts.is_empty());
+        }
+    }
+}

@@ -68,12 +68,13 @@ impl<'a> Loader<'a> {
             });
         }
         self.bytes += source.len() + 1;
-        let facade = self
+        let manifest = self
             .packages
-            .is_some_and(|packages| packages.manifests[package].path == path);
+            .map(|packages| &packages.manifests[package])
+            .filter(|input| input.path == path);
         let parsed = crate::parser::parse_documented_at(&source, base)
             .and_then(|parsed| {
-                if facade {
+                if manifest.is_some() {
                     super::facade::select(parsed).map_err(|error| vec![error])
                 } else {
                     Ok(parsed)
@@ -90,6 +91,13 @@ impl<'a> Loader<'a> {
                     errors,
                 }
             })?;
+        let facade = manifest.map(|input| {
+            let export = input.get("export").expect("selected export block");
+            let crate::check::manifest::Kind::Facade(outer) = export.kind.as_ref() else {
+                unreachable!("checked export scope")
+            };
+            outer.clone()
+        });
         let id = self.graph.files.len();
         self.ids.insert(
             Location {

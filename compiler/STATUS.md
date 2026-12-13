@@ -285,6 +285,12 @@ canonicalization and cannot enter other packages. Re-exported modules
 retain public functions, types, metatypes and runtime fields. The root
 facade is checked without starting otherwise unused modules.
 
+Manifest evaluation now saves a shared snapshot of names preceding
+the export. Each loaded facade carries its package's own inputs.
+The checker still rejects reads until it can install a separate
+lexical scope. All 21 manifest tests, the loader isolation test,
+12 native package and alias tests, Clippy and a debug build passed.
+
 Immutable manifest settings share the required budgets. The evaluator
 checks build, test, editor and gatostyle policy and recognizes all 35
 foundational names. Outer facade captures, unproven calls and general
@@ -363,13 +369,16 @@ remain open.
 
 ## Next steps
 
-1. In `src/check/manifest.rs` and `src/modules/facade.rs`, make immutable
-   outer manifest bindings available to the export block. Verify
-   lexical scope, budget enforcement and no application effects
-   in source fixtures and both native profiles.
-2. Check pure manifest helper calls under the compile-time budgets.
+1. Install a private scope around module checking in `src/check/exports.rs`.
+   Verify scalar and field reads, function bodies, type extents,
+   shadowing and diagnostics.
+2. Support complete immutable records and lists. Check materialization
+   budgets and failure without effects or changes to the lock.
+3. Add project fixtures and map the evidence. Run both profiles, the
+   full gate and the bundle check before closing the slice.
+4. Check pure manifest helper calls under the compile-time budgets.
    Test rejected effects and unchanged locks on failure.
-3. Add HTTPS retrieval to the verified store. Confirm that locked
+5. Add HTTPS retrieval to the verified store. Confirm that locked
    builds never advance a revision and offline commands never fetch.
 
 ## Validation

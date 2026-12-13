@@ -65,7 +65,10 @@ pub(super) fn shares_one_budget_for_all_nested_record_and_list_copies() {
 pub(super) fn defers_facade_resolution_until_alias_configuration_is_known() {
     let source = r#"->export:{->api:@"wire/main.mwy"};->import:{->aliases:{->wire:"codec"}}"#;
     let fields = evaluate_source(source).unwrap();
-    assert!(matches!(fields["export"].kind.as_ref(), Kind::Facade));
+    let Kind::Facade(outer) = fields["export"].kind.as_ref() else {
+        panic!("missing export scope");
+    };
+    assert!(outer.is_empty());
     assert!(
         fields["import"]
             .fields("import")
@@ -102,4 +105,26 @@ pub(super) fn facade_imports_defer_identity_without_deferring_configuration_effe
         "B001"
     );
     assert_eq!(evaluate_source("->export:42").err().unwrap().code, "E505");
+}
+
+#[test]
+pub(super) fn facade_scope_shares_only_preceding_bindings_and_configuration() {
+    let fields = evaluate_source(
+        r#"root:{->label:"initial"};copy:root;->build:{->entry:"main.mwy"}
+           ->export:{root:"inner";->label:root};later:1;->test:{->version:1}"#,
+    )
+    .unwrap();
+    assert!(!fields.contains_key("root"));
+    let Kind::Facade(outer) = fields["export"].kind.as_ref() else {
+        panic!("missing export scope");
+    };
+    assert_eq!(
+        outer.keys().map(String::as_str).collect::<Vec<_>>(),
+        ["build", "copy", "root"]
+    );
+    assert!(Arc::ptr_eq(&outer["copy"].kind, &outer["root"].kind));
+    assert!(Arc::ptr_eq(&outer["build"].kind, &fields["build"].kind));
+    let label = &outer["root"].fields("root").unwrap()["label"];
+    assert_eq!(label.text("label").unwrap(), "initial");
+    assert_eq!((fields["export"].slots, fields["export"].bytes), (0, 0));
 }

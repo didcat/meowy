@@ -27,7 +27,7 @@ pub(crate) struct File {
     pub(crate) source: String,
     pub(crate) base: usize,
     pub(crate) parsed: parser::Parsed,
-    pub(crate) facade: bool,
+    pub(crate) facade: Option<std::sync::Arc<crate::check::manifest::Fields>>,
 }
 
 #[derive(Debug)]
@@ -92,7 +92,7 @@ impl Graph {
                 .insert(manifest.root().join("mod.lock"), lock.source.clone());
         }
         for file in &graph.files {
-            if file.facade {
+            if file.facade.is_some() {
                 let package = &packages.manifests[file.package];
                 if let Some(value) = package.get("build.native")
                     && !value
@@ -183,7 +183,7 @@ impl Graph {
     }
 
     pub(crate) fn compile(&self) -> Result<hir::Program, Vec<Diagnostic>> {
-        if self.files.len() == 1 && !self.files[0].facade {
+        if self.files.len() == 1 && self.files[0].facade.is_none() {
             return crate::compile(&self.files[0].source);
         }
         let mut docs = BTreeMap::new();

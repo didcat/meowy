@@ -11,13 +11,13 @@ use crate::ast::{Block, Expr, ExprKind, Span, StmtKind, StringPart};
 use crate::diagnostic::Diagnostic;
 use crate::hir::{self, Type};
 use std::collections::BTreeMap;
-use std::rc::Rc;
+use std::sync::Arc;
 
 pub(crate) type Fields = BTreeMap<String, Node>;
 
 #[derive(Clone)]
 pub(crate) struct Node {
-    pub(crate) kind: Rc<Kind>,
+    pub(crate) kind: Arc<Kind>,
     pub(crate) span: Span,
     pub(super) slots: usize,
     pub(super) bytes: usize,
@@ -30,7 +30,7 @@ pub(crate) enum Kind {
     Import(String),
     Effect(String),
     Deferred,
-    Facade,
+    Facade(Arc<Fields>),
 }
 
 impl Node {
@@ -48,7 +48,7 @@ impl Node {
             _ => {}
         }
         Self {
-            kind: Rc::new(kind),
+            kind: Arc::new(kind),
             span,
             slots,
             bytes,
@@ -165,7 +165,8 @@ impl Evaluation {
                 if facade_block(expr).is_none() {
                     return Err(Diagnostic::unsupported("computed manifest facade", span));
                 }
-                Node::new(Kind::Facade, span)
+                let outer = Arc::new(self.scopes[0].clone());
+                Node::new(Kind::Facade(outer), span)
             } else {
                 self.value(expr, true)?
             };

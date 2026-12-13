@@ -7,8 +7,9 @@
 The [offline dependency](compiler/docs/MODULES.md#offline-dependencies)
 commands resolve verified Git content, preserve shared requests during
 named updates and replace the root lock only after graph checks.
-The next step is to support immutable outer bindings in manifest
-exports. Pure helper evaluation and HTTPS retrieval remain open.
+The compiler is adding immutable manifest bindings to the lexical
+scope of package exports. Pure helper evaluation and HTTPS retrieval
+remain open.
 [Compiler handoff](compiler/STATUS.md#next-steps)
 
 The target is at least 80% of the full v0.0.1 scope, including libraries,
