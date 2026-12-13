@@ -326,3 +326,48 @@ pub(crate) fn list_arguments_apply_context_to_literals_and_preserve_bound_shapes
         rejects(&tree.path, &["check"], code, &path);
     }
 }
+
+#[test]
+pub(crate) fn record_arguments_match_named_fields_and_keep_bound_types() {
+    let declarations = r#"first<uint8>:(row<{n<uint8>}>){->row.n}
+        add<int32>:(row<{a<int32>;b<int32>}>){->row.a+row.b}
+        nested<uint8>:(row<{part<{items<uint8[4]>}>}>){->row.part.items[2]}
+        make:(n<uint8>){->n:n}
+        from_list<uint8>:(rows<{n<uint8>}[4]>){->rows[1].n}"#;
+    let expressions = r#"
+        row<{n<uint8>}>:{->n:255};a:first(row);b:add({->b:7;->a:9})
+        c:nested({->part:{->items:[254,255]}});d:first(make(5));e:from_list([{->n:6}])
+        ->export:{->a:a;->b:b;->c:c;->d:d;->e:e}"#;
+    let tree = case(
+        r#"m:@"cfg";d:@"debug";d.print(m.a);d.print(m.b);d.print(m.c);d.print(m.d);d.print(m.e)"#,
+        &[
+            (
+                "mod.mwy",
+                r#"->import:{->cfg:{->path:"settings"}};->build:{->entry:"main.mwy"}"#,
+            ),
+            ("settings/mod.mwy", &format!("{declarations}{expressions}")),
+        ],
+    );
+    for profile in ["debug", "release"] {
+        let run = command(&tree.path, &["run", "--profile", profile]);
+        assert!(run.status.success(), "{run:?}");
+        assert_eq!(run.stdout, b"255\n16\n255\n5\n6\n");
+    }
+    let path = tree.path.join("settings/mod.mwy");
+    for (body, code, site) in [
+        ("x:first({})", "E204", "{}"),
+        ("x:first({->other:2})", "E212", "->other"),
+        ("x:first({->n:300})", "E216", "300"),
+        (r#"x:first({->n:"wrong"})"#, "E212", r#""wrong""#),
+        ("bad:{->n:1};x:first(bad)", "E212", "bad"),
+        ("x:nested({->part:{->items:[256]}})", "E216", "256"),
+    ] {
+        let source = format!("{declarations};{body}");
+        fs::write(&path, &source).unwrap();
+        let error = rejects(&tree.path, &["deps", "resolve"], code, &path);
+        assert!(
+            error.contains(&format!("\"start\":{},", source.rfind(site).unwrap())),
+            "{error}"
+        );
+    }
+}

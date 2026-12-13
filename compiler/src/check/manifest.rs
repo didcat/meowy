@@ -153,19 +153,32 @@ impl Evaluation {
     }
 
     pub(super) fn record(&mut self, block: &Block) -> Result<Fields> {
+        self.record_input(block, None)
+    }
+
+    pub(self) fn record_input(
+        &mut self,
+        block: &Block,
+        expected: Option<&[hir::Field]>,
+    ) -> Result<Fields> {
         let root = self.scopes.is_empty();
         let facade = self.facade;
         let depth = self.checker.scopes.len();
         self.scopes.push(Fields::new());
         self.checker.scopes.push(super::Scope::default());
-        let result = self.fields(block, root);
+        let result = self.fields(block, root, expected);
         self.checker.scopes.truncate(depth);
         self.scopes.pop();
         self.facade = facade;
         result
     }
 
-    pub(self) fn fields(&mut self, block: &Block, root: bool) -> Result<Fields> {
+    pub(self) fn fields(
+        &mut self,
+        block: &Block,
+        root: bool,
+        expected: Option<&[hir::Field]>,
+    ) -> Result<Fields> {
         let mut fields = Fields::new();
         for stmt in &block.stmts {
             self.budget.charge(1, 0)?;
@@ -228,9 +241,20 @@ impl Evaluation {
                 self.scopes.last_mut().unwrap().insert(name.clone(), input);
                 continue;
             }
+            let slot = if emit && let Some(fields) = expected {
+                Some(inputs::field_type(fields, name, span)?)
+            } else {
+                None
+            };
             let mut value = if let Some(ty) = annotation.filter(|_| !self.facade) {
                 let ty = self.annotation(ty)?;
-                self.typed(expr, &ty)?
+                let value = self.typed(expr, &ty)?;
+                if let Some(expected) = slot {
+                    value.check_type(expected)?;
+                }
+                value
+            } else if let Some(expected) = slot {
+                self.typed(expr, expected)?
             } else if root && emit && name == "export" {
                 self.facade = true;
                 let value = self.value(expr, true)?;
@@ -262,6 +286,17 @@ impl Evaluation {
             self.checker.declare(name, binding, span)?;
             self.scopes.last_mut().unwrap().insert(name.clone(), value);
         }
+        if let Some(expected) = expected
+            && let Some(missing) = expected
+                .iter()
+                .find(|field| !fields.contains_key(&field.name))
+        {
+            return Err(Checker::error(
+                "E204",
+                format!("required result field `{}` is uninitialized", missing.name),
+                block.span,
+            ));
+        }
         Ok(fields)
     }
 
@@ -287,7 +322,13 @@ impl Evaluation {
         let span = expr.span;
         self.budget.charge(1, 0)?;
         let kind = match &expr.kind {
-            ExprKind::Block(block) => Kind::Fields(self.record(block)?),
+            ExprKind::Block(block) => {
+                let shape = match expected {
+                    Some(Type::Record { fields, .. }) => Some(fields.as_slice()),
+                    _ => None,
+                };
+                Kind::Fields(self.record_input(block, shape)?)
+            }
             ExprKind::List(values) => self.list_value(values, expected, span)?,
             ExprKind::Index { value, index } => {
                 let collection = self.value(value, false)?;

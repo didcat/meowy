@@ -428,6 +428,12 @@ confirm E204 for missing record fields, E212 for extra fields or
 wrong types and E216 for literal overflow. Input shape checking
 and typed annotations in `manifest/inputs.rs` passed all 36
 manifest and 18 focused native tests, Clippy and a debug build.
+Record literals now receive each expected field type by name.
+Bound records retain their shape. Probes for reordered fields and
+nested lists ran. All five invalid shapes matched ordinary calls.
+All 36 manifest and 27 native tests, Clippy and a debug build
+passed, including nested lists in records, records in lists and
+argument diagnostics at the original byte offsets.
 Manifest helper declarations reuse the ordinary signature and
 body checker with immutable lexical inputs. Aliases retain the
 checked function ID. Type construction and required effects share
@@ -437,11 +443,11 @@ passed, including unused invalid helpers and unchanged lock bytes.
 
 ## Next steps
 
-1. Check record arguments in declaration shape and preserve nested
-   field and list types. Test unknown, missing and mistyped fields.
-2. Connect evaluated values to project configuration and exports.
-   Verify lexical identity, source diagnostics and unchanged locks
-   through the CLI and required source fixtures in both profiles.
+1. Carry exact evaluated helper results into export checking.
+   Preserve original source spans and lexical identities without
+   running configuration helpers at application startup.
+2. Check helper outcomes and unchanged locks through the CLI and
+   required source fixtures in both profiles.
 3. Document supported helpers and gaps and rerun both gates.
 4. Add HTTPS retrieval to the verified store. Confirm that locked
    builds never advance a revision and offline commands never fetch.

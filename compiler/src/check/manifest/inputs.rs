@@ -1,5 +1,19 @@
 use super::{Checker, Diagnostic, Evaluation, Expr, Kind, Node, Result, Type};
-use crate::ast::{TypeExpr, TypeKind};
+use crate::ast::{Span, TypeExpr, TypeKind};
+use crate::hir::Field;
+
+pub(super) fn field_type<'a>(fields: &'a [Field], name: &str, span: Span) -> Result<&'a Type> {
+    let index = fields
+        .binary_search_by(|field| field.name.as_str().cmp(name))
+        .map_err(|_| {
+            Checker::error(
+                "E207",
+                format!("field `{name}` is not in the expected record"),
+                span,
+            )
+        })?;
+    Ok(&fields[index].ty)
+}
 
 impl Node {
     pub(super) fn check_type(&self, expected: &Type) -> Result<()> {
@@ -11,6 +25,21 @@ impl Node {
             )
         };
         match (self.kind.as_ref(), expected) {
+            (Kind::Fields(values), Type::Record { primary, fields }) => {
+                if **primary != Type::Null || expected.has_mutable_fields() {
+                    return Err(Diagnostic::unsupported(
+                        "manifest argument record with a primary or mutable fields",
+                        self.span,
+                    ));
+                }
+                if fields.len() != values.len() {
+                    return Err(mismatch());
+                }
+                for field in fields {
+                    let item = values.get(&field.name).ok_or_else(mismatch)?;
+                    item.check_type(&field.ty)?;
+                }
+            }
             (Kind::List(list), Type::List { element, capacity }) => {
                 if let Some(ty) = &list.ty {
                     if ty != expected {
@@ -36,7 +65,10 @@ impl Node {
 
 impl Evaluation {
     pub(super) fn annotation(&mut self, ty: &TypeExpr) -> Result<Type> {
-        if !matches!(ty.kind, TypeKind::Name(_) | TypeKind::List { .. }) {
+        if !matches!(
+            ty.kind,
+            TypeKind::Name(_) | TypeKind::List { .. } | TypeKind::Record { .. }
+        ) {
             return Err(Diagnostic::unsupported(
                 "composite manifest annotation",
                 ty.span,
@@ -47,8 +79,13 @@ impl Evaluation {
 
     pub(super) fn typed(&mut self, expr: &Expr, ty: &Type) -> Result<Node> {
         let node = self.operand(expr, true, Some(ty))?;
-        if matches!(ty, Type::List { .. }) {
-            node.check_type(ty)?;
+        if matches!(ty, Type::List { .. } | Type::Record { .. }) {
+            node.check_type(ty).map_err(|mut error| {
+                if error.code == "E207" {
+                    error.span = expr.span;
+                }
+                error
+            })?;
             return Ok(node);
         }
         let checked = Checker::expected_value(node.scalar()?, ty, expr.span)?;
