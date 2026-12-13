@@ -1143,6 +1143,20 @@
       ]
     },
     {
+      "id": "project_manifest_effect_main",
+      "phase": "check",
+      "source": "sources/projects/manifest_effect/main.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E505"
+      },
+      "reference": "../reference/modules-and-ffi.md#the-project-manifest",
+      "companions": [
+        "sources/projects/manifest_effect/mod.mwy",
+        "sources/projects/manifest_effect/service.mwy"
+      ]
+    },
+    {
       "id": "module_private_value",
       "phase": "check",
       "source": "sources/modules/module_private_value/main.mwy",

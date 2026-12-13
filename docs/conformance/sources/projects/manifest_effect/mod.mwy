@@ -1,0 +1,4 @@
+-> export : {
+    service : @"./service.mwy"
+    -> valid : true || service.check()
+}

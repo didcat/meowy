@@ -1,0 +1,8 @@
+log <null> : () {
+    @"debug".print("never")
+}
+
+-> check <boolean> : () {
+    log()
+    -> true
+}

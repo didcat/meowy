@@ -336,8 +336,9 @@ privacy, runtime activation and lock preservation.
 
 New source projects exercised width-preserving integer arithmetic,
 short-circuiting and float rounding, plus E107 on uint8 overflow.
-Both profiles passed. Static checks validated 656 cases and 37
-reference records. The release-mode bootstrap check is running.
+Both profiles also rejected a skipped transitive debug call in an
+export with E505. Static checks validated 657 cases, all 37
+reference records and local links. The bootstrap check is running.
 
 Native tests cover project discovery, hard links, symlink confinement,
 facades, initialization and diagnostics. Four required source cases
@@ -409,8 +410,8 @@ remain open.
 
 ## Next steps
 
-1. Map operator and effect evidence, document the supported manifest
-   expressions and run the full repository gate and bundle check.
+1. Document the supported manifest expressions and run the full
+   repository gate and bundle check.
 2. Check pure manifest helper calls under the compile-time budgets.
    Test rejected effects and unchanged locks on failure.
 3. Add HTTPS retrieval to the verified store. Confirm that locked
