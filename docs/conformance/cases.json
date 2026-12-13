@@ -1185,6 +1185,32 @@
       ]
     },
     {
+      "id": "project_manifest_depth_main",
+      "phase": "check",
+      "source": "sources/projects/manifest_depth/main.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E220"
+      },
+      "reference": "../reference/compile-time.md#evaluation-budgets",
+      "companions": [
+        "sources/projects/manifest_depth/mod.mwy"
+      ]
+    },
+    {
+      "id": "project_manifest_io_main",
+      "phase": "check",
+      "source": "sources/projects/manifest_io/main.mwy",
+      "expected": {
+        "accepted": false,
+        "code": "E505"
+      },
+      "reference": "../reference/modules-and-ffi.md#the-project-manifest",
+      "companions": [
+        "sources/projects/manifest_io/mod.mwy"
+      ]
+    },
+    {
       "id": "module_private_value",
       "phase": "check",
       "source": "sources/modules/module_private_value/main.mwy",

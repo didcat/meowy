@@ -401,15 +401,15 @@ build. Tests cover separate packages, declaration order, shadowing,
 privacy, diagnostics and preservation of locks on failure. Manual runs
 also exercised recursion and function re-exports. The project fixture
 printed 55, 9, 10 and 11 and rejected private access with E201 in
-both profiles. The 659-case inventory and local link checks passed.
+both profiles. Unbounded recursion gave E220 and an unused helper
+reading the clock gave E505. The 661-case inventory and local link
+checks passed.
 
 ## Next steps
 
-1. Require E220 for unbounded calls and E505 for a clock read using
-   the verified CLI examples. Regenerate the conformance report.
-2. Document the supported forms in `docs/MODULES.md`. Verify both
+1. Document the supported forms in `docs/MODULES.md`. Verify both
    profiles with the repository gate and the relocated bundle.
-3. HTTPS retrieval in `src/project/git.rs` remains open. Preserve
+2. HTTPS retrieval in `src/project/git.rs` remains open. Preserve
    offline behavior and verify selected revisions before lock changes.
 
 ## Validation
